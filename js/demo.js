@@ -1,0 +1,143 @@
+/* demo.js: data contoh untuk MODE DEMO (tidak dipakai kalau Firebase sudah diatur). */
+var Demo = {
+  base: function () {
+    DB.apply({ t: 'set', c: 'settings', id: 'main', d: { storeName: window.NAMA_TOKO || 'BRAS TELUR', address: 'Jl. Contoh No. 1', phone: '0812-0000-0000' } });
+    [['laci', 'Laci Kasir', 'laci', 1], ['kas', 'Kas Owner', 'kas', 2], ['bca', 'BCA Toko', 'bank', 3], ['bri', 'BRI Toko', 'bank', 4], ['qris', 'QRIS', 'ewallet', 5]].forEach(function (a) {
+      DB.apply({ t: 'set', c: 'accounts', id: a[0], d: { name: a[1], type: a[2], order: a[3], balance: 0, active: true } });
+    });
+    DB.apply({ t: 'upd', c: 'settings', id: 'main', d: { payMap: { tunai: 'laci', transfer: 'bca', qris: 'qris' } } });
+  },
+  seed: function () {
+    var realNow = Date.now, realMe = ME, seed = 7;
+    function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+    function pick(a) { return a[Math.floor(rnd() * a.length)]; }
+    var T0 = dayStart(realNow()), at = function (dayOff, h, m) { return T0 + dayOff * DAY + (h || 9) * 3600000 + (m || 0) * 60000; };
+    function setNow(t) { Date.now = function () { return t; }; }
+    try {
+      ME = { email: 'owner@demo', name: 'Owner', role: 'owner', isOwner: true };
+      setNow(at(-36));
+      Demo.base();
+      function P(id, d) { DB.apply({ t: 'set', c: 'products', id: id, d: Object.assign({ stock: 0, cost: 0, soldQty: 0, active: true, created: Date.now() }, d) }); }
+      P('telur', { sku: 'TLR-0001', name: 'Telur Ayam Negeri', cat: 'Telur', icon: '🥚', baseUnit: 'butir', units: [{ n: 'butir', f: 1, retail: 2200, grosir: 2000, reseller: 2050, barcode: '' }, { n: 'kg', f: 16, retail: 30000, grosir: 28500, reseller: 29000 }, { n: 'rak', f: 30, retail: 62000, grosir: 58000, reseller: 59500, barcode: '8990001000301' }, { n: 'peti', f: 300, retail: 600000, grosir: 570000, reseller: 580000 }], saleUnit: 'rak', buyUnit: 'peti', minStock: 600, location: 'Rak depan' });
+      P('telurkpg', { sku: 'TLR-0002', name: 'Telur Ayam Kampung', cat: 'Telur', icon: '🥚', baseUnit: 'butir', units: [{ n: 'butir', f: 1, retail: 3000, grosir: 2700, reseller: 2800 }, { n: 'pack', f: 10, retail: 29000, grosir: 26500, reseller: 27500 }], saleUnit: 'pack', buyUnit: 'butir', minStock: 100, location: 'Rak depan' });
+      P('beras', { sku: 'BRS-0001', name: 'Beras Premium Pandan Wangi', cat: 'Beras', icon: '🍚', baseUnit: 'kg', units: [{ n: 'kg', f: 1, retail: 15500, grosir: 14800, reseller: 15000 }, { n: 'karung', f: 25, retail: 380000, grosir: 365000, reseller: 370000, barcode: '8990002000251' }], saleUnit: 'kg', buyUnit: 'karung', minStock: 100, location: 'Gudang A' });
+      P('berasmed', { sku: 'BRS-0002', name: 'Beras Medium', cat: 'Beras', icon: '🍚', baseUnit: 'kg', units: [{ n: 'kg', f: 1, retail: 13000, grosir: 12400, reseller: 12600 }, { n: 'karung', f: 50, retail: 630000, grosir: 610000, reseller: 615000 }], saleUnit: 'kg', buyUnit: 'karung', minStock: 100, location: 'Gudang A' });
+      P('ajwa', { sku: 'KRM-0001', name: 'Kurma Ajwa Curah', cat: 'Kurma', icon: '🌴', baseUnit: 'kg', units: [{ n: 'kg', f: 1, retail: 260000, grosir: 245000, reseller: 250000 }, { n: 'ons', f: 0.1, retail: 27000, grosir: 25500, reseller: 26000 }], saleUnit: 'kg', buyUnit: 'kg', minStock: 10, location: 'Gudang B (sejuk)' });
+      P('ajwa1', { sku: 'KRM-0002', name: 'Kurma Ajwa 1 kg (pack)', cat: 'Kurma', icon: '🌴', baseUnit: 'pack', units: [{ n: 'pack', f: 1, retail: 285000, grosir: 270000, reseller: 275000, barcode: '8990003001000' }], saleUnit: 'pack', buyUnit: 'pack', minStock: 5, location: 'Etalase kurma', repackOf: { pid: 'ajwa', size: 1 } });
+      P('ajwa500', { sku: 'KRM-0003', name: 'Kurma Ajwa 500 g (pack)', cat: 'Kurma', icon: '🌴', baseUnit: 'pack', units: [{ n: 'pack', f: 1, retail: 145000, grosir: 138000, reseller: 140000, barcode: '8990003000500' }], saleUnit: 'pack', buyUnit: 'pack', minStock: 10, location: 'Etalase kurma', repackOf: { pid: 'ajwa', size: 0.5 } });
+      P('ajwa250', { sku: 'KRM-0004', name: 'Kurma Ajwa 250 g (pack)', cat: 'Kurma', icon: '🌴', baseUnit: 'pack', units: [{ n: 'pack', f: 1, retail: 75000, grosir: 71000, reseller: 72000 }], saleUnit: 'pack', buyUnit: 'pack', minStock: 10, location: 'Etalase kurma', repackOf: { pid: 'ajwa', size: 0.25 } });
+      P('sukari', { sku: 'KRM-0005', name: 'Kurma Sukari Box 3 kg', cat: 'Kurma', icon: '📦', baseUnit: 'box', units: [{ n: 'box', f: 1, retail: 235000, grosir: 220000, reseller: 225000 }, { n: 'dus', f: 4, retail: 920000, grosir: 870000, reseller: 885000 }], saleUnit: 'box', buyUnit: 'dus', minStock: 4, location: 'Gudang B (sejuk)' });
+      P('minyak', { sku: 'SMB-0001', name: 'Minyak Goreng 2 L', cat: 'Sembako', icon: '🫙', baseUnit: 'botol', units: [{ n: 'botol', f: 1, retail: 36000, grosir: 34500, reseller: 35000 }, { n: 'dus', f: 6, retail: 210000, grosir: 204000, reseller: 206000 }], saleUnit: 'botol', buyUnit: 'dus', minStock: 12, location: 'Rak B' });
+      P('gula', { sku: 'SMB-0002', name: 'Gula Pasir', cat: 'Sembako', icon: '🧂', baseUnit: 'kg', units: [{ n: 'kg', f: 1, retail: 18000, grosir: 17200, reseller: 17500 }, { n: 'karung', f: 50, retail: 870000, grosir: 850000, reseller: 855000 }], saleUnit: 'kg', buyUnit: 'karung', minStock: 25, location: 'Gudang A' });
+
+      [['s1', 'CV Telur Makmur', 'Pak Hadi', '081211110001', 7], ['s2', 'UD Beras Sentosa', 'Bu Rina', '081211110002', 14], ['s3', 'PT Kurma Nusantara Import', 'Pak Faisal', '081211110003', 30], ['s4', 'Toko Grosir Sembako Jaya', 'Koh Ali', '081211110004', 0]].forEach(function (s) {
+        DB.apply({ t: 'set', c: 'suppliers', id: s[0], d: { name: s[1], contact: s[2], wa: s[3], terms: s[4], addr: '', due: 0, created: Date.now() } });
+      });
+      [['c1', 'Bu Siti', '081300000001', 'Pelanggan Tetap', 'Suka telur rak, minta yang besar'], ['c2', 'Warung Bu Yati', '081300000002', 'Grosir', 'Ambil beras karungan tiap minggu'], ['c3', 'Pak Rahmat', '081300000003', 'Retail', ''],
+        ['c4', 'Ummu Aisyah', '081300000004', 'Reseller', 'Reseller kurma, aktif di grup pengajian'], ['c5', 'Mas Dimas (Dropship)', '081300000005', 'Dropshipper', 'Jualan di Instagram'], ['c6', 'Katering Barokah', '081300000006', 'Grosir', 'Tempo 2 minggu'], ['c7', 'Mbak Lina', '081300000007', 'Retail', '']].forEach(function (c) {
+        var lv = c[3] === 'Reseller' ? { level: 'Silver', rate: 3 } : c[3] === 'Dropshipper' ? { level: 'Bronze', rate: 5 } : {};
+        DB.apply({ t: 'set', c: 'customers', id: c[0], d: Object.assign({ name: c[1], wa: c[2], cat: c[3], notes: c[4], addr: 'Jl. Contoh', created: Date.now() }, lv) });
+      });
+      [['e1', 'Andi', 'Kasir', 'andi@demo'], ['e2', 'Budi', 'Gudang', 'budi@demo'], ['e3', 'Citra', 'Admin online', 'citra@demo']].forEach(function (e) {
+        DB.apply({ t: 'set', c: 'employees', id: e[0], d: { name: e[1], position: e[2], email: e[3], active: true, joined: dk(at(-200)), schedule: { 0: '07-15', 1: '07-15', 2: '07-15', 3: '07-15', 4: '07-15', 5: '08-14', 6: 'Libur' } } });
+        DB.apply({ t: 'set', c: 'users', id: e[3], d: { name: e[1], role: e[2] === 'Kasir' ? 'kasir' : e[2] === 'Gudang' ? 'gudang' : 'admin', active: true } });
+      });
+      DB.apply({ t: 'set', c: 'promos', id: 'pr1', d: { name: 'Promo Kurma Jumat Berkah', code: 'JUMAT10', type: '%', val: 10, min: 100000, start: dk(at(-20)), end: dk(at(10)), channel: 'Instagram', active: true, used: 0 } });
+
+      L.cashEntry({ kind: 'modal', acc: 'bca', amt: 60000000, note: 'Modal awal' });
+      L.cashEntry({ kind: 'modal', acc: 'laci', amt: 1000000, note: 'Modal laci' });
+      setNow(at(-35, 10));
+      L.receivePurchase({ supId: 's1', items: [{ pid: 'telur', unit: 'peti', qty: 8, price: 540000 }, { pid: 'telurkpg', unit: 'butir', qty: 400, price: 2200 }], extra: { ongkir: 100000 } }, null, { acc: 'bca', amt: 0 });
+      L.receivePurchase({ supId: 's2', items: [{ pid: 'beras', unit: 'karung', qty: 20, price: 335000 }, { pid: 'berasmed', unit: 'karung', qty: 6, price: 560000 }], extra: { ongkir: 150000, bongkar: 60000 } }, null, { acc: 'bca', amt: 5000000 });
+      L.receivePurchase({ supId: 's3', items: [{ pid: 'ajwa', unit: 'kg', qty: 60, price: 205000 }, { pid: 'sukari', unit: 'dus', qty: 6, price: 760000, exp: dk(at(20)) }], extra: { ongkir: 250000 } }, null, { acc: 'bca', amt: 8000000 });
+      L.receivePurchase({ supId: 's4', items: [{ pid: 'minyak', unit: 'dus', qty: 10, price: 190000 }, { pid: 'gula', unit: 'karung', qty: 1, price: 790000 }] }, null, { acc: 'bca', amt: 2690000 });
+      setNow(at(-34, 14));
+      L.repack({ src: 'ajwa', qty: 40, outs: [{ pid: 'ajwa1', qty: 15, size: 1 }, { pid: 'ajwa500', qty: 30, size: 0.5 }, { pid: 'ajwa250', qty: 38, size: 0.25 }], extra: { kemasan: 180000, tenaga: 100000 }, payAcc: 'laci' });
+      setNow(at(-34, 15)); L.adjust('telur', -18, 'rusak', 'Pecah saat bongkar');
+
+      var BUY = { telur: ['s1', 'peti', 540000], telurkpg: ['s1', 'butir', 2200], beras: ['s2', 'karung', 335000], berasmed: ['s2', 'karung', 560000], ajwa: ['s3', 'kg', 205000], sukari: ['s3', 'dus', 760000], minyak: ['s4', 'dus', 190000], gula: ['s4', 'karung', 790000] };
+      var PAYK = { s1: 0.5, s2: 0, s3: 0.3, s4: 1 };
+      function restock(d) { // belanja ulang & kemas ulang kalau stok menipis (khusus data contoh)
+        var keep = d > -4 ? ['gula', 'ajwa250', 'telurkpg', 'minyak'] : [];
+        setNow(at(d, 7, 15));
+        var a = DB.get('products', 'ajwa250'), b = DB.get('products', 'ajwa500'), c1 = DB.get('products', 'ajwa1');
+        if ((a.stock < 12 && keep.indexOf('ajwa250') < 0 || b.stock < 12 || c1.stock < 6) && DB.get('products', 'ajwa').stock >= 10)
+          L.repack({ src: 'ajwa', qty: 10, outs: [{ pid: 'ajwa1', qty: 4, size: 1 }, { pid: 'ajwa500', qty: 6, size: 0.5 }, { pid: 'ajwa250', qty: 11, size: 0.25 }], extra: { kemasan: 45000, tenaga: 25000 }, payAcc: 'laci' });
+        var bySup = {};
+        Object.keys(BUY).forEach(function (pid) {
+          var p = DB.get('products', pid), b = BUY[pid], u = unitOf(p, b[1]);
+          if (keep.indexOf(pid) >= 0 || p.stock >= p.minStock * 2) return;
+          var q = Math.max(1, Math.ceil((p.minStock * 4 - p.stock) / u.f));
+          (bySup[b[0]] = bySup[b[0]] || []).push({ pid: pid, unit: b[1], qty: q, price: Math.round(b[2] * (1 + 0.0015 * (d + 36)) / 100) * 100 });
+        });
+        Object.keys(bySup).forEach(function (sid) {
+          var draft = { supId: sid, items: bySup[sid], extra: { ongkir: sid === 's4' ? 0 : 100000 } }, tot = L.calcPurchase(draft).total;
+          L.receivePurchase(draft, null, { acc: 'bca', amt: Math.round(tot * PAYK[sid] / 1000) * 1000 });
+        });
+      }
+      var cust = ['', '', '', '', 'c1', 'c3', 'c7', 'c2', 'c6', 'c4'], kasir = [{ email: 'andi@demo', name: 'Andi', role: 'kasir' }, { email: 'citra@demo', name: 'Citra', role: 'admin' }];
+      for (var d = -30; d <= 0; d++) {
+        ME = { email: 'budi@demo', name: 'Budi', role: 'gudang' }; restock(d);
+        if (d % 7 === 0) { setNow(at(d, 16)); L.payables().filter(function (x) { return x.dueDate < Date.now() + 3 * DAY; }).slice(0, 2).forEach(function (x) { L.payPurchase(x, 'bca', x.due); }); }
+        var n = 5 + Math.floor(rnd() * 7);
+        if (d === 0) n = 4;
+        for (var k = 0; k < n; k++) {
+          setNow(at(d, 8 + Math.floor(rnd() * 11), Math.floor(rnd() * 60)));
+          if (d === 0 && Date.now() > realNow()) continue;
+          ME = pick(kasir);
+          var cid = pick(cust), c = DB.get('customers', cid), tier = c ? tierFor(c.cat) : 'retail', items = [], ch = 'Toko', ref = '';
+          var nItems = 1 + Math.floor(rnd() * 3);
+          for (var j = 0; j < nItems; j++) {
+            var opts = cid === 'c2' || cid === 'c6' ? [['beras', 'karung', 1, 2], ['berasmed', 'kg', 10, 30], ['telur', 'peti', 1, 1], ['minyak', 'dus', 1, 2], ['gula', 'kg', 5, 10]] :
+              cid === 'c4' ? [['ajwa500', 'pack', 2, 6], ['ajwa1', 'pack', 1, 3], ['sukari', 'box', 1, 2], ['ajwa250', 'pack', 3, 6]] :
+                [['telur', 'rak', 1, 2], ['telur', 'butir', 5, 15], ['telurkpg', 'pack', 1, 2], ['beras', 'kg', 2, 10], ['berasmed', 'kg', 3, 10], ['ajwa250', 'pack', 1, 2], ['ajwa500', 'pack', 1, 1], ['minyak', 'botol', 1, 2], ['gula', 'kg', 1, 3], ['ajwa', 'ons', 2, 5]];
+            var o = pick(opts), p = DB.get('products', o[0]), qty = o[2] + Math.floor(rnd() * (o[3] - o[2] + 1));
+            if (items.some(function (x) { return x.pid === o[0]; }) || p.stock < qty * unitOf(p, o[1]).f) continue;
+            items.push({ pid: o[0], unit: o[1], qty: qty, price: priceOf(p, o[1], tier, c), disc: 0 });
+          }
+          if (rnd() < 0.15) { ch = pick(['WhatsApp', 'Instagram', 'Shopee']); if (rnd() < 0.5) ref = 'c5'; }
+          if (cid === 'c4') ch = 'Reseller';
+          var draft = { items: items, custId: cid, refId: ref, channel: ch, tier: tier, disc: 0, promo: ch === 'Instagram' && rnd() < 0.5 && d > -20 ? 'JUMAT10' : '', pays: [] };
+          var tot = L.calcSale(draft).total, r = rnd();
+          if (cid === 'c6' || (cid === 'c2' && r < 0.4)) draft.pays = [{ m: 'transfer', acc: 'bca', amt: Math.round(tot * 0.3 / 1000) * 1000 }];
+          else if (r < 0.55) draft.pays = [{ m: 'tunai', acc: 'laci', amt: Math.ceil(tot / 10000) * 10000 }];
+          else if (r < 0.75) draft.pays = [{ m: 'qris', acc: 'qris', amt: tot }];
+          else if (r < 0.9) draft.pays = [{ m: 'transfer', acc: rnd() < 0.6 ? 'bca' : 'bri', amt: tot }];
+          else { var half = Math.round(tot / 2000) * 1000; draft.pays = [{ m: 'tunai', acc: 'laci', amt: half }, { m: 'qris', acc: 'qris', amt: tot - half }]; }
+          if (ch !== 'Toko') draft.ship = { status: d > -2 ? pick(['dikemas', 'dikirim']) : 'selesai', addr: 'Jl. Contoh', courier: pick(['JNE', 'Gojek', 'J&T']) };
+          if (!items.length || (draft.pays[0].amt < tot && !cid)) continue;
+          draft.dueDate = Date.now() + 14 * DAY;
+          L.saveSale(draft);
+        }
+        ME = { email: 'owner@demo', name: 'Owner', role: 'owner', isOwner: true };
+        if (d === -28 || d === -1) { setNow(at(d, 20)); L.cashEntry({ kind: 'biaya', acc: 'bca', amt: 3500000, cat: 'Sewa', note: 'Sewa ruko' }); }
+        if (d === -25) { setNow(at(d, 20)); L.cashEntry({ kind: 'biaya', acc: 'bca', amt: 650000, cat: 'Listrik & Air', note: 'PLN + PDAM' }); }
+        if (d === -20 || d === -6) { setNow(at(d, 21)); L.cashEntry({ kind: 'biaya', acc: 'bca', amt: 300000, cat: 'Iklan', note: 'Instagram Ads kurma', camp: 'pr1' }); }
+        if (d === -15) { setNow(at(d, 20)); L.cashEntry({ kind: 'biaya', acc: 'bca', amt: 7500000, cat: 'Gaji', note: 'Gaji 3 karyawan (setengah bulan)' }); L.cashEntry({ kind: 'prive', acc: 'bca', amt: 2000000, note: 'Kebutuhan rumah' }); }
+        if (d % 3 === 0) { setNow(at(d, 21, 30)); var lb = DB.get('accounts', 'laci').balance; if (lb > 3000000) L.transfer('laci', 'bri', Math.floor((lb - 1000000) / 100000) * 100000, 'Setor laci ke BRI'); }
+        if (d === -18) {
+          setNow(at(d, 11));
+          L.receivePurchase({ supId: 's1', items: [{ pid: 'telur', unit: 'peti', qty: 10, price: 555000 }, { pid: 'telurkpg', unit: 'butir', qty: 300, price: 2250 }], extra: { ongkir: 100000 } }, null, { acc: 'bca', amt: 2000000 });
+          L.receivePurchase({ supId: 's2', items: [{ pid: 'berasmed', unit: 'karung', qty: 6, price: 575000 }], extra: { ongkir: 80000 } }, null, { acc: 'bca', amt: 0 });
+          var pu = L.payables().filter(function (x) { return x.supId === 's1'; })[0]; if (pu) L.payPurchase(pu, 'bca', pu.due);
+        }
+        if (d === -10) { setNow(at(d, 12)); L.adjust('telur', -12, 'rusak', 'Telur retak'); L.adjust('sukari', -1, 'kedaluwarsa', 'Box sobek & berjamur'); }
+        if (d === -8) { setNow(at(d, 10)); L.receivePurchase({ supId: 's1', items: [{ pid: 'telur', unit: 'peti', qty: 8, price: 565000 }], extra: { ongkir: 100000 } }, null, { acc: 'bca', amt: 0 }); }
+        if (d >= -6) {
+          setNow(at(d, 17));
+          ['e1', 'e2', 'e3'].forEach(function (e) { DB.apply({ t: 'set', c: 'perf', id: 'pf' + e + d, d: { emp: e, day: dk(Date.now()), date: Date.now(), disiplin: 3 + Math.floor(rnd() * 3), pakaian: 3 + Math.floor(rnd() * 3), kebersihan: 3 + Math.floor(rnd() * 3), layanan: 3 + Math.floor(rnd() * 3), by: 'owner@demo' } }); });
+        }
+      }
+      setNow(Math.min(realNow(), at(0, 7, 30)));
+      var ar = L.receivables().filter(function (x) { return x.custId === 'c2'; })[0]; if (ar) L.payReceivable(ar, 'bca', Math.round(ar.due / 2));
+      DB.apply({ t: 'set', c: 'checks', id: 'buka_' + dk(realNow()), d: { type: 'buka', day: dk(realNow()), date: Date.now(), items: S().checklists.buka, done: { 0: { by: 'andi@demo', at: Date.now() }, 1: { by: 'andi@demo', at: Date.now() } }, total: S().checklists.buka.length, count: 2, note: '' } });
+      DB.apply({ t: 'set', c: 'tasks', id: 'tk1', d: { title: 'Kemas ulang kurma Ajwa 500 g untuk stok Jumat', emp: 'e2', due: dk(realNow() + DAY), done: false, date: Date.now() } });
+      DB.apply({ t: 'set', c: 'tasks', id: 'tk2', d: { title: 'Foto produk kurma untuk konten Instagram', emp: 'e3', due: dk(realNow() + 2 * DAY), done: false, date: Date.now() } });
+      DB.apply({ t: 'set', c: 'content', id: 'ct1', d: { day: dk(realNow() + DAY), platform: 'Instagram', status: 'rencana', title: 'Reels: cara memilih kurma Ajwa asli', promo: 'pr1' } });
+      DB.apply({ t: 'set', c: 'content', id: 'ct2', d: { day: dk(realNow() - 2 * DAY), platform: 'WhatsApp Status', status: 'tayang', title: 'Harga telur hari ini' } });
+    } finally {
+      Date.now = realNow; ME = realMe;
+    }
+    DB.saveLocal();
+  }
+};

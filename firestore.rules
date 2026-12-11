@@ -1,0 +1,48 @@
+rules_version = '2';
+// Aturan keamanan database SISTEM TOKO (project Firebase BARU, bukan project absensi).
+// Tempel seluruh isi file ini di Firebase Console > Firestore Database > Rules, lalu Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // GANTI dengan Gmail owner (harus sama dengan OWNER_EMAILS di config.js)
+    function isOwner() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in ['superteambrastelur@gmail.com'];
+    }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function userDoc() { return /databases/$(database)/documents/users/$(myEmail()); }
+    // karyawan yang didaftarkan owner di menu Pengaturan > Pengguna
+    function isStaff() {
+      return isOwner() || (request.auth != null
+        && request.auth.token.email_verified == true
+        && exists(userDoc())
+        && get(userDoc()).data.active == true
+        && get(userDoc()).data.role in ['admin', 'kasir', 'gudang', 'keuangan']);
+    }
+
+    // Daftar pengguna & peran: hanya owner yang mengatur. Karyawan hanya bisa membaca datanya sendiri.
+    match /users/{email} {
+      allow read: if isOwner() || (request.auth != null && myEmail() == email);
+      allow write: if isOwner();
+    }
+
+    // Pengaturan toko. Hak akses per peran (field "roles") hanya boleh diubah owner.
+    match /settings/{id} {
+      allow read: if isStaff();
+      allow create, delete: if isOwner();
+      allow update: if isOwner()
+        || (isStaff() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['roles']));
+    }
+
+    // Catatan transaksi: boleh dibuat & diperbarui karyawan, TIDAK boleh dihapus selain owner.
+    // (Transaksi yang salah dibatalkan / diretur, bukan dihapus, supaya jejaknya tetap ada.)
+    match /{col}/{id} {
+      allow read: if isStaff() && col in ['sales', 'purchases', 'moves', 'cash', 'returns', 'repacks', 'shifts', 'audit',
+        'products', 'accounts', 'suppliers', 'customers', 'employees', 'promos', 'perf', 'checks', 'content', 'tasks'];
+      allow create, update: if isStaff() && col in ['sales', 'purchases', 'moves', 'cash', 'returns', 'repacks', 'shifts', 'audit',
+        'products', 'accounts', 'suppliers', 'customers', 'employees', 'promos', 'perf', 'checks', 'content', 'tasks'];
+      allow delete: if isOwner() || (isStaff() && col in ['content', 'tasks']);
+    }
+  }
+}

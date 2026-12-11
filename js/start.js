@@ -1,0 +1,69 @@
+/* start.js: menyalakan aplikasi (mode demo atau Firebase + login Google). */
+function navBadges() {
+  var b = {}, low = lowStock().length, s = S();
+  if (low) b.inventory = low;
+  var soon = Date.now() + s.dueWarnDays * DAY, ap = L.payables().filter(function (p) { return nz(p.dueDate) <= soon; }).length;
+  if (ap) b.purchases = ap;
+  var ship = DB.all('sales').filter(function (x) { return x.status !== 'batal' && x.ship && x.ship.status && x.ship.status !== 'selesai'; }).length;
+  if (ship) b.ops = ship;
+  return b;
+}
+function loadScript(src) { return new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { bad(new Error('Gagal memuat ' + src)); }; document.head.appendChild(s); }); }
+function startApp() {
+  DB.onChange = rerender;
+  render();
+}
+function showLogin(msg) {
+  $('title').textContent = 'Masuk';
+  $('nav').innerHTML = ''; $('who').innerHTML = '';
+  $('app').innerHTML = '<div class="card" style="max-width:420px;margin:8vh auto;text-align:center"><div style="font-size:48px">🥚</div><h2>' + esc(window.NAMA_TOKO || 'BRAS TELUR') + '</h2><p class="mu">Sistem Toko: kasir, stok, pembelian, keuangan, pelanggan, laporan</p>' +
+    (msg ? '<div class="alert bad">' + msg + '</div>' : '') + '<button class="btn big" id="gLogin">Masuk dengan Google</button></div>';
+  $('gLogin').onclick = function () {
+    var pv = new firebase.auth.GoogleAuthProvider();
+    firebase.auth().signInWithPopup(pv).catch(function (e) {
+      if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') firebase.auth().signInWithRedirect(pv);
+      else toast('Gagal masuk: ' + e.code, true);
+    });
+  };
+}
+ACT.logout = function () { if (DB.mode === 'firebase') firebase.auth().signOut().then(function () { location.reload(); }); };
+
+(function boot() {
+  var cfg = window.FIREBASE_CONFIG || {};
+  if (!cfg.apiKey || !cfg.projectId) {
+    DB.mode = 'local';
+    if (!DB.loadLocal()) Demo.seed();
+    ME = { email: 'demo@toko', name: 'Owner (Demo)', role: localStorage.getItem('bt_demo_role') || 'owner', isOwner: true };
+    $('banner').innerHTML = 'Mode demo: data hanya tersimpan di browser ini. Ikuti <b>PANDUAN.md</b> untuk menyambungkan Firebase agar HP dan laptop memakai data yang sama.';
+    startApp();
+    return;
+  }
+  DB.mode = 'firebase';
+  var v = '10.12.2', base = 'https://www.gstatic.com/firebasejs/' + v + '/';
+  loadScript(base + 'firebase-app-compat.js').then(function () {
+    return Promise.all([loadScript(base + 'firebase-auth-compat.js'), loadScript(base + 'firebase-firestore-compat.js')]);
+  }).then(function () {
+    firebase.initializeApp(cfg);
+    DB.fs = firebase.firestore();
+    DB.fs.enablePersistence({ synchronizeTabs: true }).catch(function () { });
+    firebase.auth().onAuthStateChanged(function (u) {
+      if (!u) { showLogin(); return; }
+      var email = (u.email || '').toLowerCase(), owners = (window.OWNER_EMAILS || []).map(function (x) { return x.toLowerCase(); });
+      ME = { email: email, name: u.displayName || email, role: '', isOwner: owners.indexOf(email) >= 0, uid: u.uid };
+      $('app').innerHTML = '<div class="card">Memuat data…</div>';
+      var getRole = ME.isOwner ? Promise.resolve('owner') : DB.fs.collection('users').doc(email).get().then(function (d) { return d.exists && d.data().active !== false ? d.data().role : ''; });
+      getRole.then(function (role) {
+        if (!role) { showLogin('Email <b>' + esc(email) + '</b> belum terdaftar. Minta owner menambahkan email ini di menu Pengaturan → Pengguna.'); firebase.auth().signOut(); return; }
+        ME.role = role;
+        return DB.listen().then(function () {
+          var rec = DB.get('users', email); if (rec && rec.name) ME.name = rec.name;
+          // login owner pertama kali: buat dokumen pengaturan supaya karyawan bisa menyimpan
+          if (ME.isOwner && !DB.get('settings', 'main')) DB.set('settings', 'main', { storeName: window.NAMA_TOKO || 'BRAS TELUR', created: Date.now() });
+          startApp();
+        });
+      }).catch(function (e) { showLogin('Tidak bisa membaca data: ' + esc(e.code || e.message) + '. Periksa internet dan aturan Firestore.'); });
+    });
+  }).catch(function (e) { $('app').innerHTML = '<div class="alert bad">' + esc(e.message) + '. Periksa koneksi internet.</div>'; });
+})();
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () { });

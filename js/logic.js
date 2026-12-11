@@ -1,0 +1,413 @@
+/* logic.js: aturan bisnis. Semua modul saling terhubung lewat fungsi-fungsi di sini.
+   Prinsip:
+   - Stok TIDAK pernah diubah langsung. Setiap perubahan stok = satu catatan "moves" yang punya sumber
+     (penjualan, pembelian, rusak, kemas ulang, opname, ...).
+   - Saldo kas/rekening TIDAK pernah diubah langsung. Setiap perubahan = satu catatan "cash".
+   - HPP memakai metode RATA-RATA TERTIMBANG (weighted average), konsisten di semua modul.
+   - Satuan: stok selalu disimpan dalam SATUAN DASAR produk (misal butir, gram, kg). Satuan lain
+     (rak, peti, karung) hanya kelipatan dari satuan dasar. */
+var L = {};
+
+L.no = function (kind) {
+  var d = new Date(Date.now()), pre = S().prefix[kind] || kind.toUpperCase();
+  return pre + '-' + String(d.getFullYear()).slice(2) + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds());
+};
+L.audit = function (ops, act, ref, info) {
+  ops.push({ t: 'set', c: 'audit', id: newId(), d: { date: Date.now(), by: ME.email, byName: ME.name, act: act, ref: ref || '', info: info || '' } });
+};
+L.move = function (ops, pid, qty, type, ref, refNo, cost, note) {
+  if (!qty) return;
+  ops.push({ t: 'set', c: 'moves', id: newId(), d: { date: Date.now(), pid: pid, qty: r2(qty), type: type, ref: ref || '', refNo: refNo || '', cost: r2(cost || 0), note: note || '', by: ME.email, branch: branch() } });
+  ops.push({ t: 'upd', c: 'products', id: pid, d: { stock: DB.inc(qty) } });
+};
+L.cash = function (ops, acc, amt, kind, ref, refNo, note, extra) {
+  if (!amt || !acc) return;
+  ops.push({ t: 'set', c: 'cash', id: newId(), d: Object.assign({ date: Date.now(), acc: acc, amt: r2(amt), kind: kind, ref: ref || '', refNo: refNo || '', note: note || '', by: ME.email, branch: branch() }, extra || {}) });
+  ops.push({ t: 'upd', c: 'accounts', id: acc, d: { balance: DB.inc(amt) } });
+};
+
+/* ---------- produk & satuan ---------- */
+function prod(id) { return DB.get('products', id); }
+function unitsOf(p) { return p && p.units && p.units.length ? p.units : [{ n: (p && p.baseUnit) || 'pcs', f: 1 }]; }
+function unitOf(p, n) { var u = unitsOf(p); for (var i = 0; i < u.length; i++) if (u[i].n === n) return u[i]; return u[0]; }
+function priceOf(p, unitName, tier, cust) {
+  var u = unitOf(p, unitName);
+  if (cust && cust.special && cust.special[p.id + '|' + u.n]) return nz(cust.special[p.id + '|' + u.n]);
+  var base = unitsOf(p)[0];
+  return nz(u[tier]) || nz(u.retail) || nz(base[tier]) * u.f || nz(base.retail) * u.f;
+}
+// tampilkan jumlah satuan dasar dalam satuan besar, misal 95 butir = "3 rak 5 butir"
+function fmtQty(p, q) {
+  if (!p) return num(q);
+  // hanya satuan yang lebih besar/sama dengan satuan dasar (ons untuk produk kg tidak dipakai di sini)
+  var us = unitsOf(p).filter(function (u, i) { return i > 0 && u.f > 1; }).sort(function (a, b) { return b.f - a.f; }).concat([unitsOf(p)[0]]), neg = q < 0, left = Math.abs(nz(q)), parts = [];
+  us.forEach(function (u, i) {
+    if (i === us.length - 1) { if (left > 0.0001 || !parts.length) parts.push(num(left, 3) + ' ' + u.n); return; }
+    var k = Math.floor((left + 1e-9) / u.f); if (k > 0 && u.f > 1) { parts.push(k + ' ' + u.n); left = r2(left - k * u.f); }
+  });
+  return (neg ? '-' : '') + parts.join(' ');
+}
+function baseUnit(p) { return unitsOf(p)[0].n; }
+function lowStock() { return DB.all('products').filter(function (p) { return p.active !== false && nz(p.minStock) > 0 && nz(p.stock) <= nz(p.minStock); }); }
+function stockValue() { return sum(DB.all('products'), function (p) { return Math.max(0, nz(p.stock)) * nz(p.cost); }); }
+function findByCode(code) {
+  code = String(code || '').trim().toLowerCase(); if (!code) return null;
+  var ps = DB.all('products');
+  for (var i = 0; i < ps.length; i++) {
+    var p = ps[i];
+    if ((p.sku || '').toLowerCase() === code) return { p: p, u: unitsOf(p)[0].n };
+    var us = unitsOf(p);
+    for (var j = 0; j < us.length; j++) if (us[j].barcode && String(us[j].barcode).toLowerCase() === code) return { p: p, u: us[j].n };
+  }
+  return null;
+}
+
+/* ---------- akun kas / rekening ---------- */
+function accs() { return sortBy(DB.all('accounts').filter(function (a) { return a.active !== false; }), function (a) { return a.order || a.name; }); }
+function accName(id) { var a = DB.get('accounts', id); return a ? a.name : '-'; }
+function accFor(method) {
+  var m = S().payMap[method]; if (m && DB.get('accounts', m)) return m;
+  var want = method === 'tunai' ? 'laci' : 'bank', a = accs().filter(function (x) { return x.type === want; })[0] || accs()[0];
+  return a ? a.id : '';
+}
+var PAY_METHODS = [{ v: 'tunai', l: 'Tunai' }, { v: 'transfer', l: 'Transfer' }, { v: 'qris', l: 'QRIS' }];
+var ACC_TYPES = [{ v: 'laci', l: 'Laci kasir' }, { v: 'kas', l: 'Kas (brankas/owner)' }, { v: 'bank', l: 'Rekening bank' }, { v: 'ewallet', l: 'E-wallet / QRIS' }];
+
+/* ---------- PENJUALAN ---------- */
+L.calcSale = function (d) {
+  var cust = DB.get('customers', d.custId), sub = 0;
+  var items = d.items.map(function (it) {
+    var p = prod(it.pid), u = unitOf(p, it.unit), qty = nz(it.qty), price = nz(it.price), disc = nz(it.disc);
+    var line = r2(qty * price - disc), base = r2(qty * u.f);
+    sub += line;
+    return { pid: it.pid, name: p ? p.name : it.name, unit: u.n, f: u.f, qty: qty, price: price, disc: disc, sub: line, base: base, cost: r2(base * nz(p && p.cost)) };
+  });
+  var disc = nz(d.disc), promo = d.promo ? DB.all('promos').filter(function (x) { return x.code === d.promo; })[0] : null, promoDisc = 0;
+  if (promo) promoDisc = promo.type === '%' ? Math.round((sub - disc) * nz(promo.val) / 100) : nz(promo.val);
+  var after = Math.max(0, r2(sub - disc - promoDisc)), tax = Math.round(after * nz(S().taxRate) / 100), total = Math.round(after + tax);
+  var paidIn = sum(d.pays || [], function (x) { return x.amt; }), cashIn = sum((d.pays || []).filter(function (x) { return x.m === 'tunai'; }), function (x) { return x.amt; });
+  var change = Math.max(0, Math.min(cashIn, paidIn - total)), paid = Math.min(total, paidIn - change), due = r2(total - paid);
+  var hpp = r2(sum(items, function (x) { return x.cost; })), ref = DB.get('customers', d.refId);
+  var commission = ref ? Math.round((total - tax) * nz(ref.rate) / 100) : 0;
+  return { items: items, subtotal: r2(sub), disc: disc, promo: promo ? promo.code : '', promoId: promo ? promo.id : '', promoDisc: promoDisc, tax: tax, total: total, paidIn: paidIn, change: change, paid: paid, due: due,
+    hpp: hpp, profit: r2(total - tax - hpp), commission: commission, cust: cust, ref: ref };
+};
+L.saveSale = function (d) {
+  var c = L.calcSale(d), id = newId(), no = L.no('sale'), now = Date.now(), ops = [];
+  if (!c.items.length) throw new Error('Keranjang kosong');
+  if (c.due > 0 && !c.cust) throw new Error('Pembayaran kurang. Untuk penjualan tempo (piutang), pilih pelanggan dulu.');
+  var pays = [];
+  (d.pays || []).forEach(function (x) { if (nz(x.amt) > 0) pays.push({ m: x.m, acc: x.acc || accFor(x.m), amt: nz(x.amt) }); });
+  // kembalian dikurangkan dari pembayaran tunai
+  var ch = c.change;
+  pays.forEach(function (x) { if (ch > 0 && x.m === 'tunai') { var k = Math.min(ch, x.amt); x.amt = r2(x.amt - k); ch -= k; } });
+  pays = pays.filter(function (x) { return x.amt > 0; });
+  var pts = c.cust && S().pointPer > 0 ? Math.floor((c.total - c.tax) / S().pointPer) : 0;
+  var sale = { no: no, date: now, branch: branch(), channel: d.channel || 'Toko', custId: c.cust ? c.cust.id : '', custName: c.cust ? c.cust.name : (d.custName || ''), refId: c.ref ? c.ref.id : '', refName: c.ref ? c.ref.name : '',
+    tier: d.tier || 'retail', items: c.items, subtotal: c.subtotal, disc: c.disc, promo: c.promo, promoDisc: c.promoDisc, tax: c.tax, total: c.total, pays: pays, change: c.change, paid: c.paid, due: c.due,
+    dueDate: c.due > 0 ? (d.dueDate || now + 14 * DAY) : 0, hpp: c.hpp, profit: c.profit, commission: c.commission, points: pts, status: 'ok', note: d.note || '', ship: d.ship || null, by: ME.email, byName: ME.name, returned: 0, retCost: 0 };
+  ops.push({ t: 'set', c: 'sales', id: id, d: sale });
+  c.items.forEach(function (it) {
+    var p = prod(it.pid);
+    L.move(ops, it.pid, -it.base, 'jual', id, no, nz(p.cost));
+    ops.push({ t: 'upd', c: 'products', id: it.pid, d: { soldQty: DB.inc(it.base), lastSold: now } });
+  });
+  pays.forEach(function (x) { L.cash(ops, x.acc, x.amt, 'jual', id, no, x.m.toUpperCase() + (c.cust ? ' · ' + c.cust.name : '')); });
+  if (c.cust) {
+    ops.push({ t: 'upd', c: 'customers', id: c.cust.id, d: { spent: DB.inc(c.total), txCount: DB.inc(1), lastBuy: now, firstBuy: c.cust.firstBuy || now, due: DB.inc(c.due), points: DB.inc(pts) } });
+  }
+  if (c.ref && c.commission) ops.push({ t: 'upd', c: 'customers', id: c.ref.id, d: { comm: DB.inc(c.commission), refSales: DB.inc(c.total) } });
+  if (c.promoId) ops.push({ t: 'upd', c: 'promos', id: c.promoId, d: { used: DB.inc(1) } });
+  L.audit(ops, 'Penjualan', no, rp(c.total) + ' · ' + sale.channel);
+  return DB.commit(ops).then(function () { sale.id = id; L.afterTx(); return sale; });
+};
+L.cancelSale = function (s, why) {
+  if (s.status === 'batal') throw new Error('Sudah dibatalkan');
+  if (nz(s.returned) > 0) throw new Error('Transaksi ini sudah ada retur. Batalkan tidak bisa, gunakan retur.');
+  var ops = [];
+  ops.push({ t: 'upd', c: 'sales', id: s.id, d: { status: 'batal', cancelBy: ME.email, cancelAt: Date.now(), cancelWhy: why || '', due: 0 } });
+  s.items.forEach(function (it) {
+    L.move(ops, it.pid, it.base, 'batal_jual', s.id, s.no, it.base ? it.cost / it.base : 0, 'Batal');
+    ops.push({ t: 'upd', c: 'products', id: it.pid, d: { soldQty: DB.inc(-it.base) } });
+  });
+  (s.pays || []).forEach(function (x) { L.cash(ops, x.acc, -x.amt, 'jual', s.id, s.no, 'Batal ' + s.no); });
+  // pembayaran piutang yang sudah masuk ikut dikembalikan
+  DB.all('cash').filter(function (x) { return x.ref === s.id && x.kind === 'piutang'; }).forEach(function (x) { L.cash(ops, x.acc, -x.amt, 'piutang', s.id, s.no, 'Batal ' + s.no); });
+  if (s.custId) ops.push({ t: 'upd', c: 'customers', id: s.custId, d: { spent: DB.inc(-s.total), txCount: DB.inc(-1), due: DB.inc(-nz(s.due)), points: DB.inc(-nz(s.points)) } });
+  if (s.refId && s.commission) ops.push({ t: 'upd', c: 'customers', id: s.refId, d: { comm: DB.inc(-s.commission), refSales: DB.inc(-s.total) } });
+  L.audit(ops, 'Batal penjualan', s.no, why || '');
+  return DB.commit(ops).then(L.afterTx);
+};
+// lines: [{i: index item, qty: jumlah dalam satuan jual}]
+L.returnSale = function (s, lines, opts) {
+  var ops = [], id = newId(), no = L.no('ret'), ratio = s.subtotal ? (s.total - s.tax) / s.subtotal : 1, items = [], val = 0, costBack = 0;
+  lines.forEach(function (l) {
+    var it = s.items[l.i], q = nz(l.qty); if (!it || q <= 0) return;
+    var base = r2(q * it.f), v = Math.round(it.sub / it.qty * q * ratio), cb = r2(it.cost / it.qty * q);
+    items.push({ pid: it.pid, name: it.name, unit: it.unit, f: it.f, qty: q, base: base, value: v, cost: cb });
+    val += v; costBack += cb;
+    L.move(ops, it.pid, base, 'retur_jual', id, no, cb / base, opts.note);
+    if (!opts.restock) L.move(ops, it.pid, -base, 'rusak', id, no, cb / base, 'Retur rusak ' + s.no);
+    ops.push({ t: 'upd', c: 'products', id: it.pid, d: { soldQty: DB.inc(-base) } });
+  });
+  if (!items.length) throw new Error('Isi jumlah barang yang diretur');
+  var ex = s.total - s.tax, withTax = ex > 0 ? Math.round(val * s.total / ex) : val; // uang kembali termasuk pajak
+  var cut = Math.min(nz(s.due), withTax), refund = withTax - cut;
+  if (refund > 0 && !opts.acc) throw new Error('Pilih akun untuk pengembalian uang');
+  ops.push({ t: 'set', c: 'returns', id: id, d: { no: no, date: Date.now(), saleId: s.id, saleNo: s.no, custId: s.custId || '', items: items, amount: val, costBack: costBack, cut: cut, refund: refund, acc: opts.acc || '', restock: !!opts.restock, note: opts.note || '', by: ME.email } });
+  ops.push({ t: 'upd', c: 'sales', id: s.id, d: { returned: DB.inc(val), retCost: DB.inc(costBack), due: DB.inc(-cut) } });
+  if (refund > 0) L.cash(ops, opts.acc, -refund, 'retur_jual', id, no, 'Retur ' + s.no);
+  if (s.custId) ops.push({ t: 'upd', c: 'customers', id: s.custId, d: { spent: DB.inc(-withTax), due: DB.inc(-cut) } });
+  L.audit(ops, 'Retur penjualan', no, s.no + ' · ' + rp(val));
+  return DB.commit(ops).then(L.afterTx);
+};
+L.payReceivable = function (s, acc, amt) {
+  amt = Math.min(nz(amt), nz(s.due)); if (amt <= 0) throw new Error('Jumlah tidak valid');
+  var ops = [];
+  L.cash(ops, acc, amt, 'piutang', s.id, s.no, 'Pelunasan ' + (s.custName || ''));
+  ops.push({ t: 'upd', c: 'sales', id: s.id, d: { due: DB.inc(-amt), paid: DB.inc(amt) } });
+  if (s.custId) ops.push({ t: 'upd', c: 'customers', id: s.custId, d: { due: DB.inc(-amt) } });
+  L.audit(ops, 'Terima piutang', s.no, rp(amt));
+  return DB.commit(ops).then(L.afterTx);
+};
+L.setShip = function (s, ship) {
+  var ops = [{ t: 'upd', c: 'sales', id: s.id, d: { ship: Object.assign({}, s.ship || {}, ship) } }];
+  L.audit(ops, 'Status kirim', s.no, ship.status || '');
+  return DB.commit(ops);
+};
+
+/* ---------- PEMBELIAN ---------- */
+L.calcPurchase = function (d) {
+  var sub = 0;
+  var items = (d.items || []).map(function (it) {
+    var p = prod(it.pid), u = unitOf(p, it.unit), qty = nz(it.qty), price = nz(it.price);
+    sub += qty * price;
+    return { pid: it.pid, name: p ? p.name : '', unit: u.n, f: u.f, qty: qty, price: price, base: r2(qty * u.f), exp: it.exp || '' };
+  });
+  var ex = d.extra || {}, extra = nz(ex.ongkir) + nz(ex.bongkar) + nz(ex.lain), disc = nz(d.disc);
+  var total = Math.round(sub - disc + extra), k = sub > 0 ? total / sub : 1;
+  items.forEach(function (it) { it.landed = it.base ? r2(it.qty * it.price * k / it.base) : 0; }); // HPP per satuan dasar, termasuk ongkir & bongkar
+  return { items: items, subtotal: r2(sub), extra: extra, disc: disc, total: total };
+};
+L.savePO = function (d, id) {
+  var c = L.calcPurchase(d), sup = DB.get('suppliers', d.supId), ops = [], isNew = !id;
+  id = id || newId();
+  var doc = { no: d.no || L.no('po'), date: d.date || Date.now(), supId: d.supId, supName: sup ? sup.name : '', status: 'po', items: c.items, subtotal: c.subtotal, extra: d.extra || {}, disc: c.disc, total: c.total, paid: 0, due: 0, pays: [], note: d.note || '', by: ME.email, branch: branch() };
+  ops.push({ t: 'set', c: 'purchases', id: id, d: doc });
+  L.audit(ops, isNew ? 'Buat PO' : 'Ubah PO', doc.no, sup ? sup.name : '');
+  return DB.commit(ops);
+};
+// Terima barang: stok bertambah, HPP rata-rata diperbarui, utang supplier tercatat
+L.receivePurchase = function (d, id, pay) {
+  var c = L.calcPurchase(d), sup = DB.get('suppliers', d.supId), ops = [], now = Date.now(), old = id ? DB.get('purchases', id) : null;
+  if (!c.items.length) throw new Error('Belum ada barang');
+  if (!sup) throw new Error('Pilih supplier');
+  id = id || newId();
+  var no = old && old.status === 'po' ? old.no.replace(/^[^-]+/, S().prefix.purchase) : (d.no || L.no('purchase'));
+  var running = {};
+  c.items.forEach(function (it) {
+    var p = prod(it.pid); if (!p) return;
+    var st = running[it.pid] || { stock: Math.max(0, nz(p.stock)), cost: nz(p.cost) };
+    var newCost = st.stock + it.base > 0 ? (st.stock * st.cost + it.base * it.landed) / (st.stock + it.base) : it.landed;
+    running[it.pid] = { stock: st.stock + it.base, cost: r2(newCost) };
+    L.move(ops, it.pid, it.base, 'beli', id, no, it.landed, sup.name);
+    ops.push({ t: 'upd', c: 'products', id: it.pid, d: { cost: r2(newCost), lastBuy: r2(it.price / it.f), lastSup: sup.id, lastBuyAt: now } });
+  });
+  var paid = Math.min(nz(pay && pay.amt), c.total), pays = [];
+  if (paid > 0) { pays.push({ date: now, acc: pay.acc, amt: paid }); L.cash(ops, pay.acc, -paid, 'beli', id, no, sup.name); }
+  var due = r2(c.total - paid), dueDate = due > 0 ? (d.dueDate || now + nz(sup.terms || 14) * DAY) : 0;
+  ops.push({ t: 'set', c: 'purchases', id: id, d: { no: no, poNo: old && old.status === 'po' ? old.no : '', date: old ? old.date : now, recvDate: now, supId: sup.id, supName: sup.name, status: 'diterima', items: c.items, subtotal: c.subtotal, extra: d.extra || {}, disc: c.disc, total: c.total, paid: paid, due: due, dueDate: dueDate, pays: pays, note: d.note || '', by: ME.email, branch: branch(), returned: 0 } });
+  if (due > 0) ops.push({ t: 'upd', c: 'suppliers', id: sup.id, d: { due: DB.inc(due) } });
+  L.audit(ops, 'Terima barang', no, sup.name + ' · ' + rp(c.total));
+  return DB.commit(ops).then(L.afterTx);
+};
+L.payPurchase = function (pu, acc, amt) {
+  amt = Math.min(nz(amt), nz(pu.due)); if (amt <= 0) throw new Error('Jumlah tidak valid');
+  var ops = [], pays = (pu.pays || []).concat([{ date: Date.now(), acc: acc, amt: amt }]);
+  L.cash(ops, acc, -amt, 'utang', pu.id, pu.no, 'Bayar ' + pu.supName);
+  ops.push({ t: 'upd', c: 'purchases', id: pu.id, d: { pays: pays, paid: DB.inc(amt), due: DB.inc(-amt) } });
+  ops.push({ t: 'upd', c: 'suppliers', id: pu.supId, d: { due: DB.inc(-amt) } });
+  L.audit(ops, 'Bayar supplier', pu.no, rp(amt));
+  return DB.commit(ops).then(L.afterTx);
+};
+L.returnPurchase = function (pu, lines, opts) {
+  var ops = [], id = newId(), no = L.no('ret'), k = pu.subtotal ? pu.total / pu.subtotal : 1, val = 0, items = [];
+  lines.forEach(function (l) {
+    var it = pu.items[l.i], q = nz(l.qty); if (!it || q <= 0) return;
+    var base = r2(q * it.f), v = Math.round(q * it.price * k), p = prod(it.pid);
+    items.push({ pid: it.pid, name: it.name, unit: it.unit, f: it.f, qty: q, base: base, value: v });
+    val += v;
+    L.move(ops, it.pid, -base, 'retur_beli', id, no, nz(p && p.cost), pu.supName);
+  });
+  if (!items.length) throw new Error('Isi jumlah barang yang diretur');
+  var cut = Math.min(nz(pu.due), val), refund = val - cut;
+  if (refund > 0 && !opts.acc) throw new Error('Pilih akun penerima uang retur');
+  if (refund > 0) L.cash(ops, opts.acc, refund, 'retur_beli', id, no, 'Retur ke ' + pu.supName);
+  ops.push({ t: 'upd', c: 'purchases', id: pu.id, d: { returned: DB.inc(val), due: DB.inc(-cut) } });
+  if (cut) ops.push({ t: 'upd', c: 'suppliers', id: pu.supId, d: { due: DB.inc(-cut) } });
+  ops.push({ t: 'set', c: 'returns', id: id, d: { no: no, date: Date.now(), purchaseId: pu.id, purchaseNo: pu.no, supId: pu.supId, items: items, amount: val, cut: cut, refund: refund, acc: opts.acc || '', note: opts.note || '', by: ME.email, kind: 'beli' } });
+  L.audit(ops, 'Retur pembelian', no, pu.no + ' · ' + rp(val));
+  return DB.commit(ops).then(L.afterTx);
+};
+
+/* ---------- PERSEDIAAN ---------- */
+L.adjust = function (pid, qty, type, note) {
+  var p = prod(pid), ops = []; if (!p || !qty) throw new Error('Jumlah tidak boleh 0');
+  L.move(ops, pid, qty, type, '', '', nz(p.cost), note);
+  L.audit(ops, 'Stok ' + type, p.name, num(qty) + ' ' + baseUnit(p) + (note ? ' · ' + note : ''));
+  return DB.commit(ops).then(L.afterTx);
+};
+// stok awal: menambah stok + menentukan harga modal awal
+L.openingStock = function (pid, qty, cost) {
+  var p = prod(pid), ops = [], st = Math.max(0, nz(p.stock)), c = st + qty > 0 ? (st * nz(p.cost) + qty * nz(cost)) / (st + qty) : nz(cost);
+  L.move(ops, pid, qty, 'awal', '', '', cost, 'Stok awal');
+  ops.push({ t: 'upd', c: 'products', id: pid, d: { cost: r2(c) } });
+  L.audit(ops, 'Stok awal', p.name, num(qty) + ' ' + baseUnit(p));
+  return DB.commit(ops).then(L.afterTx);
+};
+L.opname = function (counts, note) {
+  var ops = [], ref = 'OP-' + dk(Date.now()), n = 0;
+  counts.forEach(function (c) {
+    var p = prod(c.pid); if (!p || c.counted === '' || c.counted == null) return;
+    var diff = r2(nz(c.counted) - nz(p.stock)); if (!diff) return;
+    L.move(ops, p.id, diff, 'opname', '', ref, nz(p.cost), note || 'Stock opname'); n++;
+  });
+  ops.push({ t: 'upd', c: 'settings', id: 'main', d: { lastOpname: Date.now() } });
+  L.audit(ops, 'Stock opname', ref, n + ' produk berubah');
+  return DB.commit(ops).then(function () { L.afterTx(); return n; });
+};
+/* Kemas ulang: misal 100 kg kurma curah → 50 pack 1 kg + 100 pack 500 g.
+   outs: [{pid, qty (satuan dasar produk hasil), size (isi per 1 satuan dasar hasil, dalam satuan dasar bahan)}]
+   Biaya bahan + kemasan + tenaga dibagi rata per isi, jadi susut otomatis masuk ke HPP produk hasil.
+   Stok bahan berkurang, stok hasil bertambah: tidak ada stok ganda. */
+L.calcRepack = function (d) {
+  var src = prod(d.src), qty = nz(d.qty), ex = d.extra || {};
+  var extra = nz(ex.kemasan) + nz(ex.tenaga) + nz(ex.lain), matCost = r2(qty * nz(src && src.cost));
+  var content = sum(d.outs || [], function (o) { return nz(o.qty) * nz(o.size); }), total = matCost + extra;
+  var per = content > 0 ? total / content : 0;
+  return { src: src, qty: qty, matCost: matCost, extra: extra, total: r2(total), content: r2(content), shrink: r2(qty - content), shrinkPct: qty ? (qty - content) / qty : 0,
+    outs: (d.outs || []).filter(function (o) { return o.pid && nz(o.qty) > 0; }).map(function (o) { return { pid: o.pid, qty: nz(o.qty), size: nz(o.size), unitCost: r2(per * nz(o.size)) }; }) };
+};
+L.repack = function (d) {
+  var c = L.calcRepack(d), ops = [], id = newId(), no = L.no('repack'), running = {};
+  if (!c.src || c.qty <= 0) throw new Error('Pilih bahan dan jumlahnya');
+  if (!c.outs.length) throw new Error('Isi minimal satu hasil kemasan');
+  if (c.content > c.qty + 1e-9) throw new Error('Isi hasil kemasan melebihi bahan yang dipakai');
+  L.move(ops, c.src.id, -c.qty, 'kemas_keluar', id, no, nz(c.src.cost), 'Kemas ulang');
+  c.outs.forEach(function (o) {
+    var p = prod(o.pid), st = running[o.pid] || { stock: Math.max(0, nz(p.stock)), cost: nz(p.cost) };
+    var nc = (st.stock * st.cost + o.qty * o.unitCost) / (st.stock + o.qty);
+    running[o.pid] = { stock: st.stock + o.qty, cost: nc };
+    L.move(ops, o.pid, o.qty, 'kemas_masuk', id, no, o.unitCost, 'Dari ' + c.src.name);
+    ops.push({ t: 'upd', c: 'products', id: o.pid, d: { cost: r2(nc), repackOf: { pid: c.src.id, size: o.size } } });
+  });
+  if (d.payAcc && c.extra > 0) L.cash(ops, d.payAcc, -c.extra, 'kemas', id, no, 'Biaya kemas ulang');
+  ops.push({ t: 'set', c: 'repacks', id: id, d: { no: no, date: Date.now(), src: c.src.id, srcName: c.src.name, qty: c.qty, outs: c.outs, extra: d.extra || {}, total: c.total, shrink: c.shrink, payAcc: d.payAcc || '', note: d.note || '', by: ME.email } });
+  L.audit(ops, 'Kemas ulang', no, c.src.name + ' ' + num(c.qty) + ' ' + baseUnit(c.src));
+  return DB.commit(ops).then(L.afterTx);
+};
+
+/* ---------- KEUANGAN ---------- */
+L.cashEntry = function (d) {
+  var amt = nz(d.amt); if (amt <= 0) throw new Error('Jumlah harus lebih dari 0');
+  if (!d.acc) throw new Error('Pilih akun');
+  var sign = { biaya: -1, prive: -1, modal: 1, lain: 1 }[d.kind] || 1, ops = [];
+  L.cash(ops, d.acc, sign * amt, d.kind, '', '', d.note, { cat: d.cat || '', camp: d.camp || '' });
+  L.audit(ops, { biaya: 'Pengeluaran', prive: 'Ambil pribadi', modal: 'Setor modal', lain: 'Pemasukan lain' }[d.kind], accName(d.acc), rp(amt) + ' ' + (d.cat || '') + ' ' + (d.note || ''));
+  return DB.commit(ops).then(L.afterTx);
+};
+L.transfer = function (from, to, amt, note) {
+  amt = nz(amt); if (amt <= 0 || !from || !to || from === to) throw new Error('Periksa akun dan jumlah');
+  var ops = [], ref = newId();
+  L.cash(ops, from, -amt, 'transfer', ref, '', note || ('Ke ' + accName(to)));
+  L.cash(ops, to, amt, 'transfer', ref, '', note || ('Dari ' + accName(from)));
+  L.audit(ops, 'Pindah dana', accName(from) + ' → ' + accName(to), rp(amt));
+  return DB.commit(ops).then(L.afterTx);
+};
+// samakan saldo aplikasi dengan saldo sebenarnya; selisih dicatat sebagai koreksi
+L.reconcile = function (acc, actual, note) {
+  var a = DB.get('accounts', acc), diff = r2(nz(actual) - nz(a.balance)), ops = [];
+  L.cash(ops, acc, diff, 'koreksi', '', '', note || 'Rekonsiliasi');
+  ops.push({ t: 'upd', c: 'accounts', id: acc, d: { reconAt: Date.now(), reconBal: nz(actual) } });
+  L.audit(ops, 'Rekonsiliasi', a.name, 'selisih ' + rp(diff));
+  return DB.commit(ops).then(function () { L.afterTx(); return diff; });
+};
+L.openShift = function (acc, counted) {
+  var a = DB.get('accounts', acc), ops = [], id = newId(), diff = r2(nz(counted) - nz(a.balance));
+  ops.push({ t: 'set', c: 'shifts', id: id, d: { date: Date.now(), acc: acc, openCount: nz(counted), openExpected: nz(a.balance), openDiff: diff, by: ME.email, byName: ME.name, closed: false } });
+  if (diff) L.cash(ops, acc, diff, 'koreksi', id, '', 'Selisih buka laci');
+  L.audit(ops, 'Buka laci', a.name, rp(counted));
+  return DB.commit(ops);
+};
+L.closeShift = function (sh, counted, deposit) {
+  var a = DB.get('accounts', sh.acc), ops = [], exp = nz(a.balance), diff = r2(nz(counted) - exp);
+  ops.push({ t: 'upd', c: 'shifts', id: sh.id, d: { closed: true, closeAt: Date.now(), closeCount: nz(counted), closeExpected: exp, closeDiff: diff, closeBy: ME.email } });
+  if (diff) L.cash(ops, sh.acc, diff, 'koreksi', sh.id, '', 'Selisih tutup laci');
+  if (deposit && deposit.to && nz(deposit.amt) > 0) {
+    L.cash(ops, sh.acc, -nz(deposit.amt), 'transfer', sh.id, '', 'Setor ke ' + accName(deposit.to));
+    L.cash(ops, deposit.to, nz(deposit.amt), 'transfer', sh.id, '', 'Setoran laci');
+  }
+  L.audit(ops, 'Tutup laci', a.name, 'hitung ' + rp(counted) + ', selisih ' + rp(diff));
+  return DB.commit(ops).then(L.afterTx);
+};
+L.payCommission = function (c, acc, amt) {
+  amt = Math.min(nz(amt), nz(c.comm)); if (amt <= 0) throw new Error('Jumlah tidak valid');
+  var ops = [];
+  L.cash(ops, acc, -amt, 'biaya', c.id, '', 'Komisi ' + c.name, { cat: 'Komisi' });
+  ops.push({ t: 'upd', c: 'customers', id: c.id, d: { comm: DB.inc(-amt), commPaid: DB.inc(amt) } });
+  L.audit(ops, 'Bayar komisi', c.name, rp(amt));
+  return DB.commit(ops).then(L.afterTx);
+};
+
+/* ---------- RINGKASAN UNTUK LAPORAN ---------- */
+// omzet = penjualan bersih tanpa pajak, sudah dikurangi retur. Laba dihitung terpisah dari omzet.
+L.summary = function (pr) {
+  var sales = DB.all('sales').filter(function (s) { return s.status !== 'batal' && inPeriod(s.date, pr); });
+  var rets = DB.all('returns').filter(function (r) { return r.saleId && inPeriod(r.date, pr); });
+  var cash = DB.all('cash').filter(function (c) { return inPeriod(c.date, pr); });
+  var moves = DB.all('moves').filter(function (m) { return inPeriod(m.date, pr); });
+  var gross = sum(sales, function (s) { return s.total - s.tax; }), ret = sum(rets, function (r) { return r.amount; });
+  var omzet = gross - ret, hpp = sum(sales, function (s) { return s.hpp; }) - sum(rets, function (r) { return r.restock ? r.costBack : 0; });
+  var loss = sum(moves.filter(function (m) { return m.type === 'rusak' || m.type === 'kedaluwarsa' || (m.type === 'opname' && m.qty < 0); }), function (m) { return -m.qty * m.cost; })
+    - sum(moves.filter(function (m) { return m.type === 'opname' && m.qty > 0; }), function (m) { return m.qty * m.cost; });
+  var exp = cash.filter(function (c) { return c.kind === 'biaya'; }), opex = -sum(exp, function (c) { return c.amt; });
+  var other = sum(cash.filter(function (c) { return c.kind === 'lain'; }), function (c) { return c.amt; });
+  var commission = sum(sales, function (s) { return s.commission; });
+  var expCats = {};
+  exp.forEach(function (c) { var k = c.cat || 'Lain-lain'; expCats[k] = (expCats[k] || 0) - c.amt; });
+  var commPaid = expCats.Komisi || 0;
+  // komisi: diakui saat penjualan; pembayaran komisi (kategori Komisi) tidak dihitung dua kali
+  var opexNoComm = opex - commPaid;
+  var gp = omzet - hpp, net = gp - loss - opexNoComm - commission + other;
+  return { sales: sales, rets: rets, cash: cash, moves: moves, count: sales.length, gross: gross, ret: ret, omzet: omzet, tax: sum(sales, function (s) { return s.tax; }), hpp: hpp, gp: gp, loss: loss,
+    opex: opexNoComm, expCats: expCats, commission: commission, other: other, net: net, disc: sum(sales, function (s) { return nz(s.disc) + nz(s.promoDisc) + sum(s.items, function (i) { return i.disc; }); }),
+    avg: sales.length ? gross / sales.length : 0, margin: omzet ? gp / omzet : 0 };
+};
+// penjualan per produk dalam periode (dalam satuan dasar)
+L.productSales = function (pr) {
+  var m = {};
+  DB.all('sales').forEach(function (s) {
+    if (s.status === 'batal' || !inPeriod(s.date, pr)) return;
+    var ratio = s.subtotal ? (s.total - s.tax) / s.subtotal : 1;
+    s.items.forEach(function (it) {
+      var o = m[it.pid] || (m[it.pid] = { pid: it.pid, name: it.name, qty: 0, omzet: 0, hpp: 0, tx: 0 });
+      o.qty += it.base; o.omzet += it.sub * ratio; o.hpp += it.cost; o.tx++;
+    });
+  });
+  DB.all('returns').forEach(function (r) {
+    if (!r.saleId || !inPeriod(r.date, pr)) return;
+    r.items.forEach(function (it) { var o = m[it.pid]; if (o) { o.qty -= it.base; o.omzet -= it.value; if (r.restock) o.hpp -= it.cost; } });
+  });
+  return Object.keys(m).map(function (k) { var o = m[k]; o.profit = o.omzet - o.hpp; o.margin = o.omzet ? o.profit / o.omzet : 0; return o; });
+};
+L.receivables = function () { return DB.all('sales').filter(function (s) { return s.status !== 'batal' && nz(s.due) > 0; }); };
+L.payables = function () { return DB.all('purchases').filter(function (p) { return p.status === 'diterima' && nz(p.due) > 0; }); };
+// modal yang sedang berputar = uang + persediaan + piutang - utang
+L.capital = function () {
+  var cash = sum(accs(), function (a) { return a.balance; }), inv = stockValue(), ar = sum(L.receivables(), function (s) { return s.due; }), ap = sum(L.payables(), function (p) { return p.due; });
+  var comm = sum(DB.all('customers'), function (c) { return Math.max(0, nz(c.comm)); });
+  return { cash: cash, inv: inv, ar: ar, ap: ap, comm: comm, total: cash + inv + ar - ap - comm };
+};
+
+/* setelah setiap transaksi: kirim ke Google Sheets kalau diaktifkan */
+L.afterTx = function () { if (typeof Sheets !== 'undefined') Sheets.auto(); };
