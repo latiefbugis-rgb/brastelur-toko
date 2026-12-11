@@ -10,17 +10,22 @@ page('settings', {
 function saveSettings(d, msg) { var ops = [{ t: 'upd', c: 'settings', id: 'main', d: d }]; L.audit(ops, 'Ubah pengaturan', Object.keys(d).join(', ')); return DB.commit(ops).then(function () { toast(msg || 'Pengaturan tersimpan'); }); }
 function stToko() {
   var s = S();
-  return '<div class="card" id="stF" style="max-width:720px">' + fld('Nama toko', inp('storeName', s.storeName)) + fld('Alamat (tampil di nota)', inp('address', s.address)) + fld('No. telepon / WA toko', inp('phone', s.phone)) +
+  return '<div class="card" id="stF" style="max-width:720px">' + fld('Nama toko', inp('storeName', s.storeName)) + fld('Alamat (tampil di nota)', inp('address', s.address)) + '<div class="fr">' + fld('No. telepon / WA toko', inp('phone', s.phone)) + fld('No. WA owner untuk laporan', inp('ownerWa', s.ownerWa, 'tel', 'placeholder="0812xxxx"')) + '</div>' +
     fld('Tulisan bawah nota', inp('receiptFooter', s.receiptFooter)) + '<div class="fr">' + fld('Hari pengingat beli ulang (default)', inp('repeatDays', s.repeatDays, 'number')) + fld('Peringatan jatuh tempo (hari sebelumnya)', inp('dueWarnDays', s.dueWarnDays, 'number')) +
     fld('Peringatan kedaluwarsa (hari sebelumnya)', inp('expWarnDays', s.expWarnDays, 'number')) + fld('Poin: 1 poin setiap belanja (Rp)', inp('pointPer', s.pointPer, 'number')) + '</div>' +
     fld('Alamat aplikasi absensi (opsional)', inp('absensiUrl', s.absensiUrl, 'url', 'placeholder="https://....github.io/brastelur-absensi/"')) +
     fld('Data transaksi yang dimuat ke HP/laptop (hari ke belakang)', inp('historyDays', s.historyDays, 'number')) + '<p class="mu">Makin panjang, laporan bisa melihat lebih jauh tetapi aplikasi lebih berat dan kuota Firebase lebih cepat terpakai. Piutang yang belum lunas selalu dimuat.</p>' +
+    '<h3>Cetak nota</h3><div class="fr">' + fld('Lebar kertas printer', '<select name="printWidth">' + opt([{ v: '58', l: '58 mm (printer thermal kecil)' }, { v: '80', l: '80 mm (printer thermal besar)' }, { v: 'a4', l: 'Kertas biasa (A4/HVS)' }], s.printWidth) + '</select>') +
+    fld('Setelah transaksi', '<select name="autoPrint">' + opt([{ v: '', l: 'Tampilkan nota, cetak manual' }, { v: '1', l: 'Langsung buka jendela cetak' }], s.autoPrint ? '1' : '') + '</select>') + '</div>' +
+    '<div class="card flat" style="background:#f5faf7"><b>Cara mencetak nota</b><ul class="mu" style="margin:6px 0 0 18px;padding:0"><li><b>Laptop/PC</b>: pasang driver printer thermal (USB/Bluetooth), jadikan printer default. Tombol 🖨 Cetak membuka jendela cetak browser; pilih printer tsb, ukuran kertas sesuai, margin "None".</li>' +
+    '<li><b>HP/Tablet Android</b>: pasang aplikasi <b>RawBT</b> (gratis di Play Store), sambungkan printer Bluetooth di RawBT. Saat menekan 🖨 Cetak, pilih "RawBT" sebagai printer.</li><li><b>iPhone/iPad</b>: gunakan printer yang mendukung AirPrint, atau kirim nota lewat WhatsApp.</li>' +
+    '<li>Pengaturan cetak disimpan per toko dan dipakai semua perangkat. Nota juga selalu tersimpan di Kasir → Riwayat transaksi, jadi bisa dicetak ulang kapan saja dari perangkat mana saja.</li></ul></div>' +
     '<button class="btn" data-act="stTokoSave">Simpan</button></div>' +
     '<div class="card" style="max-width:720px"><h3>Cabang</h3><p class="mu">Satu nama per baris. Setiap transaksi diberi label cabang dari perangkat yang dipakai. (Stok masih dihitung gabungan semua cabang.)</p><textarea id="stBr" rows="3">' + esc(s.branches.join('\n')) + '</textarea>' +
     '<div class="row" style="margin-top:8px"><button class="btn" data-act="stBrSave">Simpan cabang</button><span class="sp"></span><span>Perangkat ini di cabang:</span><select data-ch="stMyBr" style="width:auto">' + opt(s.branches, branch()) + '</select></div></div>';
 }
 ACT.stTokoSave = function () {
-  var d = formData('stF');['repeatDays', 'dueWarnDays', 'expWarnDays', 'pointPer', 'historyDays'].forEach(function (k) { d[k] = nz(d[k]); });
+  var d = formData('stF'); d.autoPrint = d.autoPrint === '1';['repeatDays', 'dueWarnDays', 'expWarnDays', 'pointPer', 'historyDays'].forEach(function (k) { d[k] = nz(d[k]); });
   saveSettings(d).then(function () { renderNav(); });
 };
 ACT.stBrSave = function () { var l = $('stBr').value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); if (!l.length) return; saveSettings({ branches: l }); };
@@ -40,11 +45,11 @@ function stUsers() {
   });
   h += '<tr><td><b>Lihat modal & laba</b></td>' + Object.keys(s.roles).map(function (r) { return '<td><input type="checkbox" data-r="' + r + '" data-x="cost"' + (s.roles[r].cost ? ' checked' : '') + '></td>'; }).join('') + '</tr>';
   h += '<tr><td><b>Ubah harga di kasir</b></td>' + Object.keys(s.roles).map(function (r) { return '<td><input type="checkbox" data-r="' + r + '" data-x="price"' + (s.roles[r].price ? ' checked' : '') + '></td>'; }).join('') + '</tr>';
-  h += '</table></div><button class="btn" data-act="roleSave">Simpan hak akses</button><p class="mu">Membatalkan & meretur transaksi hanya bisa dilakukan Owner dan Admin. Peran lain tidak bisa menghapus data transaksi.</p></div>';
-  if (DB.mode === 'local') h += '<div class="card"><h3>Coba sebagai peran lain (mode demo)</h3><div class="row">' + ['owner', 'admin', 'kasir', 'gudang', 'keuangan'].map(function (r) { return '<button class="btn ' + (ME.role === r ? 'a' : 'o') + ' sm" data-act="demoRole" data-r="' + r + '">' + ROLE_NAMES[r] + '</button>'; }).join('') + '</div></div>';
+  h += '</table></div><button class="btn" data-act="roleSave">Simpan hak akses</button><p class="mu">Membatalkan & meretur transaksi hanya bisa dilakukan Owner dan Manager. Karyawan hanya melihat layar kasir, tugas, SOP dan operasional, tanpa modal & laba.</p></div>';
+  if (DB.mode === 'local') h += '<div class="card"><h3>Coba sebagai peran lain (mode demo)</h3><div class="row">' + ['owner', 'manager', 'karyawan'].map(function (r) { return '<button class="btn ' + (ME.role === r ? 'a' : 'o') + ' sm" data-act="demoRole" data-r="' + r + '">' + ROLE_NAMES[r] + '</button>'; }).join('') + '</div></div>';
   return h;
 }
-ACT.demoRole = function (el) { localStorage.setItem('bt_demo_role', el.dataset.r); ME.role = el.dataset.r; toast('Sekarang sebagai ' + ROLE_NAMES[el.dataset.r] + '. Kembali ke Owner lewat tombol yang sama.'); if (el.dataset.r !== 'owner') { var b = $('banner'); b.innerHTML += ' <button class="btn sm" data-act="demoRole" data-r="owner">Kembali jadi Owner</button>'; } go('#/dashboard'); };
+ACT.demoRole = function (el) { localStorage.setItem('bt_demo_role', el.dataset.r); ME.role = el.dataset.r; toast('Sekarang sebagai ' + ROLE_NAMES[el.dataset.r] + (el.dataset.r === 'owner' ? '' : '. Tombol "Kembali jadi Owner" ada di kanan atas.')); go(el.dataset.r === 'karyawan' ? '#/pos' : '#/dashboard'); };
 ACT.roleSave = function () {
   var roles = JSON.parse(JSON.stringify(S().roles));
   Object.keys(roles).forEach(function (r) { roles[r].mods = []; });
@@ -53,9 +58,9 @@ ACT.roleSave = function () {
   saveSettings({ roles: roles });
 };
 ACT.userEdit = function (el) {
-  var u = el.dataset.id ? DB.get('users', el.dataset.id) : { role: 'kasir', active: true };
+  var u = el.dataset.id ? DB.get('users', el.dataset.id) : { role: 'karyawan', active: true };
   modal(u.id ? 'Ubah pengguna' : 'Pengguna baru', '<div id="usF">' + fld('Email Gmail', '<input name="email" type="email" value="' + esc(u.id || '') + '"' + (u.id ? ' readonly' : '') + '>') + fld('Nama', inp('name', u.name)) +
-    fld('Peran', '<select name="role">' + opt(['admin', 'kasir', 'gudang', 'keuangan'].map(function (r) { return { v: r, l: ROLE_NAMES[r] }; }), u.role) + '</select>') +
+    fld('Peran', '<select name="role">' + opt(['manager', 'karyawan'].map(function (r) { return { v: r, l: ROLE_NAMES[r] }; }), normRole(u.role)) + '</select>') +
     '<label class="inl"><input type="checkbox" name="active"' + (u.active !== false ? ' checked' : '') + '> Aktif (boleh login)</label></div><div class="row end"><button class="btn" id="usGo">Simpan</button></div>');
   $('usGo').onclick = function () {
     var d = formData('usF'), id = (d.email || '').toLowerCase(); delete d.email;
@@ -129,7 +134,7 @@ var Sheets = {
       .catch(function (e) { if (!silent) toast('Gagal kirim ke Google Sheets: ' + e.message, true); });
   },
   t: null,
-  auto: function () { var s = S(); if (!s.sheetsAuto || !s.sheetsUrl || !(ME.role === 'owner' || ME.role === 'admin')) return; clearTimeout(Sheets.t); Sheets.t = setTimeout(function () { Sheets.sync(true); }, 30000); }
+  auto: function () { var s = S(); if (!s.sheetsAuto || !s.sheetsUrl || !isBoss()) return; clearTimeout(Sheets.t); Sheets.t = setTimeout(function () { Sheets.sync(true); }, 30000); }
 };
 function stSheets() {
   var s = S(), at = localStorage.getItem('bt_sheets_at');
@@ -138,7 +143,7 @@ function stSheets() {
     '<li>Klik <b>Terapkan (Deploy) → Deployment baru → Jenis: Aplikasi web</b>. Jalankan sebagai: <b>Saya</b>. Yang memiliki akses: <b>Siapa saja</b>. Klik Terapkan, izinkan aksesnya.</li>' +
     '<li>Salin <b>URL aplikasi web</b> (berakhiran /exec) ke kolom di bawah, isi token yang sama, lalu klik Kirim sekarang.</li></ol>' +
     '<div id="shF">' + fld('URL aplikasi web (…/exec)', inp('sheetsUrl', s.sheetsUrl, 'url')) + fld('Token (sama dengan di Code.gs)', inp('sheetsToken', s.sheetsToken)) +
-    '<label class="inl"><input type="checkbox" name="sheetsAuto"' + (s.sheetsAuto ? ' checked' : '') + '> Kirim otomatis 30 detik setelah ada transaksi (dari perangkat Owner/Admin)</label></div>' +
+    '<label class="inl"><input type="checkbox" name="sheetsAuto"' + (s.sheetsAuto ? ' checked' : '') + '> Kirim otomatis 30 detik setelah ada transaksi (dari perangkat Owner/Manager)</label></div>' +
     '<div class="row" style="margin-top:10px"><button class="btn" data-act="shSave">Simpan</button><button class="btn a" data-act="shSync">Kirim sekarang</button><span class="mu">' + (at ? 'Terakhir dikirim dari perangkat ini: ' + fdt(+at) : '') + '</span></div>' +
     '<p class="mu">Sheet yang dibuat/diperbarui: Penjualan, Item Penjualan, Pembelian, Produk & Stok, Pergerakan Stok, Kas, Saldo Akun, Pelanggan, Supplier, Ringkasan Harian. Data di Sheets adalah salinan untuk diolah/dibaca; data utama tetap di aplikasi.</p></div>';
 }

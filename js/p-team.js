@@ -19,7 +19,7 @@ function tmData() {
     h += '<tr><td><b>' + esc(e.name) + '</b>' + (e.active === false ? ' <span class="tag">nonaktif</span>' : '') + '</td><td>' + esc(e.position || '') + '</td><td>' + esc(e.wa || '') + '</td><td>' + esc(e.email || '-') + '</td><td>' + (u ? '<span class="tag ok">' + esc(ROLE_NAMES[u.role] || u.role) + '</span>' : '<span class="mu">belum</span>') + '</td>' +
       '<td>' + (e.joined ? fdate(fromDk(e.joined)) : '-') + '</td><td><button class="btn o sm" data-act="empEdit" data-id="' + e.id + '">Ubah</button></td></tr>';
   });
-  return h + '</table>' + (list.length ? '' : empty('Belum ada karyawan')) + '</div></div><p class="mu">Hak akses aplikasi (Kasir, Gudang, Keuangan, Admin) diatur owner di Pengaturan → Pengguna & hak akses.</p>';
+  return h + '</table>' + (list.length ? '' : empty('Belum ada karyawan')) + '</div></div><p class="mu">Hak akses aplikasi (Manager atau Karyawan) diatur owner di Pengaturan → Pengguna & hak akses.</p>';
 }
 ACT.empEdit = function (el) {
   var e = el.dataset.id ? DB.get('employees', el.dataset.id) : { active: true };
@@ -97,20 +97,20 @@ ACT.schSave = function () {
 
 /* ---------- tugas ---------- */
 function tmTasks(q) {
-  var show = q.show || 'open', list = sortBy(DB.all('tasks').filter(function (t) { return show === 'all' || (show === 'open' ? !t.done : t.done); }), function (t) { return t.due || '9'; });
+  var show = q.show || 'open', today = dk(Date.now()), list = sortBy(DB.all('tasks').filter(function (t) { var d = taskIsDone(t, today); return show === 'all' || (show === 'open' ? !d : d); }), function (t) { return t.due || '9'; });
   var h = '<div class="card row"><button class="btn a" data-act="taskEdit">+ Tugas</button><select data-ch="taskShow" style="width:auto">' + opt([{ v: 'open', l: 'Belum selesai' }, { v: 'done', l: 'Selesai' }, { v: 'all', l: 'Semua' }], show) + '</select></div>';
   h += '<div class="card">' + (list.length ? list.map(function (t) {
-    var e = DB.get('employees', t.emp), late = !t.done && t.due && fromDk(t.due) < dayStart(Date.now());
-    return '<div class="check"><input type="checkbox" data-ch="taskDone" data-id="' + t.id + '"' + (t.done ? ' checked' : '') + '><div style="flex:1"><b style="' + (t.done ? 'text-decoration:line-through;color:var(--mu)' : '') + '">' + esc(t.title) + '</b><div class="mu">' + esc(e ? e.name : 'Semua') + (t.due ? ' · <span class="' + (late ? 'bad' : '') + '">tenggat ' + fdate(fromDk(t.due)) + '</span>' : '') + (t.note ? ' · ' + esc(t.note) : '') + '</div></div>' +
+    var e = DB.get('employees', t.emp), td = taskIsDone(t, today), late = !td && t.due && fromDk(t.due) < dayStart(Date.now());
+    return '<div class="check"><input type="checkbox" data-ch="taskDone" data-id="' + t.id + '"' + (td ? ' checked' : '') + '><div style="flex:1"><b style="' + (td ? 'text-decoration:line-through;color:var(--mu)' : '') + '">' + esc(t.title) + '</b><div class="mu">' + (t.repeat === 'harian' ? '<span class="tag">setiap hari</span> ' : '') + esc(e ? e.name : 'Semua') + (t.due ? ' · <span class="' + (late ? 'bad' : '') + '">tenggat ' + fdate(fromDk(t.due)) + '</span>' : '') + (t.note ? ' · ' + esc(t.note) : '') + '</div></div>' +
       '<button class="btn o sm" data-act="taskEdit" data-id="' + t.id + '">Ubah</button></div>';
   }).join('') : empty('Tidak ada tugas')) + '</div>';
   return h;
 }
 ACT.taskShow = function (el) { go(link('team', { tab: 'tugas', show: el.value })); };
-ACT.taskDone = function (el) { DB.upd('tasks', el.dataset.id, { done: el.checked, doneAt: Date.now(), doneBy: ME.email }); };
+ACT.taskDone = function (el) { ACT.myTaskTick(el); };
 ACT.taskEdit = function (el) {
   var t = el.dataset.id ? DB.get('tasks', el.dataset.id) : {};
-  modal(t.id ? 'Ubah tugas' : 'Tugas baru', '<div id="tkF">' + fld('Tugas', inp('title', t.title)) + '<div class="fr">' + fld('Untuk', '<select name="emp">' + opt(emps().map(function (e) { return { v: e.id, l: e.name }; }), t.emp, 'Semua') + '</select>') + fld('Tenggat', inp('due', t.due, 'date')) + '</div>' +
+  modal(t.id ? 'Ubah tugas' : 'Tugas baru', '<div id="tkF">' + fld('Tugas', inp('title', t.title)) + '<div class="fr">' + fld('Untuk', '<select name="emp">' + opt(emps().map(function (e) { return { v: e.id, l: e.name }; }), t.emp, 'Semua') + '</select>') + fld('Tenggat', inp('due', t.due, 'date')) + fld('Ulangi', '<select name="repeat">' + opt([{ v: '', l: 'Sekali saja' }, { v: 'harian', l: 'Setiap hari' }], t.repeat || '') + '</select>') + '</div>' +
     fld('Catatan', inp('note', t.note)) + '</div><div class="row end">' + (t.id ? '<button class="btn r" id="tkDel">Hapus</button><span class="sp"></span>' : '') + '<button class="btn" id="tkGo">Simpan</button></div>');
   $('tkGo').onclick = function () { var d = formData('tkF'); if (!d.title) return toast('Isi tugas', true); if (!t.id) { d.date = Date.now(); d.by = ME.email; d.done = false; } DB.commit([{ t: t.id ? 'upd' : 'set', c: 'tasks', id: t.id || newId(), d: d }]).then(closeModal); };
   if ($('tkDel')) $('tkDel').onclick = function () { DB.del('tasks', t.id).then(closeModal); };

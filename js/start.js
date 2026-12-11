@@ -33,7 +33,7 @@ ACT.logout = function () { if (DB.mode === 'firebase') firebase.auth().signOut()
   if (!cfg.apiKey || !cfg.projectId) {
     DB.mode = 'local';
     if (!DB.loadLocal()) Demo.seed();
-    ME = { email: 'demo@toko', name: 'Owner (Demo)', role: localStorage.getItem('bt_demo_role') || 'owner', isOwner: true };
+    ME = { email: 'demo@toko', name: 'Owner (Demo)', role: normRole(localStorage.getItem('bt_demo_role') || 'owner'), isOwner: true };
     $('banner').innerHTML = 'Mode demo: data hanya tersimpan di browser ini. Ikuti <b>PANDUAN.md</b> untuk menyambungkan Firebase agar HP dan laptop memakai data yang sama.';
     startApp();
     return;
@@ -54,7 +54,7 @@ ACT.logout = function () { if (DB.mode === 'firebase') firebase.auth().signOut()
       var getRole = ME.isOwner ? Promise.resolve('owner') : DB.fs.collection('users').doc(email).get().then(function (d) { return d.exists && d.data().active !== false ? d.data().role : ''; });
       getRole.then(function (role) {
         if (!role) { showLogin('Email <b>' + esc(email) + '</b> belum terdaftar. Minta owner menambahkan email ini di menu Pengaturan → Pengguna.'); firebase.auth().signOut(); return; }
-        ME.role = role;
+        ME.role = normRole(role);
         return DB.listen().then(function () {
           var rec = DB.get('users', email); if (rec && rec.name) ME.name = rec.name;
           // login owner pertama kali: buat dokumen pengaturan supaya karyawan bisa menyimpan

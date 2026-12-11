@@ -18,6 +18,10 @@ page('dashboard', {
     if (low.length) al.push('<div class="alert bad">📦 <b>' + low.length + ' produk</b> di bawah stok minimum: ' + low.slice(0, 5).map(function (p) { return esc(p.name) + ' (' + esc(fmtQty(p, p.stock)) + ')'; }).join(', ') + (low.length > 5 ? ', …' : '') + ' · <a href="' + link('inventory', { tab: 'alert' }) + '">lihat</a></div>');
     var ap = L.payables().filter(function (p) { return p.dueDate <= now + s.dueWarnDays * DAY; });
     if (ap.length && (can('purchases') || can('finance'))) al.push('<div class="alert">🚚 Utang supplier jatuh tempo ≤ ' + s.dueWarnDays + ' hari: <b>' + rp(sum(ap, function (p) { return p.due; })) + '</b> (' + ap.length + ' tagihan) · <a href="' + link('purchases', { tab: 'utang' }) + '">bayar</a></div>');
+    var bad = DB.all('moves').filter(function (m) { return m.date >= t0 && (m.type === 'rusak' || m.type === 'kedaluwarsa' || m.type === 'hilang'); });
+    if (bad.length && isBoss()) al.push('<div class="alert bad">⚠️ Laporan barang rusak/hilang hari ini: ' + bad.slice(0, 5).map(function (m) { var p = prod(m.pid); return '<b>' + esc(p ? p.name : m.pid) + '</b> ' + esc(fmtQty(p, -m.qty)) + ' (' + esc(MOVE_TYPES[m.type]) + ', ' + esc((m.by || '').split('@')[0]) + (m.note ? ': ' + esc(m.note) : '') + ')'; }).join('; ') + (cost ? ' · kerugian ' + rp(sum(bad, function (m) { return -m.qty * m.cost; })) : '') + ' · <a href="' + link('inventory', { tab: 'moves', p: 'today' }) + '">lihat</a></div>');
+    var pend = accs().filter(function (a) { return isPending(a) && a.balance > 0; });
+    if (pend.length && can('finance')) al.push('<div class="alert">⏱ Dana QRIS belum cair: <b>' + rp(sum(pend, function (a) { return a.balance; })) + '</b>. Belum dihitung sebagai saldo bank. Setelah dana masuk rekening · <a href="' + link('finance', { tab: 'akun' }) + '">catat pencairan</a></div>');
     var ar = L.receivables().filter(function (x) { return x.dueDate && x.dueDate < now; });
     if (ar.length) al.push('<div class="alert">💳 Piutang pelanggan lewat jatuh tempo: <b>' + rp(sum(ar, function (x) { return x.due; })) + '</b> (' + ar.length + ') · <a href="' + link('pos', { tab: 'piutang' }) + '">tagih</a></div>');
     var ship = DB.all('sales').filter(function (x) { return x.status !== 'batal' && x.ship && x.ship.status && x.ship.status !== 'selesai'; });
@@ -28,9 +32,8 @@ page('dashboard', {
     if (cl.buka && (!checkDoc('buka', dd) || checkDoc('buka', dd).count < cl.buka.length)) miss.push('pembukaan');
     if (hr >= 17 && cl.tutup && (!checkDoc('tutup', dd) || checkDoc('tutup', dd).count < cl.tutup.length)) miss.push('penutupan');
     if (miss.length && can('ops')) al.push('<div class="alert">✅ Checklist ' + miss.join(' & ') + ' hari ini belum lengkap · <a href="' + link('ops', { tab: 'check' }) + '">isi</a></div>');
-    var exp = 0, lim = now + s.expWarnDays * DAY;
-    DB.all('purchases').forEach(function (pu) { if (pu.status === 'diterima') pu.items.forEach(function (it) { var t = fromDk(it.exp), p = prod(it.pid); if (t && t <= lim && p && p.stock > 0) exp++; }); });
-    if (exp) al.push('<div class="alert">⏳ ' + exp + ' kiriman barang mendekati kedaluwarsa · <a href="' + link('inventory', { tab: 'alert' }) + '">cek</a></div>');
+    var lim = now + s.expWarnDays * DAY, exp = DB.all('batches').filter(function (b) { var t = fromDk(b.exp); return b.rem > 0 && t && t <= lim; }).length;
+    if (exp) al.push('<div class="alert">⏳ ' + exp + ' lot barang mendekati kedaluwarsa · <a href="' + link('inventory', { tab: 'alert' }) + '">cek</a></div>');
     if (!accs().length && ME.role === 'owner') al.push('<div class="alert bad">Belum ada akun kas/rekening. <a href="' + link('finance', { tab: 'akun' }) + '">Buat sekarang</a> (misal: Laci Kasir, BCA, QRIS).</div>');
     h += al.length ? '<div class="card"><h3>Perlu perhatian</h3>' + al.join('') + '</div>' : '<div class="alert ok">Semua aman. Tidak ada peringatan.</div>';
 
@@ -46,12 +49,12 @@ page('dashboard', {
 
     if (can('finance') || ME.role === 'owner') {
       var cap = L.capital();
-      h += '<div class="grid g2"><div class="card"><h3>Saldo kas & rekening</h3><table>' + accs().map(function (a) { return '<tr><td>' + esc(a.name) + '</td><td class="num ' + (a.balance < 0 ? 'bad' : '') + '">' + rp(a.balance) + '</td></tr>'; }).join('') +
-        '<tr><td><b>Total</b></td><td class="num"><b>' + rp(cap.cash) + '</b></td></tr></table></div>';
+      h += '<div class="grid g2"><div class="card"><h3>Saldo kas & rekening</h3><table>' + liquidAccs().map(function (a) { return '<tr><td>' + esc(a.name) + '</td><td class="num ' + (a.balance < 0 ? 'bad' : '') + '">' + rp(a.balance) + '</td></tr>'; }).join('') +
+        '<tr><td><b>Total siap pakai</b></td><td class="num"><b>' + rp(cap.cash) + '</b></td></tr>' + accs().filter(isPending).map(function (a) { return '<tr><td class="mu">' + esc(a.name) + '</td><td class="num mu">' + rp(a.balance) + '</td></tr>'; }).join('') + '</table></div>';
       if (cost) h += '<div class="card"><h3>Modal berputar</h3><table><tr><td>Uang</td><td class="num">' + rp(cap.cash) + '</td></tr><tr><td>Persediaan</td><td class="num">' + rp(cap.inv) + '</td></tr><tr><td>Piutang</td><td class="num">' + rp(cap.ar) + '</td></tr><tr><td>Utang</td><td class="num bad">-' + rp(cap.ap + cap.comm) + '</td></tr><tr><td><b>Modal bersih</b></td><td class="num"><b>' + rp(cap.total) + '</b></td></tr></table></div>';
       h += '</div>';
     }
-    var tasks = DB.all('tasks').filter(function (t) { return !t.done; });
+    var tasks = DB.all('tasks').filter(function (t) { return !taskIsDone(t, dk(now)); });
     if (tasks.length && can('team')) h += '<div class="card"><h3>Tugas belum selesai (' + tasks.length + ')</h3>' + tasks.slice(0, 5).map(function (t) { var e = DB.get('employees', t.emp); return '<div class="row"><span style="flex:1">' + esc(t.title) + '</span><span class="mu">' + esc(e ? e.name : 'Semua') + (t.due ? ' · ' + fdate(fromDk(t.due)) : '') + '</span></div>'; }).join('') + '</div>';
     return h;
   }

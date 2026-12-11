@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#1e3a5f">
+<meta name="theme-color" content="#0d3b2c">
 <title>BRAS TELUR - Sistem Toko</title>
 <meta name="claude:search" content="Aplikasi sistem toko untuk HP dan laptop: kasir (POS), produk dengan satuan bertingkat, stok, pembelian ke supplier, keuangan, pelanggan, reseller, dan laporan. Pengguna mencatat penjualan, menerima barang, dan melihat omzet serta laba. Tampilan panel samping biru tua dengan aksen kuning. Mirip aplikasi kasir dan ERP mini untuk toko sembako.">
 <link rel="manifest" href="manifest.json">
@@ -22,7 +22,9 @@
     <header id="top">
       <button id="menuBtn" class="icon" aria-label="Menu">☰</button>
       <h1 id="title">Memuat…</h1>
+      <nav id="staffNav"></nav>
       <div id="topRight"></div>
+      <div id="staffWho"></div>
     </header>
     <div id="banner"></div>
     <main id="app"><div class="card">Memuat aplikasi…</div></main>
@@ -48,6 +50,7 @@
 <script src="js/p-ops.js"></script>
 <script src="js/p-reports.js"></script>
 <script src="js/p-settings.js"></script>
+<script src="js/p-staff.js"></script>
 <script src="js/demo.js"></script>
 <script src="js/start.js"></script>
 </body>

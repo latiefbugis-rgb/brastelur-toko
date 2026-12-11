@@ -14,12 +14,13 @@ function finSummary() {
   var A = accs(), cap = L.capital(), cost = canCost();
   var h = '<div class="grid g4" style="margin-bottom:14px">' + A.map(function (a) {
     return '<div class="stat"><div class="k">' + esc(a.name) + ' <span class="tag">' + esc((ACC_TYPES.filter(function (t) { return t.v === a.type; })[0] || {}).l || a.type) + '</span></div><div class="v ' + (a.balance < 0 ? 'bad' : '') + '">' + rp(a.balance) + '</div>' +
-      (a.reconAt ? '<div class="s">dicocokkan ' + fdate(a.reconAt) + '</div>' : '') + '</div>';
-  }).join('') + '<div class="stat" style="border-color:var(--amber)"><div class="k">Total uang</div><div class="v">' + rp(cap.cash) + '</div></div></div>';
+      (a.reconAt ? '<div class="s">dicocokkan ' + fdate(a.reconAt) + '</div>' : '') + (isPending(a) ? '<div class="s">belum masuk rekening' + (a.lastSettle ? ' · cair terakhir ' + fdate(a.lastSettle) : '') + '</div>' : '')
+      + (isPending(a) && a.balance > 0 ? '<button class="btn sm" style="margin-top:6px" data-act="accSettle" data-id="' + a.id + '">Catat pencairan</button>' : '') + '</div>';
+  }).join('') + '<div class="stat" style="border-top-color:var(--gold)"><div class="k">Total uang siap pakai</div><div class="v">' + rp(cap.cash) + '</div>' + (cap.pending ? '<div class="s">+ ' + rp(cap.pending) + ' belum cair</div>' : '') + '</div></div>';
   if (!A.length) h += '<div class="alert">Belum ada akun. Buat di tab "Akun & rekonsiliasi" (misal: Laci Kasir, Kas Owner, BCA, BRI, QRIS).</div>';
   if (cost) {
     h += '<div class="card"><h3>Modal yang sedang berputar</h3><table>' +
-      '<tr><td>Uang di semua akun</td><td class="num">' + rp(cap.cash) + '</td></tr><tr><td>Nilai persediaan (HPP)</td><td class="num">' + rp(cap.inv) + '</td></tr>' +
+      '<tr><td>Uang di semua akun (siap pakai)</td><td class="num">' + rp(cap.cash) + '</td></tr>' + (cap.pending ? '<tr><td>Dana QRIS/marketplace belum cair</td><td class="num">' + rp(cap.pending) + '</td></tr>' : '') + '<tr><td>Nilai persediaan (HPP)</td><td class="num">' + rp(cap.inv) + '</td></tr>' +
       '<tr><td>Piutang pelanggan</td><td class="num">' + rp(cap.ar) + '</td></tr><tr><td>Utang ke supplier</td><td class="num bad">-' + rp(cap.ap) + '</td></tr>' +
       (cap.comm ? '<tr><td>Komisi reseller belum dibayar</td><td class="num bad">-' + rp(cap.comm) + '</td></tr>' : '') +
       '<tr><td><b>Modal bersih berputar</b></td><td class="num"><b>' + rp(cap.total) + '</b></td></tr></table>' +
@@ -108,7 +109,7 @@ ACT.shClose = function (el) {
 /* ---------- simulasi saldo ---------- */
 function finSim(q) {
   var days = nz(q.days) || 30, plan = nz(q.plan), planDay = nz(q.pday) || 7, useAvg = q.avg !== '0';
-  var now = dayStart(Date.now()), start = sum(accs(), function (a) { return a.balance; });
+  var now = dayStart(Date.now()), start = sum(liquidAccs(), function (a) { return a.balance; }), pend = accs().filter(isPending);
   var sm = L.summary(period({ p: '30d' }));
   var cashSales = sum(sm.cash.filter(function (c) { return c.kind === 'jual' || c.kind === 'piutang'; }), function (c) { return c.amt; }) / 30;
   var buys = -sum(sm.cash.filter(function (c) { return c.kind === 'beli' || c.kind === 'utang'; }), function (c) { return c.amt; }) / 30;
@@ -118,13 +119,14 @@ function finSim(q) {
     var d0 = now + i * DAY, inn = 0, out = 0, notes = [];
     ar.forEach(function (s) { var t = dayStart(s.dueDate || now); if ((i === 1 && t <= d0) || (t > d0 - DAY && t <= d0 && i > 1)) { inn += s.due; notes.push('piutang ' + s.custName); } });
     ap.forEach(function (p) { var t = dayStart(p.dueDate || now); if ((i === 1 && t <= d0) || (t > d0 - DAY && t <= d0 && i > 1)) { out += p.due; notes.push('bayar ' + p.supName); } });
+    pend.forEach(function (a) { if (a.balance > 0 && i === Math.max(1, nz(a.settleDays) || 1)) { inn += a.balance * (1 - nz(a.fee) / 100); notes.push('pencairan ' + a.name); } });
     if (useAvg) { inn += cashSales; out += buys + opex; }
     if (plan && i === planDay) { out += plan; notes.push('rencana belanja'); }
     bal += inn - out;
     if (bal < minBal) { minBal = bal; minDay = i; }
     rows.push({ d: d0, inn: inn, out: out, bal: bal, notes: notes });
   }
-  var h = '<div class="card"><p class="mu">Perkiraan total saldo semua akun ke depan, dari: saldo sekarang + piutang yang jatuh tempo − utang supplier yang jatuh tempo' + (useAvg ? ' + rata-rata uang masuk penjualan − rata-rata belanja & biaya harian (30 hari terakhir)' : '') + '. Coba masukkan rencana belanja untuk melihat dampaknya.</p>' +
+  var h = '<div class="card"><p class="mu">Perkiraan total uang siap pakai ke depan, dari: saldo sekarang (tanpa dana QRIS yang belum cair; dana itu masuk saat jadwal pencairannya) + piutang yang jatuh tempo − utang supplier yang jatuh tempo' + (useAvg ? ' + rata-rata uang masuk penjualan − rata-rata belanja & biaya harian (30 hari terakhir)' : '') + '. Coba masukkan rencana belanja untuk melihat dampaknya.</p>' +
     '<div class="fr">' + fld('Jumlah hari', '<input type="number" id="smD" value="' + days + '">') + fld('Rencana belanja besar (Rp)', '<input type="number" id="smP" value="' + (plan || '') + '">') + fld('Dibayar pada hari ke-', '<input type="number" id="smPD" value="' + planDay + '">') +
     fld('Pakai rata-rata harian', '<select id="smAvg">' + opt([{ v: '1', l: 'Ya' }, { v: '0', l: 'Tidak (hanya piutang & utang)' }], useAvg ? '1' : '0') + '</select>') + '</div><button class="btn" data-act="simGo">Hitung</button></div>';
   h += '<div class="grid g4" style="margin-bottom:14px"><div class="stat"><div class="k">Saldo sekarang</div><div class="v">' + rp(start) + '</div></div><div class="stat"><div class="k">Perkiraan hari ke-' + days + '</div><div class="v">' + rp(bal) + '</div></div>' +
@@ -142,11 +144,11 @@ ACT.simGo = function () { go(link('finance', { tab: 'simulasi', days: $('smD').v
 /* ---------- akun ---------- */
 function finAccounts() {
   var list = sortBy(DB.all('accounts'), function (a) { return a.order || a.name; }), s = S();
-  var h = '<div class="card row"><button class="btn a" data-act="accEdit">+ Akun</button><span class="mu">Contoh: Laci Kasir (laci), Kas Owner (kas), BCA (bank), BRI (bank), QRIS (e-wallet)</span></div>';
+  var h = '<div class="card row"><button class="btn a" data-act="accEdit">+ Akun</button><span class="mu">Contoh: Laci Kasir (laci), Kas Owner (kas), BCA & BRI (rekening bank), QRIS belum cair (dana tertunda)</span></div>';
   h += '<div class="card flat"><div class="tw"><table><tr><th>Akun</th><th>Jenis</th><th>No. rekening</th><th class="num">Saldo aplikasi</th><th>Terakhir dicocokkan</th><th></th></tr>';
   list.forEach(function (a) {
     h += '<tr><td><b>' + esc(a.name) + '</b>' + (a.active === false ? ' <span class="tag">nonaktif</span>' : '') + '</td><td>' + esc((ACC_TYPES.filter(function (t) { return t.v === a.type; })[0] || {}).l || '') + '</td><td>' + esc(a.no || '') + '</td><td class="num">' + rp(a.balance) + '</td>' +
-      '<td>' + (a.reconAt ? fdate(a.reconAt) : '-') + '</td><td class="row" style="flex-wrap:nowrap"><button class="btn sm" data-act="accRecon" data-id="' + a.id + '">Cocokkan saldo</button><button class="btn o sm" data-act="accEdit" data-id="' + a.id + '">Ubah</button></td></tr>';
+      '<td>' + (a.reconAt ? fdate(a.reconAt) : '-') + '</td><td class="row" style="flex-wrap:nowrap">' + (isPending(a) ? '<button class="btn g sm" data-act="accSettle" data-id="' + a.id + '">Catat pencairan</button>' : '') + '<button class="btn sm" data-act="accRecon" data-id="' + a.id + '">Cocokkan saldo</button><button class="btn o sm" data-act="accEdit" data-id="' + a.id + '">Ubah</button></td></tr>';
   });
   h += '</table>' + (list.length ? '' : empty('Belum ada akun')) + '</div></div>';
   h += '<div class="card"><h3>Akun tujuan otomatis per metode bayar</h3><p class="mu">Saat kasir memilih metode bayar, uang otomatis masuk ke akun ini (masih bisa diganti per transaksi).</p><div class="fr" id="pmF">' +
@@ -157,16 +159,31 @@ ACT.payMapSave = function () { DB.upd('settings', 'main', { payMap: formData('pm
 ACT.accEdit = function (el) {
   var a = el.dataset.id ? DB.get('accounts', el.dataset.id) : { type: 'bank', active: true };
   modal(a.id ? 'Ubah akun' : 'Akun baru', '<div id="acF"><div class="fr">' + fld('Nama akun', inp('name', a.name, 'text', 'placeholder="BCA Toko"')) + fld('Jenis', '<select name="type">' + opt(ACC_TYPES, a.type) + '</select>') +
-    fld('No. rekening / keterangan', inp('no', a.no)) + fld('Urutan tampil', inp('order', a.order || '', 'number')) + '</div>' + (a.id ? '' : fld('Saldo awal (Rp)', inp('opening', '', 'number'))) +
+    fld('No. rekening / keterangan', inp('no', a.no)) + fld('Urutan tampil', inp('order', a.order || '', 'number')) + '</div>' +
+    '<div class="fr" id="acP">' + fld('Dana cair ke rekening', '<select name="settleTo">' + opt(accs().filter(function (x) { return x.type === 'bank'; }).map(function (x) { return { v: x.id, l: x.name }; }), a.settleTo) + '</select>') + fld('Potongan MDR (%)', inp('fee', a.fee != null ? a.fee : 0.3, 'number', 'step="any"')) + fld('Biasanya cair (hari)', inp('settleDays', a.settleDays || 1, 'number')) + '</div>' + (a.id ? '' : fld('Saldo awal (Rp)', inp('opening', '', 'number'))) +
     '<label class="inl"><input type="checkbox" name="active"' + (a.active !== false ? ' checked' : '') + '> Aktif</label></div><div class="row end"><button class="btn" id="acGo">Simpan</button></div>');
+  function pv() { $('acP').style.display = document.querySelector('#acF [name=type]').value === 'tertunda' ? '' : 'none'; }
+  document.querySelector('#acF [name=type]').onchange = pv; pv();
   $('acGo').onclick = function () {
     var d = formData('acF'), id = a.id || newId(), opening = nz(d.opening); delete d.opening;
+    if (d.type !== 'tertunda') { delete d.settleTo; delete d.fee; delete d.settleDays; }
     if (!d.name) return toast('Isi nama akun', true);
     var ops = [{ t: a.id ? 'upd' : 'set', c: 'accounts', id: id, d: a.id ? d : Object.assign(d, { balance: 0, created: Date.now() }) }];
     if (opening) L.cash(ops, id, opening, 'modal', '', '', 'Saldo awal');
     L.audit(ops, a.id ? 'Ubah akun' : 'Tambah akun', d.name);
     DB.commit(ops).then(function () { closeModal(); toast('Akun tersimpan'); });
   };
+};
+ACT.accSettle = function (el) {
+  var a = DB.get('accounts', el.dataset.id), banks = accs().filter(function (x) { return x.type === 'bank'; });
+  var since = a.lastSettle || 0, rows = sortBy(DB.all('cash').filter(function (c) { return c.acc === a.id && c.amt > 0 && c.kind !== 'transfer' && c.date > since; }), function (c) { return c.date; });
+  modal('Catat pencairan ' + esc(a.name), '<p>Dana belum cair menurut aplikasi: <b>' + rp(a.balance) + '</b>' + (rows.length ? ' dari ' + rows.length + ' transaksi sejak ' + fdt(rows[0].date) : '') + '.</p>' +
+    '<p class="mu">Cocokkan dengan laporan settlement QRIS / mutasi rekening. Isi jumlah kotor yang dicairkan; potongan MDR dicatat sebagai biaya, sisanya menambah saldo rekening.</p>' +
+    '<div class="fr">' + fld('Jumlah kotor dicairkan', '<input type="number" step="any" id="seG" value="' + Math.max(0, r2(a.balance)) + '">') + fld('Potongan MDR (Rp)', '<input type="number" step="any" id="seF">') + fld('Masuk ke rekening', '<select id="seT">' + opt(banks.map(function (x) { return { v: x.id, l: x.name }; }), a.settleTo) + '</select>') + '</div>' +
+    '<div id="seN" class="alert ok"></div><div class="row end"><button class="btn g" id="seGo">Simpan pencairan</button></div>');
+  function upd(auto) { var g = nz($('seG').value); if (auto) $('seF').value = Math.round(g * nz(a.fee) / 100); $('seN').innerHTML = 'Masuk rekening bersih: <b>' + rp(g - nz($('seF').value)) + '</b>'; }
+  $('seG').oninput = function () { upd(true); }; $('seF').oninput = function () { upd(false); }; upd(true);
+  $('seGo').onclick = function () { try { L.settle(a.id, $('seT').value, $('seG').value, $('seF').value).then(function () { closeModal(); toast('Pencairan dicatat'); }); } catch (e) { toast(e.message, true); } };
 };
 ACT.accRecon = function (el) {
   var a = DB.get('accounts', el.dataset.id);

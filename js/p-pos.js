@@ -11,12 +11,13 @@ page('pos', {
   title: 'Kasir', icon: '🧾',
   render: function (q) {
     var t = q.tab || 'kasir';
-    var h = tabs('pos', t, [['kasir', 'Kasir'], ['riwayat', 'Riwayat transaksi'], ['piutang', 'Piutang pelanggan']]);
+    var h = tabs('pos', t, [['kasir', 'Kasir'], ['riwayat', 'Riwayat transaksi'], ['piutang', 'Piutang pelanggan'], ['laci', 'Laci kasir']]);
     if (t === 'riwayat') return h + posHistory(q);
+    if (t === 'laci') return h + finDrawer();
     if (t === 'piutang') return h + posReceivables();
     return h + '<div class="pos"><div><div class="card"><div class="row">' +
       '<input id="posQ" placeholder="Cari nama / SKU, atau scan barcode lalu Enter" value="' + esc(POS.search) + '" data-in="posSearch" data-enter="posEnter" style="flex:1" autocomplete="off">' +
-      ('BarcodeDetector' in window ? '<button class="btn o" data-act="posCam" title="Scan dengan kamera">📷 Scan</button>' : '') + '</div>' +
+      ('BarcodeDetector' in window ? '<button class="btn o" data-act="posCam" title="Scan dengan kamera">📷 Scan</button>' : '') + '<button class="btn o" data-act="invAdj" data-staff="1" title="Telur pecah, barang rusak, kedaluwarsa atau hilang">⚠️ Lapor rusak/hilang</button></div>' +
       '<div class="row" style="margin-top:8px" id="posCats"></div></div><div id="posGrid" class="pgrid"></div></div>' +
       '<div class="cart"><div class="card" id="posCart"></div></div></div>';
   },
@@ -153,15 +154,15 @@ ACT.posPay = function () {
   posPayModal();
 };
 function posPayModal() {
-  var c = L.calcSale(posDraft()), acl = accs().map(function (a) { return { v: a.id, l: a.name }; });
+  var c = L.calcSale(posDraft());
   var h = '<div class="tot" style="text-align:center;font-size:32px">' + rp(c.total) + '</div><div class="pays" style="margin-top:12px">';
   POS.pays.forEach(function (x, i) {
-    h += '<div class="pr2"><select data-ch="payRow" data-i="' + i + '" data-k="m">' + opt(PAY_METHODS, x.m) + '</select><select data-ch="payRow" data-i="' + i + '" data-k="acc">' + opt(acl, x.acc) + '</select>' +
+    h += '<div class="pr2"><select data-ch="payRow" data-i="' + i + '" data-k="m">' + opt(PAY_METHODS, x.m) + '</select><select data-ch="payRow" data-i="' + i + '" data-k="acc" title="' + (x.m === 'transfer' ? 'Rekening tujuan transfer' : 'Masuk ke akun') + '">' + opt(accsFor(x.m).map(function (a) { return { v: a.id, l: a.name }; }), x.acc) + '</select>' +
       '<input type="number" step="any" min="0" value="' + (x.amt || '') + '" data-in="payRow" data-i="' + i + '" data-k="amt" inputmode="decimal">' +
       (POS.pays.length > 1 ? '<button class="icon" data-act="payDel" data-i="' + i + '">✕</button>' : '<span></span>') + '</div>';
   });
   h += '</div><div class="row"><button class="btn o sm" data-act="payAdd">+ Metode lain (bayar campuran)</button><span class="sp"></span>' +
-    '<button class="btn o sm" data-act="payQuick" data-v="pas">Uang pas</button>' +
+    '<button class="btn o sm" data-act="payQuick" data-v="pas">Uang pas</button><button class="btn o sm" data-act="payLater" title="Barang dibawa sekarang, dibayar menyusul">Bayar nanti (tempo)</button>' +
     [20000, 50000, 100000, 200000].filter(function (v) { return v > c.total; }).slice(0, 3).map(function (v) { return '<button class="btn o sm" data-act="payQuick" data-v="' + v + '">' + rp(v) + '</button>'; }).join('') + '</div>';
   h += '<div id="payInfo" style="margin:12px 0"></div>';
   if (POS.channel !== 'Toko') h += '<div class="fr">' + fld('Alamat kirim', '<input id="shAddr" value="' + esc((DB.get('customers', POS.custId) || {}).addr || '') + '">') + fld('Kurir', '<input id="shCour" placeholder="JNE / Gojek / ambil sendiri">') + '</div>';
@@ -177,6 +178,9 @@ function payInfo() {
     h = '<div class="alert ' + (POS.custId ? '' : 'bad') + '">Kurang <b>' + rp(c.due) + '</b> → dicatat sebagai <b>piutang (tempo)</b>' + (POS.custId ? '' : '. Pilih pelanggan dulu di keranjang.') + '</div>';
     if (POS.custId) h += fld('Jatuh tempo', '<input type="date" id="payDue" value="' + dk(Date.now() + 14 * DAY) + '">');
   } else h = '<div class="alert ok">Lunas</div>';
+  var pend = POS.pays.filter(function (x) { return x.amt > 0 && isPending(DB.get('accounts', x.acc)); });
+  if (pend.length) h += '<div class="mu" style="margin-top:6px">ⓘ Pembayaran QRIS dicatat di <b>' + esc(accName(pend[0].acc)) + '</b> (dana belum cair). Saldo rekening bank baru bertambah saat Anda mencatat pencairan di Keuangan.</div>';
+  if (c.due > 0 && POS.custId) h += '<div class="mu" style="margin-top:6px">ⓘ Stok langsung berkurang saat barang dibawa. Sisa tagihan tercatat sebagai piutang pelanggan dan bisa ditagih lewat WhatsApp.</div>';
   $('payInfo').innerHTML = h;
 }
 ACT.payRow = function (el) {
@@ -189,6 +193,10 @@ ACT.payAdd = function () {
   var c = L.calcSale(posDraft()), left = Math.max(0, c.total - sum(POS.pays, function (x) { return x.amt; }));
   var used = POS.pays.map(function (x) { return x.m; }), m = ['qris', 'transfer', 'tunai'].filter(function (x) { return used.indexOf(x) < 0; })[0] || 'transfer';
   POS.pays.push({ m: m, acc: accFor(m), amt: left }); posPayModal();
+};
+ACT.payLater = function () {
+  if (!POS.custId) return toast('Pilih pelanggan dulu (nama & nomor WA) supaya piutangnya bisa ditagih', true);
+  POS.pays = [{ m: 'tunai', acc: accFor('tunai'), amt: 0 }]; posPayModal();
 };
 ACT.payDel = function (el) { POS.pays.splice(+el.dataset.i, 1); posPayModal(); };
 ACT.payQuick = function (el) { // isi baris pembayaran pertama
@@ -237,7 +245,7 @@ function stopCam() { if (camStream) camStream.getTracks().forEach(function (t) {
 
 /* ---------- nota ---------- */
 function receiptHTML(s) {
-  var st = S(), h = '<div class="receipt"><div class="c"><b>' + esc(st.storeName) + '</b><br>' + esc(st.address) + (st.phone ? '<br>' + esc(st.phone) : '') + '</div><hr>' +
+  var st = S(), h = '<div class="receipt w' + (st.printWidth || '58') + '"><div class="c"><b>' + esc(st.storeName) + '</b><br>' + esc(st.address) + (st.phone ? '<br>' + esc(st.phone) : '') + '</div><hr>' +
     '<div>' + esc(s.no) + '<br>' + fdt(s.date) + (s.custName ? '<br>Pelanggan: ' + esc(s.custName) : '') + '<br>Kasir: ' + esc(s.byName || s.by) + '</div><hr>';
   s.items.forEach(function (it) {
     h += '<div>' + esc(it.name) + '</div><div class="rr"><span>' + num(it.qty) + ' ' + esc(it.unit) + ' x ' + num(it.price, 0) + '</span><span>' + num(it.qty * it.price, 0) + '</span></div>' + (it.disc ? '<div class="rr"><span>  diskon</span><span>-' + num(it.disc, 0) + '</span></div>' : '');
@@ -265,6 +273,7 @@ function showReceipt(s) {
   modal('Transaksi tersimpan ✔', '<div style="display:flex;justify-content:center;background:#f4f4f4;padding:10px;border-radius:8px">' + receiptHTML(s) + '</div>' +
     '<div class="row end" style="margin-top:12px"><button class="btn o" data-act="rcPrint" data-id="' + s.id + '">🖨 Cetak</button>' +
     '<a class="btn g" target="_blank" rel="noopener" href="' + esc(waLink(c ? c.wa : '', receiptText(s))) + '">Kirim WhatsApp</a><button class="btn a" data-act="closeModal">Transaksi baru</button></div>');
+  if (S().autoPrint) printHTML(receiptHTML(s));
 }
 ACT.rcPrint = function (el) { printHTML(receiptHTML(DB.get('sales', el.dataset.id))); };
 
@@ -286,20 +295,46 @@ function saleStatus(x) {
   if (x.returned) t += ' <span class="tag">Retur</span>';
   return t;
 }
-function posReceivables() {
-  var list = sortBy(L.receivables(), function (x) { return x.dueDate; }), now = Date.now();
-  var h = '<div class="card flat"><div class="tw"><table><tr><th>Pelanggan</th><th>No</th><th>Jatuh tempo</th><th class="num">Total</th><th class="num">Sisa</th><th></th></tr>';
+/* pesan pengingat utang gabungan untuk satu pelanggan (semua nota yang belum lunas) */
+function arReminderText(custId) {
+  var c = DB.get('customers', custId) || {}, list = sortBy(L.receivables().filter(function (x) { return x.custId === custId; }), function (x) { return x.date; }), st = S();
+  var t = 'Assalamualaikum ' + (c.name || '') + ',\n\nKami dari ' + (st.storeName || 'toko') + ' ingin mengingatkan tagihan yang belum lunas:\n';
   list.forEach(function (x) {
-    var late = x.dueDate && x.dueDate < now, c = DB.get('customers', x.custId);
-    h += '<tr><td><b>' + esc(x.custName) + '</b></td><td><a href="#" data-act="saleView" data-id="' + x.id + '">' + esc(x.no) + '</a></td><td class="' + (late ? 'bad' : '') + '">' + fdate(x.dueDate) + (late ? ' (lewat)' : '') + '</td><td class="num">' + rp(x.total) + '</td><td class="num"><b>' + rp(x.due) + '</b></td>' +
-      '<td class="row" style="flex-wrap:nowrap"><button class="btn sm" data-act="arPay" data-id="' + x.id + '">Terima bayar</button>' + (c && c.wa ? '<a class="btn o sm" target="_blank" rel="noopener" href="' + esc(waLink(c.wa, 'Assalamualaikum ' + c.name + ', mengingatkan tagihan ' + x.no + ' sebesar ' + rp(x.due) + ' jatuh tempo ' + fdate(x.dueDate) + '. Terima kasih 🙏')) + '">Ingatkan</a>' : '') + '</td></tr>';
+    t += '\n• ' + x.no + ' (' + fdate(x.date) + ')' + (x.dueDate ? ', jatuh tempo ' + fdate(x.dueDate) : '') + '\n  ' + x.items.map(function (it) { return it.name + ' ' + num(it.qty) + ' ' + it.unit; }).join(', ') + '\n  Sisa: ' + rp(x.due);
   });
-  return h + '</table>' + (list.length ? '' : empty('Tidak ada piutang')) + '</div></div><div class="mu">Total piutang: <b>' + rp(sum(list, function (x) { return x.due; })) + '</b></div>';
+  t += '\n\n*Total: ' + rp(sum(list, function (x) { return x.due; })) + '*';
+  var banks = accs().filter(function (a) { return a.type === 'bank' && a.no; });
+  if (banks.length) t += '\n\nPembayaran bisa transfer ke:\n' + banks.map(function (a) { return a.name + ' ' + a.no; }).join('\n');
+  return t + '\n\nTerima kasih 🙏';
+}
+function arWaBtn(custId, label) {
+  var c = DB.get('customers', custId);
+  if (!c) return '';
+  if (!c.wa) return '<button class="btn o sm" data-act="custEdit" data-id="' + c.id + '" title="Nomor WhatsApp belum diisi">+ Isi nomor WA</button>';
+  return '<a class="btn g sm" target="_blank" rel="noopener" data-wacust="' + c.id + '" href="' + esc(waLink(c.wa, arReminderText(c.id))) + '">💬 ' + (label || 'Ingatkan via WA') + '</a>';
+}
+document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('[data-wacust]'); if (a) DB.upd('customers', a.dataset.wacust, { remindedAt: Date.now() }); });
+function posReceivables() {
+  var list = L.receivables(), now = Date.now(), groups = {};
+  list.forEach(function (x) { var k = x.custId || '_'; (groups[k] = groups[k] || []).push(x); });
+  var keys = sortBy(Object.keys(groups), function (k) { return Math.min.apply(null, groups[k].map(function (x) { return x.dueDate || now; })); });
+  var h = '<div class="card row"><span class="mu">Tombol <b>Ingatkan via WA</b> membuka WhatsApp ke nomor pelanggan dengan rincian semua nota yang belum lunas. Nomor diambil dari data pelanggan.</span></div>';
+  keys.forEach(function (k) {
+    var g = sortBy(groups[k], function (x) { return x.date; }), c = DB.get('customers', k), tot = sum(g, function (x) { return x.due; }), late = g.some(function (x) { return x.dueDate && x.dueDate < now; });
+    h += '<div class="card"><div class="row"><div style="flex:1"><b>' + esc(c ? c.name : g[0].custName || 'Tanpa nama') + '</b> ' + (late ? '<span class="tag bad">lewat jatuh tempo</span>' : '') +
+      '<div class="mu">' + esc(c && c.wa ? c.wa : 'nomor WA belum ada') + (c && c.remindedAt ? ' · terakhir diingatkan ' + fdt(c.remindedAt) : '') + '</div></div><b style="font-size:18px">' + rp(tot) + '</b>' + arWaBtn(k) + '</div>' +
+      '<div class="tw"><table style="margin-top:8px"><tr><th>No</th><th>Tanggal</th><th>Jatuh tempo</th><th class="num">Total</th><th class="num">Sisa</th><th></th></tr>' + g.map(function (x) {
+        var l = x.dueDate && x.dueDate < now;
+        return '<tr><td><a href="#" data-act="saleView" data-id="' + x.id + '">' + esc(x.no) + '</a></td><td>' + fdate(x.date) + '</td><td class="' + (l ? 'bad' : '') + '">' + fdate(x.dueDate) + (l ? ' (lewat)' : '') + '</td><td class="num">' + rp(x.total) + '</td><td class="num"><b>' + rp(x.due) + '</b></td><td><button class="btn sm" data-act="arPay" data-id="' + x.id + '">Terima bayar</button></td></tr>';
+      }).join('') + '</table></div></div>';
+  });
+  if (!keys.length) h += '<div class="card">' + empty('Tidak ada piutang') + '</div>';
+  return h + '<div class="mu">Total piutang: <b>' + rp(sum(list, function (x) { return x.due; })) + '</b></div>';
 }
 ACT.saleView = function (el) { saleDetail(el.dataset.id); };
 function saleDetail(id) {
   var s = DB.get('sales', id); if (!s) return toast('Transaksi tidak ditemukan (mungkin di luar rentang data yang dimuat)', true);
-  var cost = canCost(), boss = ME.role === 'owner' || ME.role === 'admin';
+  var cost = canCost(), boss = isBoss();
   var h = '<div class="row"><div><b>' + esc(s.no) + '</b> ' + saleStatus(s) + '<div class="mu">' + fdt(s.date) + ' · ' + esc(s.channel) + ' · ' + esc(s.custName || 'Umum') + (s.refName ? ' · via ' + esc(s.refName) : '') + ' · kasir ' + esc(s.byName || s.by) + '</div></div></div>';
   h += '<div class="tw"><table style="margin-top:8px"><tr><th>Barang</th><th class="num">Jumlah</th><th class="num">Harga</th><th class="num">Subtotal</th>' + (cost ? '<th class="num">HPP</th>' : '') + '</tr>';
   s.items.forEach(function (it) { h += '<tr><td>' + esc(it.name) + '</td><td class="num">' + num(it.qty) + ' ' + esc(it.unit) + '</td><td class="num">' + rp(it.price) + (it.disc ? '<div class="mu">-' + rp(it.disc) + '</div>' : '') + '</td><td class="num">' + rp(it.sub) + '</td>' + (cost ? '<td class="num">' + rp(it.cost) + '</td>' : '') + '</tr>'; });

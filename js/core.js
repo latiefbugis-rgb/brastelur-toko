@@ -73,7 +73,7 @@ function resizeImage(file, max, cb) {
    (misal penjualan) memperbarui stok, kas, pelanggan, dan laporan bersamaan. */
 var DB = {
   mode: 'local', cache: {}, fs: null, unsubs: [], since: 0,
-  COLS: ['settings', 'users', 'products', 'accounts', 'suppliers', 'customers', 'employees', 'promos', 'content', 'tasks', 'purchases',
+  COLS: ['settings', 'users', 'products', 'batches', 'accounts', 'suppliers', 'customers', 'employees', 'promos', 'content', 'tasks', 'sops', 'purchases',
     'sales', 'moves', 'cash', 'returns', 'repacks', 'perf', 'checks', 'shifts', 'audit'],
   DATED: ['sales', 'moves', 'cash', 'returns', 'repacks', 'perf', 'checks', 'shifts', 'audit'],
   inc: function (n) { return { __inc: nz(n) }; },
@@ -131,7 +131,7 @@ DB.del = function (c, id) { return DB.commit([{ t: 'del', c: c, id: id }]); };
 var chT;
 DB.changed = function () { clearTimeout(chT); chT = setTimeout(function () { if (DB.onChange) DB.onChange(); }, 120); };
 
-DB.LKEY = 'bt_toko_demo_v1';
+DB.LKEY = 'bt_toko_demo_v2';
 DB.loadLocal = function () {
   try { var o = JSON.parse(localStorage.getItem(DB.LKEY) || 'null'); if (o) DB.COLS.forEach(function (c) { DB.cache[c] = o[c] || {}; }); return !!o; }
   catch (e) { return false; }
@@ -179,7 +179,8 @@ DB.listen = function () {
         }, function () { if (!once) { once = true; loaded++; if (loaded === total) resolve(); } }));
         return;
       }
-      if (DB.DATED.indexOf(c) >= 0) sub(fs.collection(c).where('date', '>=', DB.since), c);
+      if (c === 'batches') sub(fs.collection(c).where('rem', '>', 0), c); // hanya lot yang masih ada stoknya
+      else if (DB.DATED.indexOf(c) >= 0) sub(fs.collection(c).where('date', '>=', DB.since), c);
       else sub(fs.collection(c), c);
     });
     // penjualan lama yang masih punya piutang tetap dimuat
@@ -191,14 +192,20 @@ DB.listen = function () {
 var MODULES = [
   { id: 'dashboard', l: 'Dashboard' }, { id: 'pos', l: 'Kasir (POS)' }, { id: 'products', l: 'Produk' }, { id: 'inventory', l: 'Persediaan' },
   { id: 'purchases', l: 'Pembelian & Supplier' }, { id: 'finance', l: 'Keuangan' }, { id: 'customers', l: 'Pelanggan' }, { id: 'resellers', l: 'Reseller & Dropship' },
-  { id: 'marketing', l: 'Pemasaran' }, { id: 'team', l: 'Karyawan' }, { id: 'ops', l: 'Operasional' }, { id: 'reports', l: 'Laporan' }, { id: 'settings', l: 'Pengaturan' }
+  { id: 'marketing', l: 'Pemasaran' }, { id: 'team', l: 'Karyawan' }, { id: 'mytasks', l: 'Tugas saya' }, { id: 'sop', l: 'SOP & alur kerja' }, { id: 'ops', l: 'Operasional' },
+  { id: 'reports', l: 'Laporan' }, { id: 'settings', l: 'Pengaturan' }
 ];
-var ROLE_NAMES = { owner: 'Owner', admin: 'Admin', kasir: 'Kasir', gudang: 'Gudang', keuangan: 'Keuangan' };
+/* Tiga tingkat pengguna:
+   - Owner   : semua menu, di HP/tablet/laptop.
+   - Manager : dashboard lengkap & menu yang diizinkan owner, di HP/tablet/laptop.
+   - Karyawan: tampilan sederhana khusus kasir (POS), tugas, SOP, dan checklist. */
+var ROLE_NAMES = { owner: 'Owner', manager: 'Manager', karyawan: 'Karyawan' };
+function normRole(r) { return r === 'owner' ? 'owner' : (r === 'manager' || r === 'admin' || r === 'keuangan') ? 'manager' : r ? 'karyawan' : ''; }
 var DEFAULT_SETTINGS = {
   storeName: window.NAMA_TOKO || 'BRAS TELUR', address: '', phone: '', receiptFooter: 'Terima kasih sudah berbelanja 🙏',
   taxRate: 0, taxName: 'PPN',
   prefix: { sale: 'PJ', purchase: 'PB', po: 'PO', ret: 'RT', repack: 'KM' },
-  units: ['pcs', 'butir', 'rak', 'peti', 'gram', 'kg', 'karung', 'ons', 'ml', 'liter', 'pack', 'dus', 'botol', 'toples', 'box'],
+  units: ['pcs', 'butir', 'rak', 'gram', 'kg', 'karung', 'ons', 'ml', 'liter', 'pack', 'dus', 'botol', 'toples', 'box'],
   categories: ['Telur', 'Beras', 'Kurma', 'Sembako', 'Lainnya'],
   channels: ['Toko', 'WhatsApp', 'Instagram', 'Shopee', 'TikTok', 'Reseller', 'Dropship'],
   custCats: ['Retail', 'Grosir', 'Reseller', 'Dropshipper', 'Pelanggan Tetap'],
@@ -209,11 +216,10 @@ var DEFAULT_SETTINGS = {
   pointPer: 10000, pointValue: 0,
   repeatDays: 30, historyDays: 400, dueWarnDays: 7, expWarnDays: 30,
   sheetsUrl: '', sheetsToken: '', sheetsAuto: false, absensiUrl: '',
+  ownerWa: '', printWidth: '58', qrisFee: 0.3,
   roles: {
-    admin: { mods: MODULES.map(function (m) { return m.id; }).filter(function (x) { return x !== 'settings'; }), cost: true, price: true },
-    kasir: { mods: ['dashboard', 'pos', 'customers', 'ops'], cost: false, price: false },
-    gudang: { mods: ['dashboard', 'products', 'inventory', 'purchases', 'ops'], cost: false, price: false },
-    keuangan: { mods: ['dashboard', 'finance', 'purchases', 'customers', 'reports'], cost: true, price: false }
+    manager: { mods: MODULES.map(function (m) { return m.id; }).filter(function (x) { return x !== 'settings'; }), cost: true, price: true },
+    karyawan: { mods: ['pos', 'mytasks', 'sop', 'ops'], cost: false, price: false }
   },
   checklists: {
     buka: ['Buka rolling door & nyalakan lampu', 'Cek uang modal di laci', 'Bersihkan lantai & etalase', 'Cek stok etalase', 'Nyalakan HP/laptop kasir'],
@@ -227,7 +233,7 @@ function S() {
   Object.keys(DEFAULT_SETTINGS).forEach(function (k) { o[k] = s[k] != null ? s[k] : DEFAULT_SETTINGS[k]; });
   o.prefix = Object.assign({}, DEFAULT_SETTINGS.prefix, s.prefix || {});
   o.payMap = Object.assign({}, DEFAULT_SETTINGS.payMap, s.payMap || {});
-  o.roles = Object.assign({}, DEFAULT_SETTINGS.roles, s.roles || {});
+  o.roles = { manager: Object.assign({}, DEFAULT_SETTINGS.roles.manager, (s.roles || {}).manager || {}), karyawan: Object.assign({}, DEFAULT_SETTINGS.roles.karyawan, (s.roles || {}).karyawan || {}) };
   o.checklists = Object.assign({}, DEFAULT_SETTINGS.checklists, s.checklists || {});
   return o;
 }
@@ -235,8 +241,11 @@ function branch() { var b = localStorage.getItem('bt_branch'), list = S().branch
 
 /* ================= pengguna & hak akses ================= */
 var ME = { email: '', name: '', role: '', isOwner: false };
+function isStaffMode() { return ME.role === 'karyawan'; }
+function isBoss() { return ME.role === 'owner' || ME.role === 'manager'; }
 function can(mod) {
   if (ME.role === 'owner') return true;
+  if (mod === 'settings') return false;
   var r = S().roles[ME.role]; return !!(r && r.mods.indexOf(mod) >= 0);
 }
 function canCost() { return ME.role === 'owner' || !!(S().roles[ME.role] || {}).cost; }
@@ -249,7 +258,7 @@ var NAV = [
   { g: 'Barang', items: ['products', 'inventory', 'purchases'] },
   { g: 'Uang', items: ['finance', 'reports'] },
   { g: 'Orang', items: ['customers', 'resellers', 'marketing', 'team'] },
-  { g: 'Toko', items: ['ops', 'settings'] }
+  { g: 'Toko', items: ['ops', 'mytasks', 'sop', 'settings'] }
 ];
 function page(id, def) { PAGES[id] = def; }
 function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
@@ -266,6 +275,11 @@ function tabs(p, cur, list, q) {
 
 function renderNav() {
   var badges = typeof navBadges === 'function' ? navBadges() : {};
+  document.body.classList.toggle('staff', isStaffMode());
+  // karyawan: menu ringkas di atas (tanpa panel samping), cocok untuk HP & tablet kasir
+  $('staffNav').innerHTML = isStaffMode() ? MODULES.filter(function (m) { return PAGES[m.id] && can(m.id); }).map(function (m) {
+    return '<a href="#/' + m.id + '" class="' + (CUR.page === m.id ? 'on' : '') + '">' + PAGES[m.id].icon + ' ' + esc(PAGES[m.id].short || PAGES[m.id].title) + (badges[m.id] ? ' <span class="n">' + badges[m.id] + '</span>' : '') + '</a>';
+  }).join('') : '';
   $('nav').innerHTML = NAV.map(function (g) {
     var items = g.items.filter(function (id) { return PAGES[id] && can(id); });
     if (!items.length) return '';
@@ -274,12 +288,13 @@ function renderNav() {
     }).join('');
   }).join('');
   $('storeName').textContent = S().storeName;
+  $('staffWho').innerHTML = isStaffMode() ? '<span class="mu">' + esc(ME.name || ME.email) + '</span>' + (DB.mode === 'local' ? ' <button class="btn o sm" data-act="demoRole" data-r="owner">Kembali jadi Owner</button>' : ' <button class="btn o sm" data-act="logout">Keluar</button>') : '';
   $('who').innerHTML = '<b>' + esc(ME.name || ME.email) + '</b>' + esc(ROLE_NAMES[ME.role] || ME.role) + (S().branches.length > 1 ? ' · ' + esc(branch()) : '') +
     (DB.mode === 'local' ? '<div class="tag warn" style="margin-top:4px">MODE DEMO</div>' : '<br><button class="btn o sm" data-act="logout">Keluar</button>');
 }
 function render() {
   var h = parseHash();
-  if (!PAGES[h.page]) h.page = 'dashboard';
+  if (!PAGES[h.page] || (isStaffMode() && h.page === 'dashboard' && !location.hash.replace(/^#\/?/, ''))) h.page = isStaffMode() ? 'pos' : 'dashboard';
   if (!can(h.page)) h.page = MODULES.map(function (m) { return m.id; }).filter(can)[0] || '';
   CUR = h;
   var P = PAGES[h.page];

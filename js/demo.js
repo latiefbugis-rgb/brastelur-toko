@@ -2,9 +2,10 @@
 var Demo = {
   base: function () {
     DB.apply({ t: 'set', c: 'settings', id: 'main', d: { storeName: window.NAMA_TOKO || 'BRAS TELUR', address: 'Jl. Contoh No. 1', phone: '0812-0000-0000' } });
-    [['laci', 'Laci Kasir', 'laci', 1], ['kas', 'Kas Owner', 'kas', 2], ['bca', 'BCA Toko', 'bank', 3], ['bri', 'BRI Toko', 'bank', 4], ['qris', 'QRIS', 'ewallet', 5]].forEach(function (a) {
+    [['laci', 'Laci Kasir', 'laci', 1], ['kas', 'Kas Owner', 'kas', 2], ['bca', 'BCA Toko', 'bank', 3], ['bri', 'BRI Toko', 'bank', 4], ['qris', 'QRIS (belum cair)', 'tertunda', 5]].forEach(function (a) {
       DB.apply({ t: 'set', c: 'accounts', id: a[0], d: { name: a[1], type: a[2], order: a[3], balance: 0, active: true } });
     });
+    DB.apply({ t: 'upd', c: 'accounts', id: 'qris', d: { settleTo: 'bca', fee: 0.3, settleDays: 1 } });
     DB.apply({ t: 'upd', c: 'settings', id: 'main', d: { payMap: { tunai: 'laci', transfer: 'bca', qris: 'qris' } } });
   },
   seed: function () {
@@ -18,10 +19,10 @@ var Demo = {
       setNow(at(-36));
       Demo.base();
       function P(id, d) { DB.apply({ t: 'set', c: 'products', id: id, d: Object.assign({ stock: 0, cost: 0, soldQty: 0, active: true, created: Date.now() }, d) }); }
-      P('telur', { sku: 'TLR-0001', name: 'Telur Ayam Negeri', cat: 'Telur', icon: '🥚', baseUnit: 'butir', units: [{ n: 'butir', f: 1, retail: 2200, grosir: 2000, reseller: 2050, barcode: '' }, { n: 'kg', f: 16, retail: 30000, grosir: 28500, reseller: 29000 }, { n: 'rak', f: 30, retail: 62000, grosir: 58000, reseller: 59500, barcode: '8990001000301' }, { n: 'peti', f: 300, retail: 600000, grosir: 570000, reseller: 580000 }], saleUnit: 'rak', buyUnit: 'peti', minStock: 600, location: 'Rak depan' });
+      P('telur', { sku: 'TLR-0001', name: 'Telur Ayam Negeri', cat: 'Telur', icon: '🥚', baseUnit: 'butir', units: [{ n: 'butir', f: 1, retail: 2200, grosir: 2000, reseller: 2050, barcode: '' }, { n: 'kg', f: 16, retail: 30000, grosir: 28500, reseller: 29000 }, { n: 'rak', f: 30, retail: 62000, grosir: 58000, reseller: 59500, barcode: '8990001000301' }], saleUnit: 'rak', buyUnit: 'rak', minStock: 600, location: 'Rak depan' });
       P('telurkpg', { sku: 'TLR-0002', name: 'Telur Ayam Kampung', cat: 'Telur', icon: '🥚', baseUnit: 'butir', units: [{ n: 'butir', f: 1, retail: 3000, grosir: 2700, reseller: 2800 }, { n: 'pack', f: 10, retail: 29000, grosir: 26500, reseller: 27500 }], saleUnit: 'pack', buyUnit: 'butir', minStock: 100, location: 'Rak depan' });
-      P('beras', { sku: 'BRS-0001', name: 'Beras Premium Pandan Wangi', cat: 'Beras', icon: '🍚', baseUnit: 'kg', units: [{ n: 'kg', f: 1, retail: 15500, grosir: 14800, reseller: 15000 }, { n: 'karung', f: 25, retail: 380000, grosir: 365000, reseller: 370000, barcode: '8990002000251' }], saleUnit: 'kg', buyUnit: 'karung', minStock: 100, location: 'Gudang A' });
-      P('berasmed', { sku: 'BRS-0002', name: 'Beras Medium', cat: 'Beras', icon: '🍚', baseUnit: 'kg', units: [{ n: 'kg', f: 1, retail: 13000, grosir: 12400, reseller: 12600 }, { n: 'karung', f: 50, retail: 630000, grosir: 610000, reseller: 615000 }], saleUnit: 'kg', buyUnit: 'karung', minStock: 100, location: 'Gudang A' });
+      P('beras', { sku: 'BRS-0001', name: 'Beras Premium Pandan Wangi', cat: 'Beras', icon: '🍚', baseUnit: 'kg', units: [{ n: 'kg', f: 1, retail: 15500, grosir: 14800, reseller: 15000 }, { n: 'liter', f: 0.8, retail: 12500, grosir: 11900, reseller: 12000 }, { n: 'karung', f: 25, retail: 380000, grosir: 365000, reseller: 370000, barcode: '8990002000251' }], saleUnit: 'kg', buyUnit: 'karung', minStock: 100, location: 'Gudang A' });
+      P('berasmed', { sku: 'BRS-0002', name: 'Beras Medium', cat: 'Beras', icon: '🍚', baseUnit: 'kg', units: [{ n: 'kg', f: 1, retail: 13000, grosir: 12400, reseller: 12600 }, { n: 'liter', f: 0.8, retail: 10500, grosir: 10000, reseller: 10100 }, { n: 'karung', f: 50, retail: 630000, grosir: 610000, reseller: 615000 }], saleUnit: 'kg', buyUnit: 'karung', minStock: 100, location: 'Gudang A' });
       P('ajwa', { sku: 'KRM-0001', name: 'Kurma Ajwa Curah', cat: 'Kurma', icon: '🌴', baseUnit: 'kg', units: [{ n: 'kg', f: 1, retail: 260000, grosir: 245000, reseller: 250000 }, { n: 'ons', f: 0.1, retail: 27000, grosir: 25500, reseller: 26000 }], saleUnit: 'kg', buyUnit: 'kg', minStock: 10, location: 'Gudang B (sejuk)' });
       P('ajwa1', { sku: 'KRM-0002', name: 'Kurma Ajwa 1 kg (pack)', cat: 'Kurma', icon: '🌴', baseUnit: 'pack', units: [{ n: 'pack', f: 1, retail: 285000, grosir: 270000, reseller: 275000, barcode: '8990003001000' }], saleUnit: 'pack', buyUnit: 'pack', minStock: 5, location: 'Etalase kurma', repackOf: { pid: 'ajwa', size: 1 } });
       P('ajwa500', { sku: 'KRM-0003', name: 'Kurma Ajwa 500 g (pack)', cat: 'Kurma', icon: '🌴', baseUnit: 'pack', units: [{ n: 'pack', f: 1, retail: 145000, grosir: 138000, reseller: 140000, barcode: '8990003000500' }], saleUnit: 'pack', buyUnit: 'pack', minStock: 10, location: 'Etalase kurma', repackOf: { pid: 'ajwa', size: 0.5 } });
@@ -40,14 +41,14 @@ var Demo = {
       });
       [['e1', 'Andi', 'Kasir', 'andi@demo'], ['e2', 'Budi', 'Gudang', 'budi@demo'], ['e3', 'Citra', 'Admin online', 'citra@demo']].forEach(function (e) {
         DB.apply({ t: 'set', c: 'employees', id: e[0], d: { name: e[1], position: e[2], email: e[3], active: true, joined: dk(at(-200)), schedule: { 0: '07-15', 1: '07-15', 2: '07-15', 3: '07-15', 4: '07-15', 5: '08-14', 6: 'Libur' } } });
-        DB.apply({ t: 'set', c: 'users', id: e[3], d: { name: e[1], role: e[2] === 'Kasir' ? 'kasir' : e[2] === 'Gudang' ? 'gudang' : 'admin', active: true } });
+        DB.apply({ t: 'set', c: 'users', id: e[3], d: { name: e[1], role: e[2] === 'Admin online' ? 'manager' : 'karyawan', active: true } });
       });
       DB.apply({ t: 'set', c: 'promos', id: 'pr1', d: { name: 'Promo Kurma Jumat Berkah', code: 'JUMAT10', type: '%', val: 10, min: 100000, start: dk(at(-20)), end: dk(at(10)), channel: 'Instagram', active: true, used: 0 } });
 
       L.cashEntry({ kind: 'modal', acc: 'bca', amt: 60000000, note: 'Modal awal' });
       L.cashEntry({ kind: 'modal', acc: 'laci', amt: 1000000, note: 'Modal laci' });
       setNow(at(-35, 10));
-      L.receivePurchase({ supId: 's1', items: [{ pid: 'telur', unit: 'peti', qty: 8, price: 540000 }, { pid: 'telurkpg', unit: 'butir', qty: 400, price: 2200 }], extra: { ongkir: 100000 } }, null, { acc: 'bca', amt: 0 });
+      L.receivePurchase({ supId: 's1', items: [{ pid: 'telur', unit: 'rak', qty: 80, price: 54000 }, { pid: 'telurkpg', unit: 'butir', qty: 400, price: 2200 }], extra: { ongkir: 100000 } }, null, { acc: 'bca', amt: 0 });
       L.receivePurchase({ supId: 's2', items: [{ pid: 'beras', unit: 'karung', qty: 20, price: 335000 }, { pid: 'berasmed', unit: 'karung', qty: 6, price: 560000 }], extra: { ongkir: 150000, bongkar: 60000 } }, null, { acc: 'bca', amt: 5000000 });
       L.receivePurchase({ supId: 's3', items: [{ pid: 'ajwa', unit: 'kg', qty: 60, price: 205000 }, { pid: 'sukari', unit: 'dus', qty: 6, price: 760000, exp: dk(at(20)) }], extra: { ongkir: 250000 } }, null, { acc: 'bca', amt: 8000000 });
       L.receivePurchase({ supId: 's4', items: [{ pid: 'minyak', unit: 'dus', qty: 10, price: 190000 }, { pid: 'gula', unit: 'karung', qty: 1, price: 790000 }] }, null, { acc: 'bca', amt: 2690000 });
@@ -55,7 +56,7 @@ var Demo = {
       L.repack({ src: 'ajwa', qty: 40, outs: [{ pid: 'ajwa1', qty: 15, size: 1 }, { pid: 'ajwa500', qty: 30, size: 0.5 }, { pid: 'ajwa250', qty: 38, size: 0.25 }], extra: { kemasan: 180000, tenaga: 100000 }, payAcc: 'laci' });
       setNow(at(-34, 15)); L.adjust('telur', -18, 'rusak', 'Pecah saat bongkar');
 
-      var BUY = { telur: ['s1', 'peti', 540000], telurkpg: ['s1', 'butir', 2200], beras: ['s2', 'karung', 335000], berasmed: ['s2', 'karung', 560000], ajwa: ['s3', 'kg', 205000], sukari: ['s3', 'dus', 760000], minyak: ['s4', 'dus', 190000], gula: ['s4', 'karung', 790000] };
+      var BUY = { telur: ['s1', 'rak', 54000], telurkpg: ['s1', 'butir', 2200], beras: ['s2', 'karung', 335000], berasmed: ['s2', 'karung', 560000], ajwa: ['s3', 'kg', 205000], sukari: ['s3', 'dus', 760000], minyak: ['s4', 'dus', 190000], gula: ['s4', 'karung', 790000] };
       var PAYK = { s1: 0.5, s2: 0, s3: 0.3, s4: 1 };
       function restock(d) { // belanja ulang & kemas ulang kalau stok menipis (khusus data contoh)
         var keep = d > -4 ? ['gula', 'ajwa250', 'telurkpg', 'minyak'] : [];
@@ -75,9 +76,11 @@ var Demo = {
           L.receivePurchase(draft, null, { acc: 'bca', amt: Math.round(tot * PAYK[sid] / 1000) * 1000 });
         });
       }
-      var cust = ['', '', '', '', 'c1', 'c3', 'c7', 'c2', 'c6', 'c4'], kasir = [{ email: 'andi@demo', name: 'Andi', role: 'kasir' }, { email: 'citra@demo', name: 'Citra', role: 'admin' }];
+      var cust = ['', '', '', '', 'c1', 'c3', 'c7', 'c2', 'c6', 'c4'], kasir = [{ email: 'andi@demo', name: 'Andi', role: 'karyawan' }, { email: 'citra@demo', name: 'Citra', role: 'manager' }];
       for (var d = -30; d <= 0; d++) {
-        ME = { email: 'budi@demo', name: 'Budi', role: 'gudang' }; restock(d);
+        ME = { email: 'owner@demo', name: 'Owner', role: 'owner', isOwner: true };
+        setNow(at(d, 8, 30)); var qb = DB.get('accounts', 'qris').balance; if (d < 0 && qb >= 1) L.settle('qris', 'bca', qb, Math.round(qb * 0.003)); // QRIS cair H+1 pagi
+        ME = { email: 'budi@demo', name: 'Budi', role: 'karyawan' }; restock(d);
         if (d % 7 === 0) { setNow(at(d, 16)); L.payables().filter(function (x) { return x.dueDate < Date.now() + 3 * DAY; }).slice(0, 2).forEach(function (x) { L.payPurchase(x, 'bca', x.due); }); }
         var n = 5 + Math.floor(rnd() * 7);
         if (d === 0) n = 4;
@@ -88,9 +91,9 @@ var Demo = {
           var cid = pick(cust), c = DB.get('customers', cid), tier = c ? tierFor(c.cat) : 'retail', items = [], ch = 'Toko', ref = '';
           var nItems = 1 + Math.floor(rnd() * 3);
           for (var j = 0; j < nItems; j++) {
-            var opts = cid === 'c2' || cid === 'c6' ? [['beras', 'karung', 1, 2], ['berasmed', 'kg', 10, 30], ['telur', 'peti', 1, 1], ['minyak', 'dus', 1, 2], ['gula', 'kg', 5, 10]] :
+            var opts = cid === 'c2' || cid === 'c6' ? [['beras', 'karung', 1, 2], ['berasmed', 'kg', 10, 30], ['telur', 'rak', 5, 10], ['minyak', 'dus', 1, 2], ['gula', 'kg', 5, 10]] :
               cid === 'c4' ? [['ajwa500', 'pack', 2, 6], ['ajwa1', 'pack', 1, 3], ['sukari', 'box', 1, 2], ['ajwa250', 'pack', 3, 6]] :
-                [['telur', 'rak', 1, 2], ['telur', 'butir', 5, 15], ['telurkpg', 'pack', 1, 2], ['beras', 'kg', 2, 10], ['berasmed', 'kg', 3, 10], ['ajwa250', 'pack', 1, 2], ['ajwa500', 'pack', 1, 1], ['minyak', 'botol', 1, 2], ['gula', 'kg', 1, 3], ['ajwa', 'ons', 2, 5]];
+                [['telur', 'rak', 1, 2], ['telur', 'butir', 5, 15], ['telurkpg', 'pack', 1, 2], ['beras', 'kg', 2, 10], ['beras', 'liter', 2, 5], ['berasmed', 'kg', 3, 10], ['ajwa250', 'pack', 1, 2], ['ajwa500', 'pack', 1, 1], ['minyak', 'botol', 1, 2], ['gula', 'kg', 1, 3], ['ajwa', 'ons', 2, 5]];
             var o = pick(opts), p = DB.get('products', o[0]), qty = o[2] + Math.floor(rnd() * (o[3] - o[2] + 1));
             if (items.some(function (x) { return x.pid === o[0]; }) || p.stock < qty * unitOf(p, o[1]).f) continue;
             items.push({ pid: o[0], unit: o[1], qty: qty, price: priceOf(p, o[1], tier, c), disc: 0 });
@@ -114,15 +117,15 @@ var Demo = {
         if (d === -25) { setNow(at(d, 20)); L.cashEntry({ kind: 'biaya', acc: 'bca', amt: 650000, cat: 'Listrik & Air', note: 'PLN + PDAM' }); }
         if (d === -20 || d === -6) { setNow(at(d, 21)); L.cashEntry({ kind: 'biaya', acc: 'bca', amt: 300000, cat: 'Iklan', note: 'Instagram Ads kurma', camp: 'pr1' }); }
         if (d === -15) { setNow(at(d, 20)); L.cashEntry({ kind: 'biaya', acc: 'bca', amt: 7500000, cat: 'Gaji', note: 'Gaji 3 karyawan (setengah bulan)' }); L.cashEntry({ kind: 'prive', acc: 'bca', amt: 2000000, note: 'Kebutuhan rumah' }); }
-        if (d % 3 === 0) { setNow(at(d, 21, 30)); var lb = DB.get('accounts', 'laci').balance; if (lb > 3000000) L.transfer('laci', 'bri', Math.floor((lb - 1000000) / 100000) * 100000, 'Setor laci ke BRI'); }
+        if (d % 3 === 0) { setNow(at(d, 21, 30)); var lb = DB.get('accounts', 'laci').balance; if (lb > 3000000) { var tg = d % 6 === 0 ? 'bri' : 'bca'; L.transfer('laci', tg, Math.floor((lb - 1000000) / 100000) * 100000, 'Setor laci ke ' + accName(tg)); } }
         if (d === -18) {
           setNow(at(d, 11));
-          L.receivePurchase({ supId: 's1', items: [{ pid: 'telur', unit: 'peti', qty: 10, price: 555000 }, { pid: 'telurkpg', unit: 'butir', qty: 300, price: 2250 }], extra: { ongkir: 100000 } }, null, { acc: 'bca', amt: 2000000 });
+          L.receivePurchase({ supId: 's1', items: [{ pid: 'telur', unit: 'rak', qty: 100, price: 55500 }, { pid: 'telurkpg', unit: 'butir', qty: 300, price: 2250 }], extra: { ongkir: 100000 } }, null, { acc: 'bca', amt: 2000000 });
           L.receivePurchase({ supId: 's2', items: [{ pid: 'berasmed', unit: 'karung', qty: 6, price: 575000 }], extra: { ongkir: 80000 } }, null, { acc: 'bca', amt: 0 });
           var pu = L.payables().filter(function (x) { return x.supId === 's1'; })[0]; if (pu) L.payPurchase(pu, 'bca', pu.due);
         }
         if (d === -10) { setNow(at(d, 12)); L.adjust('telur', -12, 'rusak', 'Telur retak'); L.adjust('sukari', -1, 'kedaluwarsa', 'Box sobek & berjamur'); }
-        if (d === -8) { setNow(at(d, 10)); L.receivePurchase({ supId: 's1', items: [{ pid: 'telur', unit: 'peti', qty: 8, price: 565000 }], extra: { ongkir: 100000 } }, null, { acc: 'bca', amt: 0 }); }
+        if (d === -8) { setNow(at(d, 10)); L.receivePurchase({ supId: 's1', items: [{ pid: 'telur', unit: 'rak', qty: 80, price: 56500 }], extra: { ongkir: 100000 } }, null, { acc: 'bca', amt: 0 }); }
         if (d >= -6) {
           setNow(at(d, 17));
           ['e1', 'e2', 'e3'].forEach(function (e) { DB.apply({ t: 'set', c: 'perf', id: 'pf' + e + d, d: { emp: e, day: dk(Date.now()), date: Date.now(), disiplin: 3 + Math.floor(rnd() * 3), pakaian: 3 + Math.floor(rnd() * 3), kebersihan: 3 + Math.floor(rnd() * 3), layanan: 3 + Math.floor(rnd() * 3), by: 'owner@demo' } }); });
@@ -133,6 +136,16 @@ var Demo = {
       DB.apply({ t: 'set', c: 'checks', id: 'buka_' + dk(realNow()), d: { type: 'buka', day: dk(realNow()), date: Date.now(), items: S().checklists.buka, done: { 0: { by: 'andi@demo', at: Date.now() }, 1: { by: 'andi@demo', at: Date.now() } }, total: S().checklists.buka.length, count: 2, note: '' } });
       DB.apply({ t: 'set', c: 'tasks', id: 'tk1', d: { title: 'Kemas ulang kurma Ajwa 500 g untuk stok Jumat', emp: 'e2', due: dk(realNow() + DAY), done: false, date: Date.now() } });
       DB.apply({ t: 'set', c: 'tasks', id: 'tk2', d: { title: 'Foto produk kurma untuk konten Instagram', emp: 'e3', due: dk(realNow() + 2 * DAY), done: false, date: Date.now() } });
+      DB.apply({ t: 'set', c: 'tasks', id: 'tk3', d: { title: 'Lap etalase & cek telur retak di rak depan', emp: 'e1', repeat: 'harian', done: false, date: Date.now() } });
+      DB.apply({ t: 'set', c: 'tasks', id: 'tk4', d: { title: 'Rapikan rak beras, tulis harga per liter yang jelas', emp: 'e1', due: dk(realNow()), done: false, date: Date.now() } });
+      DB.apply({ t: 'set', c: 'tasks', id: 'tk5', d: { title: 'Sapu & pel lantai toko sebelum tutup', repeat: 'harian', done: false, date: Date.now() } });
+      [['sp1', 'Membuka toko', 'Umum', 'Toko siap melayani tepat waktu, bersih dan rapi', 'Setiap pagi, 15 menit sebelum jam buka', ['Datang 15 menit sebelum jam buka, pakai seragam & name tag', 'Buka pintu, nyalakan lampu dan kipas/AC', 'Buka laci kasir di menu Kasir → Laci: hitung uang modal, ketik jumlahnya', 'Cek telur di rak depan: pisahkan yang retak/pecah dan laporkan lewat tombol "Lapor rusak/hilang" di Kasir', 'Lap etalase dan timbangan, pastikan timbangan menunjuk nol', 'Centang Checklist pembukaan toko di menu Operasional'], 'Jangan membuka toko sebelum laci kasir dihitung.'],
+        ['sp2', 'Melayani pembeli di kasir', 'Kasir & penjualan', 'Transaksi cepat, benar dan tercatat', 'Setiap ada pembeli', ['Sapa pembeli dengan salam dan senyum', 'Tanyakan nama/nomor WA bila pelanggan tetap, pilih di kolom pelanggan', 'Scan barcode atau cari produk, pilih satuannya (butir/rak/kg/liter/karung)', 'Sebutkan total, terima uang, pilih metode bayar (tunai/transfer/QRIS, bisa digabung)', 'QRIS & transfer: tunggu notifikasi berhasil di HP toko sebelum barang diserahkan', 'Kalau bayar belakangan, tekan "Bayar nanti (tempo)" dan pastikan nomor WA pelanggan benar', 'Cetak nota atau kirim nota lewat WhatsApp'], 'Dilarang memberi diskon di luar promo tanpa izin manager.'],
+        ['sp3', 'Telur pecah / barang rusak / hilang', 'Gudang & stok', 'Stok di aplikasi sama dengan stok di rak', 'Setiap menemukan barang rusak, pecah, kedaluwarsa atau kurang', ['Pisahkan barang yang rusak dari rak jual', 'Buka Kasir → tombol "Lapor rusak/hilang"', 'Pilih produk, jenis (rusak / kedaluwarsa / hilang), isi jumlah dan satuannya', 'Tulis penyebab singkat (misal: jatuh saat bongkar, retak dari supplier)', 'Simpan. Stok otomatis berkurang dan owner melihat laporannya di dashboard', 'Kalau rusak dari supplier, foto dan simpan barangnya untuk diretur'], 'Jangan membuang barang rusak dari supplier sebelum dicek manager.'],
+        ['sp4', 'Menerima barang dari supplier', 'Gudang & stok', 'Barang yang masuk sesuai pesanan dan tercatat', 'Saat barang supplier datang', ['Cocokkan surat jalan dengan PO (jenis, jumlah, ukuran)', 'Hitung dan periksa kualitas: telur retak, karung bocor, tanggal kedaluwarsa', 'Catat yang kurang/rusak di surat jalan dan minta tanda tangan sopir', 'Manager/owner input penerimaan di menu Pembelian', 'Susun barang baru di BELAKANG barang lama (yang lama dijual duluan)'], 'Barang lama harus keluar lebih dulu (FIFO).'],
+        ['sp5', 'Menutup toko & setor uang', 'Keuangan', 'Uang di laci cocok dengan catatan kasir', 'Setiap malam saat tutup', ['Hitung uang di laci per pecahan', 'Buka Kasir → Laci → Tutup laci, ketik jumlah uang yang dihitung', 'Kalau ada selisih, tulis penyebabnya dan lapor ke manager', 'Masukkan uang setoran ke amplop, serahkan ke manager/owner', 'Matikan lampu, kunci pintu, centang Checklist penutupan toko'], 'Jangan menutup laci tanpa menghitung uang fisik.'],
+        ['sp6', 'Mengemas ulang kurma', 'Gudang & stok', 'Kemasan rapi, berat tepat, stok tercatat', 'Saat stok pack menipis', ['Cuci tangan, pakai sarung tangan dan masker', 'Timbang tiap pack: 1 kg / 500 g / 250 g (toleransi +5 g)', 'Tempel label dan barcode', 'Catat di Persediaan → Kemas ulang: jumlah curah yang dipakai, jumlah pack jadi dan susut', 'Simpan pack di etalase kurma, sisa curah ke gudang sejuk']]
+      ].forEach(function (x) { DB.apply({ t: 'set', c: 'sops', id: x[0], d: { title: x[1], cat: x[2], goal: x[3], when: x[4], steps: x[5], note: x[6] || '', role: 'semua', active: true, read: x[0] === 'sp1' ? { e1: { by: 'andi@demo', name: 'Andi', at: Date.now() } } : {}, updated: Date.now() } }); });
       DB.apply({ t: 'set', c: 'content', id: 'ct1', d: { day: dk(realNow() + DAY), platform: 'Instagram', status: 'rencana', title: 'Reels: cara memilih kurma Ajwa asli', promo: 'pr1' } });
       DB.apply({ t: 'set', c: 'content', id: 'ct2', d: { day: dk(realNow() - 2 * DAY), platform: 'WhatsApp Status', status: 'tayang', title: 'Harga telur hari ini' } });
     } finally {

@@ -1,5 +1,5 @@
 /* p-inventory.js: persediaan, peringatan stok, riwayat pergerakan, kemas ulang, opname */
-var MOVE_TYPES = { jual: 'Penjualan', batal_jual: 'Batal jual', retur_jual: 'Retur dari pelanggan', beli: 'Pembelian', retur_beli: 'Retur ke supplier', rusak: 'Rusak', kedaluwarsa: 'Kedaluwarsa',
+var MOVE_TYPES = { jual: 'Penjualan', batal_jual: 'Batal jual', retur_jual: 'Retur dari pelanggan', beli: 'Pembelian', retur_beli: 'Retur ke supplier', rusak: 'Rusak / pecah', kedaluwarsa: 'Kedaluwarsa', hilang: 'Hilang',
   koreksi: 'Penyesuaian', opname: 'Stock opname', kemas_keluar: 'Kemas ulang (bahan)', kemas_masuk: 'Kemas ulang (hasil)', awal: 'Stok awal' };
 page('inventory', {
   title: 'Persediaan', icon: '🏬',
@@ -14,14 +14,14 @@ function invStock(q) {
   var list = sortBy(DB.all('products').filter(function (p) { return p.active !== false && (!s || (p.name + ' ' + p.sku + ' ' + (p.location || '')).toLowerCase().indexOf(s) >= 0); }), function (p) { return (p.cat || '') + p.name; });
   var h = (cost ? '<div class="grid g3" style="margin-bottom:14px"><div class="stat"><div class="k">Nilai persediaan (HPP)</div><div class="v">' + rp(stockValue()) + '</div></div>' +
     '<div class="stat"><div class="k">Jumlah produk aktif</div><div class="v">' + list.length + '</div></div><div class="stat"><div class="k">Stok di bawah minimum</div><div class="v ' + (lowStock().length ? 'bad' : '') + '">' + lowStock().length + '</div></div></div>' : '');
-  h += '<div class="card row"><input placeholder="Cari produk / lokasi" value="' + esc(q.s || '') + '" data-enter="invFind" style="flex:1"><button class="btn o" data-act="invAdj">± Sesuaikan / rusak / kedaluwarsa</button></div>';
-  h += '<div class="card flat"><div class="tw"><table><tr><th>Produk</th><th>Lokasi</th><th class="num">Stok</th><th class="num">Minimum</th>' + (cost ? '<th class="num">HPP / satuan dasar</th><th class="num">Nilai</th>' : '') + '<th>Status</th><th></th></tr>';
+  h += '<div class="card row"><input placeholder="Cari produk / lokasi" value="' + esc(q.s || '') + '" data-enter="invFind" style="flex:1"><button class="btn o" data-act="invAdj">± Sesuaikan / rusak / hilang</button></div>';
+  h += '<div class="card flat"><div class="tw"><table><tr><th>Produk</th><th>Lokasi</th><th class="num">Stok</th><th class="num">Minimum</th>' + (cost ? '<th class="num">HPP rata-rata / satuan dasar</th><th class="num">Nilai</th>' : '') + '<th>Status</th><th></th></tr>';
   list.forEach(function (p) {
     var st = nz(p.stock), mn = nz(p.minStock);
     h += '<tr><td><b>' + esc(p.name) + '</b><div class="mu">' + esc(p.sku || '') + '</div></td><td>' + esc(p.location || '-') + '</td><td class="num"><b>' + esc(fmtQty(p, st)) + '</b>' + (unitsOf(p).length > 1 ? '<div class="mu">' + num(st) + ' ' + esc(baseUnit(p)) + '</div>' : '') + '</td>' +
       '<td class="num">' + (mn ? esc(fmtQty(p, mn)) : '-') + '</td>' + (cost ? '<td class="num">' + rp(p.cost) + '</td><td class="num">' + rp(Math.max(0, st) * nz(p.cost)) + '</td>' : '') +
       '<td>' + (st <= 0 ? '<span class="tag bad">Habis</span>' : mn && st <= mn ? '<span class="tag warn">Hampir habis</span>' : '<span class="tag ok">Aman</span>') + '</td>' +
-      '<td class="row" style="flex-wrap:nowrap"><a class="btn o sm" href="' + link('inventory', { tab: 'moves', pid: p.id }) + '">Riwayat</a><button class="btn o sm" data-act="invAdj" data-id="' + p.id + '">±</button></td></tr>';
+      '<td class="row" style="flex-wrap:nowrap">' + (cost ? '<button class="btn o sm" data-act="invLots" data-id="' + p.id + '">Lot</button>' : '') + '<a class="btn o sm" href="' + link('inventory', { tab: 'moves', pid: p.id }) + '">Riwayat</a><button class="btn o sm" data-act="invAdj" data-id="' + p.id + '">±</button></td></tr>';
   });
   return h + '</table></div></div>';
 }
@@ -41,20 +41,27 @@ function invAlert() {
     h += '</table></div><div class="row end" style="margin-top:10px"><a class="btn" href="' + link('purchases', { tab: 'po', auto: 1 }) + '">Buat PO dari daftar ini</a></div>';
   }
   h += '</div>';
-  // barang yang akan kedaluwarsa (dari tanggal kedaluwarsa di pembelian)
-  var lim = Date.now() + S().expWarnDays * DAY, exp = [];
-  DB.all('purchases').filter(function (x) { return x.status === 'diterima'; }).forEach(function (pu) {
-    pu.items.forEach(function (it) { var t = fromDk(it.exp); if (t && t <= lim) { var p = prod(it.pid); if (p && nz(p.stock) > 0) exp.push({ p: p, t: t, it: it, pu: pu }); } });
-  });
+  // lot yang akan kedaluwarsa (dari tanggal kedaluwarsa saat barang diterima)
+  var lim = Date.now() + S().expWarnDays * DAY, exp = DB.all('batches').filter(function (x) { var t = fromDk(x.exp); return x.rem > 0 && t && t <= lim && prod(x.pid); });
   h += '<div class="card"><h3>Akan / sudah kedaluwarsa (' + S().expWarnDays + ' hari ke depan)</h3>';
   if (!exp.length) h += '<p class="mu">Tidak ada. Isi tanggal kedaluwarsa saat menerima barang dari supplier agar terpantau di sini.</p>';
   else {
-    h += '<table><tr><th>Produk</th><th>Kedaluwarsa</th><th>Dari pembelian</th><th class="num">Jumlah dibeli</th><th class="num">Stok sekarang</th></tr>';
-    sortBy(exp, function (x) { return x.t; }).forEach(function (x) { h += '<tr><td>' + esc(x.p.name) + '</td><td class="' + (x.t < Date.now() ? 'bad' : 'warn') + '">' + fdate(x.t) + '</td><td>' + esc(x.pu.no) + '</td><td class="num">' + num(x.it.qty) + ' ' + esc(x.it.unit) + '</td><td class="num">' + esc(fmtQty(x.p, x.p.stock)) + '</td></tr>'; });
-    h += '</table>';
+    h += '<div class="tw"><table><tr><th>Produk</th><th>Kedaluwarsa</th><th>Dari</th><th class="num">Sisa lot ini</th><th></th></tr>';
+    sortBy(exp, function (x) { return x.exp; }).forEach(function (x) { var p = prod(x.pid), t = fromDk(x.exp); h += '<tr><td>' + esc(p.name) + '</td><td class="' + (t < Date.now() ? 'bad' : 'warn') + '">' + fdate(t) + '</td><td>' + esc(x.refNo || x.src || '') + ' · ' + fdate(x.date) + '</td><td class="num">' + esc(fmtQty(p, x.rem)) + '</td><td><button class="btn o sm" data-act="invAdj" data-id="' + p.id + '">Buang / sesuaikan</button></td></tr>'; });
+    h += '</table></div>';
   }
   return h + '</div>';
 }
+var LOT_SRC = { beli: 'Pembelian', awal: 'Stok awal', opname: 'Stock opname', koreksi: 'Koreksi', retur_jual: 'Retur pelanggan', batal_jual: 'Batal jual', kemas_masuk: 'Kemas ulang', lama: 'Stok lama' };
+ACT.invLots = function (el) {
+  var p = prod(el.dataset.id), lots = sortBy(DB.all('batches').filter(function (b) { return b.pid === p.id && b.rem > 0; }), function (b) { return b.date; });
+  var tot = sum(lots, function (b) { return b.rem; }), val = sum(lots, function (b) { return b.rem * b.cost; });
+  modal('Lot stok (FIFO): ' + esc(p.name), '<p class="mu">Setiap kiriman barang disimpan sebagai lot dengan harga modalnya sendiri. Saat dijual, lot <b>paling lama keluar duluan</b>, jadi HPP memakai modal lama sampai lot itu habis, baru memakai modal baru.</p>' +
+    '<div class="tw"><table class="lotT"><tr><th>#</th><th>Masuk</th><th>Sumber</th><th class="num">Masuk awal</th><th class="num">Sisa</th><th class="num">Modal / ' + esc(baseUnit(p)) + '</th><th class="num">Nilai sisa</th><th>Kedaluwarsa</th></tr>' +
+    lots.map(function (b, i) { return '<tr' + (i === 0 ? ' style="background:#effaf3"' : '') + '><td>' + (i + 1) + (i === 0 ? ' <span class="tag ok">dijual berikutnya</span>' : '') + '</td><td>' + fdate(b.date) + '</td><td>' + esc(LOT_SRC[b.src] || b.src || '') + (b.refNo ? '<div class="mu">' + esc(b.refNo) + '</div>' : '') + '</td><td class="num">' + esc(fmtQty(p, b.qty)) + '</td><td class="num"><b>' + esc(fmtQty(p, b.rem)) + '</b></td><td class="num">' + rp(b.cost) + '</td><td class="num">' + rp(b.rem * b.cost) + '</td><td>' + (b.exp ? fdate(fromDk(b.exp)) : '-') + '</td></tr>'; }).join('') +
+    '<tr><td colspan="4"><b>Total</b></td><td class="num"><b>' + esc(fmtQty(p, tot)) + '</b></td><td class="num">rata-rata ' + rp(tot ? val / tot : 0) + '</td><td class="num"><b>' + rp(val) + '</b></td><td></td></tr></table></div>' +
+    (lots.length ? '' : empty('Belum ada lot (stok kosong)')) + (Math.abs(tot - nz(p.stock)) > 0.001 ? '<div class="alert">Stok tercatat ' + esc(fmtQty(p, p.stock)) + ' berbeda dengan total lot. Selisih terjadi kalau barang dijual saat stok minus; lakukan stock opname untuk merapikan.</div>' : ''), true);
+};
 function invMoves(q) {
   var pr = period(Object.assign({ p: '30d' }, q)), cost = canCost();
   var list = sortBy(DB.all('moves').filter(function (m) { return inPeriod(m.date, pr) && (!q.pid || m.pid === q.pid) && (!q.type || m.type === q.type); }), function (m) { return m.date; }, true);
@@ -74,15 +81,18 @@ ACT.invMF = function (el) { var q = Object.assign({}, CUR.q); q[el.dataset.k] = 
 ACT.invAdj = function (el) {
   var ps = sortBy(DB.all('products').filter(function (p) { return p.active !== false; }), function (p) { return p.name; }), pid = el.dataset.id || (ps[0] || {}).id;
   if (!pid) return toast('Belum ada produk', true);
-  modal('Penyesuaian stok', fld('Produk', '<select id="ajP">' + opt(ps.map(function (p) { return { v: p.id, l: p.name + ' (stok ' + fmtQty(p, p.stock) + ')' }; }), pid) + '</select>') +
-    fld('Jenis', '<select id="ajT">' + opt([{ v: 'rusak', l: 'Barang rusak (keluar)' }, { v: 'kedaluwarsa', l: 'Kedaluwarsa (keluar)' }, { v: 'koreksi-', l: 'Koreksi kurang (keluar)' }, { v: 'koreksi+', l: 'Koreksi lebih (masuk)' }], 'rusak') + '</select>') +
+  var staff = !isBoss() || el.dataset.staff, types = [{ v: 'rusak', l: 'Rusak / pecah (keluar)' }, { v: 'kedaluwarsa', l: 'Kedaluwarsa (keluar)' }, { v: 'hilang', l: 'Hilang (keluar)' }];
+  if (!staff) types = types.concat([{ v: 'koreksi-', l: 'Koreksi kurang (keluar)' }, { v: 'koreksi+', l: 'Koreksi lebih (masuk)' }]);
+  modal(staff ? 'Lapor barang rusak / hilang' : 'Penyesuaian stok', fld('Produk', '<select id="ajP">' + opt(ps.map(function (p) { return { v: p.id, l: p.name + ' (stok ' + fmtQty(p, p.stock) + ')' }; }), pid) + '</select>') +
+    fld('Jenis', '<select id="ajT">' + opt(types, 'rusak') + '</select>') +
     '<div class="fr">' + fld('Jumlah', '<input type="number" step="any" min="0" id="ajQ">') + fld('Satuan', '<select id="ajU"></select>') + '</div>' + fld('Keterangan', '<input id="ajN" placeholder="contoh: 12 telur pecah saat bongkar">') +
-    '<p class="mu">Nilai barang rusak/kedaluwarsa (dengan HPP) dicatat sebagai kerugian di laporan laba rugi.</p><div class="row end"><button class="btn" id="ajGo">Simpan</button></div>');
+    '<p class="mu">' + (staff ? 'Stok langsung berkurang dan laporan ini tampil di dashboard owner/manager.' : 'Nilai barang rusak, kedaluwarsa dan hilang (dengan HPP) dicatat sebagai kerugian di laporan laba rugi.') + '</p><div class="row end"><button class="btn" id="ajGo">Simpan</button></div>');
   function units() { var p = prod($('ajP').value); $('ajU').innerHTML = opt(unitsOf(p).map(function (u) { return u.n; }), baseUnit(p)); }
   $('ajP').onchange = units; units();
   $('ajGo').onclick = function () {
     var p = prod($('ajP').value), t = $('ajT').value, q = nz($('ajQ').value) * unitOf(p, $('ajU').value).f;
     if (q <= 0) return toast('Isi jumlah', true);
+    if (staff && !$('ajN').value.trim()) return toast('Tulis penyebabnya', true);
     var type = t.replace(/[+-]/, ''), sign = t === 'koreksi+' ? 1 : -1;
     L.adjust(p.id, sign * q, type, $('ajN').value).then(function () { closeModal(); toast('Stok diperbarui'); });
   };

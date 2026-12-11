@@ -46,23 +46,31 @@ Aplikasi ini **terpisah total dari aplikasi Absensi**: repositori, database Fire
 - **Laptop (Chrome/Edge):** klik ikon install ⊕ di ujung kanan kolom alamat.
 
 ### D. Pengaturan awal di aplikasi (login sebagai owner)
-1. **Keuangan → Akun & rekonsiliasi:** buat akun, misalnya *Laci Kasir* (laci), *Kas Owner* (kas), *BCA* (bank), *QRIS* (e-wallet), lengkap dengan saldo awalnya. Atur akun tujuan untuk Tunai, Transfer, dan QRIS.
+1. **Keuangan → Akun & rekonsiliasi:** buat akun, misalnya *Laci Kasir* (laci), *Kas Owner* (kas), *BCA* dan *BRI* (rekening bank), *QRIS belum cair* (jenis "Dana belum cair"), lengkap dengan saldo awalnya. Untuk akun QRIS isi rekening tujuan pencairan dan potongan MDR. Atur akun bawaan untuk Tunai, Transfer, dan QRIS.
+   Isi juga **Pengaturan → Toko → No. WA owner untuk laporan** dan **lebar kertas printer**.
 2. **Pengaturan → Satuan, kategori, kanal:** sesuaikan daftar satuan, kategori, dan sumber penjualan.
 3. **Pembelian → Supplier:** masukkan data supplier.
 4. **Produk:** masukkan produk beserta satuan, harga, dan stok minimum. Isi **stok awal** untuk barang yang sudah ada di toko.
-5. **Pengaturan → Pengguna & hak akses:** tambahkan Gmail karyawan beserta perannya.
+5. **Pengaturan → Pengguna & hak akses:** tambahkan Gmail karyawan beserta perannya (Manager atau Karyawan).
+6. **Karyawan → Data karyawan:** isi email yang sama untuk setiap karyawan, supaya menu *Tugas saya* menampilkan tugas miliknya.
+7. **SOP & alur kerja:** periksa SOP contoh, ubah sesuai cara kerja toko Anda.
 
 ## Peran pengguna
 
-| Peran | Bawaan bisa membuka |
-|---|---|
-| Owner | Semua menu |
-| Admin | Semua menu kecuali Pengaturan |
-| Kasir | Dashboard, Kasir, Pelanggan, Operasional (tidak melihat modal & laba) |
-| Gudang | Dashboard, Produk, Persediaan, Pembelian, Operasional |
-| Keuangan | Dashboard, Keuangan, Pembelian, Pelanggan, Laporan |
+| Peran | Bisa membuka | Tampilan |
+|---|---|---|
+| **Owner** | Semua menu, termasuk Pengaturan dan hak akses | Dashboard lengkap di HP, tablet, laptop |
+| **Manager** | Semua menu kecuali Pengaturan; melihat modal & laba | Dashboard lengkap di HP, tablet, laptop |
+| **Karyawan** | Kasir, Tugas saya, SOP, Operasional; **tidak** melihat modal & laba | Hanya layar kasir dengan tab di atas, tanpa menu samping, di perangkat apa pun |
 
-Semua bisa diubah owner di **Pengaturan → Pengguna & hak akses**. Hanya Owner dan Admin yang bisa membatalkan atau meretur transaksi. Data transaksi tidak bisa dihapus siapa pun kecuali owner; transaksi yang salah **dibatalkan** supaya jejaknya tetap ada. Setiap perubahan tercatat di **Karyawan → Aktivitas transaksi**.
+Isi menu untuk Manager dan Karyawan bisa diubah owner di **Pengaturan → Pengguna & hak akses** (Pengaturan dan hak akses selalu hanya untuk owner). Hanya Owner dan Manager yang bisa membatalkan atau meretur transaksi dan membayar supplier. Data transaksi tidak bisa dihapus siapa pun kecuali owner; transaksi yang salah **dibatalkan** supaya jejaknya tetap ada. Setiap perubahan tercatat di **Karyawan → Aktivitas transaksi**.
+
+### Yang dikerjakan karyawan di aplikasi
+- **Kasir:** melayani penjualan, menerima piutang, buka/tutup **Laci kasir**.
+- **⚠️ Lapor rusak/hilang** (di layar Kasir): telur pecah, barang rusak, kedaluwarsa, atau hilang. Wajib menulis penyebab. Stok langsung berkurang dan owner/manager melihatnya di dashboard.
+- **Tugas saya:** daftar tugas untuk dirinya dan untuk "Semua". Centang saat selesai; tugas harian muncul lagi setiap hari. Owner/manager melihat siapa yang mencentang dan jamnya di **Karyawan → Tugas**.
+- **SOP:** membaca langkah kerja lalu menekan *Saya sudah membaca & paham*. Owner/manager melihat siapa yang belum membaca.
+- **Operasional:** checklist buka/tutup toko, kebersihan, pengemasan & pengiriman.
 
 ## Cara kerja yang penting dipahami
 
@@ -76,15 +84,21 @@ Saat kasir menjual 1 kg kurma Ajwa, aplikasi otomatis:
 6. memperbarui data pelanggan (total belanja, poin, piutang) dan laporan.
 
 ### Stok selalu punya sumber
-Stok tidak pernah diubah langsung. Setiap perubahan adalah satu catatan: pembelian, penjualan, batal, retur, rusak, kedaluwarsa, koreksi, stock opname, atau kemas ulang. Lihat di **Persediaan → Riwayat pergerakan**.
+Stok tidak pernah diubah langsung. Setiap perubahan adalah satu catatan: pembelian, penjualan, batal, retur, rusak/pecah, kedaluwarsa, hilang, koreksi, stock opname, atau kemas ulang. Lihat di **Persediaan → Riwayat pergerakan**.
+
+**Penyesuaian stok** (telur pecah, barang hilang): karyawan memakai tombol *Lapor rusak/hilang* di Kasir; owner/manager memakai tombol **±** di **Persediaan → Stok** (ada juga *koreksi kurang/lebih*). Nilainya (dengan HPP) masuk laporan laba rugi sebagai kerugian. Untuk menghitung ulang semua barang sekaligus, pakai **Stock opname**.
+
+**Barang dibawa dulu, bayar menyusul:** stok langsung berkurang saat transaksi disimpan, karena barangnya memang sudah keluar dari toko. Sisa tagihan tercatat sebagai **piutang** pelanggan. Di layar bayar tekan **Bayar nanti (tempo)** (pelanggan wajib dipilih).
 
 ### Satuan bertingkat
 Setiap produk punya **satuan dasar** (stok dihitung dalam satuan ini) dan satuan lain sebagai kelipatannya. Contoh:
-- Telur: butir = 1, rak = 30, peti = 300, kg = 16
-- Beras: kg = 1, karung = 25
+- Telur: butir = 1, rak = 30 (kg = 16 kalau dijual per kg)
+- Beras: kg = 1, liter = 0,8 (1 liter beras ± 0,8 kg; sesuaikan dengan timbangan Anda), karung = 25
 - Minyak: botol = 1, dus = 6
 
-Kasir bisa menjual dalam satuan apa saja dan stok otomatis dikonversi. Satuan dengan isi kurang dari 1 (misal ons = 0,1 kg) juga bisa dipakai untuk menjual.
+Kasir bisa menjual dalam satuan apa saja dan stok otomatis dikonversi. Satuan dengan isi kurang dari 1 (misal ons = 0,1 kg, liter beras = 0,8 kg) juga bisa dipakai untuk menjual.
+
+**Menambah jenis satuan:** di form produk, pilih **+ Satuan baru…** pada kolom satuan lalu ketik namanya (misal *sak*). Satuan baru otomatis masuk daftar. Daftar satuan juga bisa diubah di **Pengaturan → Daftar**.
 
 ### Kemas ulang (repacking)
 Contoh: beli kurma Ajwa curah 100 kg, lalu dikemas menjadi pack 1 kg, 500 g, dan 250 g.
@@ -92,14 +106,17 @@ Contoh: beli kurma Ajwa curah 100 kg, lalu dikemas menjadi pack 1 kg, 500 g, dan
 2. Buka **Persediaan → Kemas ulang**, pilih bahan dan jumlahnya, isi hasil per ukuran (isi per pack dalam kg: 1; 0,5; 0,25), lalu isi biaya kemasan dan tenaga.
 3. Stok curah berkurang dan stok pack bertambah, jadi tidak ada stok ganda. Susut dihitung otomatis. HPP tiap pack = (biaya bahan + kemasan + tenaga) dibagi isi, jadi biaya susut ikut masuk ke harga pokok.
 
-### HPP: metode rata-rata tertimbang
-HPP dihitung dengan metode **rata-rata tertimbang (weighted average)** secara konsisten. Setiap barang diterima dari supplier, harga modal diperbarui:
+### HPP: metode FIFO (yang masuk duluan, keluar duluan)
+Setiap kiriman barang disimpan sebagai **lot** dengan harga modalnya sendiri. Jadi satu produk **bisa punya dua (atau lebih) harga modal** sekaligus, tanpa perlu membuat produk baru.
 
-```
-HPP baru = (stok lama × HPP lama + jumlah beli × harga beli bersih) ÷ (stok lama + jumlah beli)
-```
+Contoh: beli 20 pcs @ Rp10.000. Tersisa 5 pcs, lalu restock 20 pcs @ Rp12.000.
+- Stok: 25 pcs = lot 1 (5 pcs @ 10.000) + lot 2 (20 pcs @ 12.000).
+- Jual 10 pcs: 5 pcs diambil dari lot 1 dan 5 pcs dari lot 2, jadi HPP = 5×10.000 + 5×12.000 = **Rp110.000**.
+- Sisa 15 pcs, semuanya modal 12.000.
 
-Harga beli bersih **sudah termasuk** ongkos kirim, bongkar muat, dan biaya lain, dikurangi diskon supplier. Biaya tambahan dibagi ke setiap barang sesuai nilainya.
+**Cara input:** cukup catat pembelian baru di **Pembelian** dengan harga beli yang baru. Jangan mengubah harga modal di form produk. Lot bisa dilihat di **Persediaan → Stok → Lot** (atau tautan *lihat lot* di form produk). Kolom "HPP rata-rata" hanya ringkasan nilai stok yang tersisa.
+
+Harga modal tiap lot **sudah termasuk** ongkos kirim, bongkar muat, dan biaya lain, dikurangi diskon supplier (dibagi ke setiap barang sesuai nilainya). Kemas ulang mengambil bahan dari lot terlama juga. Di rak, letakkan barang baru di belakang barang lama supaya fisiknya ikut FIFO.
 
 ### Omzet ≠ laba
 - **Omzet** = penjualan bersih (tanpa pajak, dikurangi retur).
@@ -109,8 +126,21 @@ Harga beli bersih **sudah termasuk** ongkos kirim, bongkar muat, dan biaya lain,
 
 ### Pembayaran
 - Satu transaksi bisa memakai beberapa metode sekaligus (misal tunai + QRIS).
+- **Transfer** bisa ke rekening mana saja: di baris pembayaran pilih rekening tujuan (BCA, BRI, dst.). Daftar diambil dari semua akun berjenis *Rekening bank*.
+- **QRIS** masuk ke akun *QRIS (belum cair)*, **bukan** langsung ke rekening bank. Saldo bank di aplikasi baru bertambah saat Anda menekan **Catat pencairan** (Keuangan → Ringkasan atau Akun) setelah dana benar-benar masuk; potongan MDR dicatat otomatis sebagai biaya. Dashboard mengingatkan selama masih ada dana belum cair. Simulasi saldo memperhitungkan dana ini pada hari pencairannya.
+- **Saldo tidak sama dengan saldo asli?** Buka **Keuangan → Akun & rekonsiliasi → Cocokkan saldo**, isi saldo sebenarnya (dari mutasi bank atau hitung uang). Selisihnya dicatat sebagai *Koreksi*. Kalau selisih karena transaksi yang lupa dicatat, catat transaksinya dulu.
 - Kalau dibayar kurang dan pelanggan dipilih, sisanya menjadi **piutang (tempo)** dengan tanggal jatuh tempo.
 - Pembelian ke supplier bisa langsung lunas, dibayar sebagian, atau tempo, lalu dicicil di **Pembelian → Utang supplier**.
+- **Piutang pelanggan** (Kasir → Piutang pelanggan) dikelompokkan per pelanggan. Tombol **Ingatkan via WA** membuka WhatsApp ke nomor pelanggan dengan rincian semua nota yang belum lunas dan nomor rekening toko.
+
+### Laporan WhatsApp ke owner
+Setelah barang supplier diterima atau supplier dibayar, muncul jendela laporan dengan tombol **Laporkan ke Owner** (ke nomor di Pengaturan → Toko) dan **Kirim ke supplier**. Laporan bisa dikirim ulang dari detail pembelian (tombol *Laporan WA*).
+
+### Cetak nota
+Nota tidak dicetak dari server; nota dicetak dari **perangkat yang sedang dipakai** lewat jendela cetak browser. Lebar kertas (58 mm / 80 mm / A4) diatur di **Pengaturan → Toko** dan berlaku di semua perangkat. Semua nota tersimpan di database, jadi bisa dicetak ulang dari Kasir → Riwayat transaksi di HP atau laptop mana pun.
+- **Laptop:** pasang driver printer thermal, pilih printer itu di jendela cetak, margin *None*.
+- **Android:** pasang aplikasi **RawBT**, sambungkan printer Bluetooth, lalu pilih RawBT saat mencetak.
+- **iPhone/iPad:** printer AirPrint, atau kirim nota lewat WhatsApp.
 
 ## Google Sheets
 Buka **Pengaturan → Google Sheets** dan ikuti langkahnya. Aplikasi mengirim salinan data ke sheet: Penjualan, Item Penjualan, Pembelian, Produk & Stok, Pergerakan Stok, Kas, Saldo Akun, Pelanggan, Supplier, dan Ringkasan Harian. Bisa dikirim manual atau otomatis setelah setiap transaksi.
@@ -122,6 +152,7 @@ Buka **Pengaturan → Google Sheets** dan ikuti langkahnya. Aplikasi mengirim sa
 - **Cabang:** transaksi diberi label cabang, tetapi stok masih dihitung gabungan semua cabang.
 - **Hak akses modal & laba** disembunyikan di tampilan. Karyawan yang paham teknis masih bisa membaca data mentah dari database. Kalau ini penting, beri tahu untuk pemisahan data di versi berikutnya.
 - **Poin pelanggan** baru dikumpulkan; penukaran poin belum ada.
-- **QRIS** dicatat sebagai metode bayar. Aplikasi tidak membuat kode QRIS atau mengecek mutasi bank secara otomatis.
+- **QRIS & mutasi bank** dicocokkan manual (Catat pencairan / Cocokkan saldo). Aplikasi tidak membuat kode QRIS atau membaca mutasi bank otomatis.
+- **Foto produk** disimpan di database dalam ukuran kecil (maks. 600 px) agar hemat kuota.
 - **Data yang dimuat** ke HP/laptop: transaksi 400 hari terakhir (bisa diubah di Pengaturan → Toko). Piutang yang belum lunas selalu dimuat.
 - **Absensi** tetap memakai aplikasi absensi yang terpisah. Isi alamatnya di Pengaturan → Toko agar ada tombol pintas di menu Karyawan.
