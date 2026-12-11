@@ -208,7 +208,12 @@ ACT.payDo = function () {
         .catch(function (e) { btn.disabled = false; toast('Gagal: ' + e.message, true); });
     } catch (e) { btn.disabled = false; toast(e.message, true); }
   }
-  if (short.length && !confirm('Stok ' + short.map(function (x) { return x.name; }).join(', ') + ' tidak cukup di catatan. Tetap simpan? (stok akan minus, cek lagi lewat stock opname)')) return;
+  if (!short.length) return doit();
+  // peringatan stok kurang ditampilkan di dalam jendela pembayaran (tanpa dialog browser)
+  if (!$('payWarn')) {
+    $('payInfo').insertAdjacentHTML('afterend', '<div class="alert bad" id="payWarn">Stok ' + esc(short.map(function (x) { return x.name; }).join(', ')) + ' tidak cukup di catatan. Klik <b>Simpan transaksi</b> sekali lagi untuk tetap menyimpan (stok akan minus, cek lewat stock opname).</div>');
+    return;
+  }
   doit();
 };
 

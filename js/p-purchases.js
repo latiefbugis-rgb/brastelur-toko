@@ -140,7 +140,7 @@ ACT.puSavePO = function () {
 };
 ACT.puReceive = function () {
   puRead(); var d = puDraft();
-  if (d.items.some(function (i) { return !nz(i.price); }) && !confirm('Ada barang dengan harga 0. Lanjutkan?')) return;
+  if (d.items.some(function (i) { return !nz(i.price); }) && !PU._zeroOk) { PU._zeroOk = true; return toast('Ada barang dengan harga 0. Klik "Barang diterima" sekali lagi kalau memang benar.', true); }
   try {
     L.receivePurchase(d, PU.id, { acc: PU.payAcc, amt: PU.payAmt }).then(function () { closeModal(); toast('Barang diterima. Stok & HPP diperbarui.'); go(link('purchases', { tab: 'list' })); })
       .catch(function (e) { toast(e.message, true); });
