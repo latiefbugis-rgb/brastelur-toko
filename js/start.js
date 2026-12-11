@@ -12,6 +12,8 @@ function navBadges() {
   if (isStaffMode()) { var me = myEmp(), redo = DB.all('tasks').filter(function (t) { return (!t.emp || (me && t.emp === me.id)) && !taskStamp(t, dk(Date.now())); }).length; if (redo) b.mytasks = redo; }
   var ship = DB.all('sales').filter(function (x) { return x.status !== 'batal' && x.ship && x.ship.status && x.ship.status !== 'selesai'; }).length;
   if (ship) b.ops = ship;
+  var dv = DB.all('antar').filter(function (d) { return d.status === 'jalan'; }).length + DB.all('sales').filter(function (x) { return x.status !== 'batal' && x.ship && (x.ship.status === 'dikemas' || x.ship.status === 'siap'); }).length;
+  if (dv) b.antar = dv;
   return b;
 }
 function loadScript(src) { return new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { bad(new Error('Gagal memuat ' + src)); }; document.head.appendChild(s); }); }

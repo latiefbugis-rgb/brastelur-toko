@@ -1,7 +1,7 @@
 /* p-pos.js: Kasir (POS) + riwayat transaksi + nota */
 var POS = (function () {
   var o = null; try { o = JSON.parse(localStorage.getItem('bt_cart') || 'null'); } catch (e) { }
-  return Object.assign({ cart: [], custId: '', refId: '', channel: 'Toko', tier: 'retail', disc: 0, promo: '', note: '', search: '', cat: '', pays: [] }, o || {}, { search: '' });
+  return Object.assign({ cart: [], custId: '', refId: '', channel: 'Toko', tier: 'retail', disc: 0, promo: '', note: '', search: '', cat: '', pays: [], extra: null }, o || {}, { search: '' });
 })();
 function posSave() { localStorage.setItem('bt_cart', JSON.stringify(POS)); }
 var TIERS = [{ v: 'retail', l: 'Eceran' }, { v: 'grosir', l: 'Grosir' }, { v: 'reseller', l: 'Reseller' }];
@@ -93,7 +93,7 @@ ACT.cartJump = function () { var c = $('posCart'); if (c) c.scrollIntoView({ beh
 window.addEventListener('hashchange', function () { var f = $('cartFab'); if (f && CUR.page !== 'pos') f.hidden = true; });
 function posDraft() {
   var c = POS.custId ? DB.get('customers', POS.custId) : null;
-  return { items: POS.cart.filter(function (l) { return prod(l.pid); }), custId: c ? c.id : '', refId: POS.refId, channel: POS.channel, tier: POS.tier, disc: POS.disc, promo: POS.promo, pays: POS.pays, note: POS.note };
+  return { items: POS.cart.filter(function (l) { return prod(l.pid); }), custId: c ? c.id : '', refId: POS.refId, channel: POS.channel, tier: POS.tier, disc: POS.disc, promo: POS.promo, pays: POS.pays, note: POS.note, extra: POS.extra };
 }
 function posReprice() {
   var cust = DB.get('customers', POS.custId);
@@ -117,7 +117,7 @@ ACT.posCat = function (el) { POS.cat = el.dataset.c; posCats(); posGrid(); };
 ACT.posAdd = function (el) { posAddProduct(prod(el.dataset.id)); };
 ACT.posDel = function (el) { POS.cart.splice(+el.dataset.i, 1); posSave(); posCart(); };
 ACT.posClear = function () { confirmBox('Kosongkan keranjang?', 'Kosongkan', function () { posReset(); posCart(); }); };
-function posReset() { POS.cart = []; POS.disc = 0; POS.promo = ''; POS.pays = []; POS.note = ''; POS.refId = ''; POS.custId = ''; POS.tier = 'retail'; POS.channel = S().channels[0] || 'Toko'; posSave(); }
+function posReset() { POS.extra = null; POS.cart = []; POS.disc = 0; POS.promo = ''; POS.pays = []; POS.note = ''; POS.refId = ''; POS.custId = ''; POS.tier = 'retail'; POS.channel = S().channels[0] || 'Toko'; posSave(); }
 ACT.posLine = function (el) {
   var l = POS.cart[+el.dataset.i], k = el.dataset.k, p = prod(l.pid);
   if (k === 'unit') { l.unit = el.value; if (!l.manual) l.price = priceOf(p, l.unit, POS.tier, DB.get('customers', POS.custId)); }
@@ -155,7 +155,9 @@ ACT.posPay = function () {
 };
 function posPayModal() {
   var c = L.calcSale(posDraft());
-  var h = '<div class="tot" style="text-align:center;font-size:32px">' + rp(c.total) + '</div><div class="pays" style="margin-top:12px">';
+  var h = '<div class="tot" style="text-align:center;font-size:32px">' + rp(c.toPay) + '</div>' +
+    (c.extraIn ? '<div class="mu" style="text-align:center">Barang ' + rp(c.total) + (c.ongkir ? ' + ongkir ' + rp(c.ongkir) : '') + (c.tunaiOut ? ' + uang tunai untuk pelanggan ' + rp(c.tunaiOut) : '') + '</div>' : '') +
+    '<div class="pays" style="margin-top:12px">';
   POS.pays.forEach(function (x, i) {
     h += '<div class="pr2"><select data-ch="payRow" data-i="' + i + '" data-k="m">' + opt(PAY_METHODS, x.m) + '</select><select data-ch="payRow" data-i="' + i + '" data-k="acc" title="' + (x.m === 'transfer' ? 'Rekening tujuan transfer' : 'Masuk ke akun') + '">' + opt(accsFor(x.m).map(function (a) { return { v: a.id, l: a.name }; }), x.acc) + '</select>' +
       '<input type="number" step="any" min="0" value="' + (x.amt || '') + '" data-in="payRow" data-i="' + i + '" data-k="amt" inputmode="decimal">' +
@@ -164,6 +166,16 @@ function posPayModal() {
   h += '</div><div class="row"><button class="btn o sm" data-act="payAdd">+ Metode lain (bayar campuran)</button><span class="sp"></span>' +
     '<button class="btn o sm" data-act="payQuick" data-v="pas">Uang pas</button><button class="btn o sm" data-act="payLater" title="Barang dibawa sekarang, dibayar menyusul">Bayar nanti (tempo)</button>' +
     [20000, 50000, 100000, 200000].filter(function (v) { return v > c.total; }).slice(0, 3).map(function (v) { return '<button class="btn o sm" data-act="payQuick" data-v="' + v + '">' + rp(v) + '</button>'; }).join('') + '</div>';
+  var X = POS.extra;
+  if (!X) h += '<div class="row" style="margin-top:8px"><button class="btn o sm" data-act="payExtra" data-k="ongkir">🛵 + Ongkir</button><button class="btn o sm" data-act="payExtra" data-k="tunai">💸 Pelanggan minta uang tunai</button></div>';
+  else {
+    h += '<div class="card flat" style="margin-top:10px;padding:10px"><div class="row"><b style="flex:1">Ongkir & uang tunai</b><button class="icon" data-act="payExtraDel" title="Hapus">✕</button></div><div class="fr">' +
+      fld('Ongkir dibayar pelanggan', '<input type="number" step="any" min="0" inputmode="numeric" data-in="payX" data-k="ongkir" value="' + (X.ongkir || '') + '">') +
+      fld('Ongkir untuk', '<select data-ch="payX" data-k="ongkirMode">' + opt([{ v: 'kurir', l: 'Kurir luar: dibayar tunai dari laci' }, { v: 'toko', l: 'Pengantar toko: jadi pemasukan ongkir' }], X.ongkirMode) + '</select>') +
+      fld('Keterangan ongkir', '<input data-in="payX" data-k="ongkirNote" value="' + esc(X.ongkirNote || '') + '" placeholder="misal: Gojek, Pak Udin">') +
+      fld('Uang tunai diminta pelanggan', '<input type="number" step="any" min="0" inputmode="numeric" data-in="payX" data-k="tunai" value="' + (X.tunai || '') + '" placeholder="misal untuk parkir">') + '</div>' +
+      '<div class="mu" id="payXInfo"></div></div>';
+  }
   h += '<div id="payInfo" style="margin:12px 0"></div>';
   if (POS.channel !== 'Toko') h += '<div class="fr">' + fld('Alamat kirim', '<input id="shAddr" value="' + esc((DB.get('customers', POS.custId) || {}).addr || '') + '">') + fld('Kurir', '<input id="shCour" placeholder="JNE / Gojek / ambil sendiri">') + '</div>';
   h += fld('Catatan', '<input id="payNote" value="' + esc(POS.note) + '">');
@@ -173,6 +185,7 @@ function posPayModal() {
 }
 function payInfo() {
   var c = L.calcSale(posDraft()), h = '';
+  if ($('payXInfo')) $('payXInfo').innerHTML = c.cashOut > 0 ? '💵 Keluarkan <b>' + rp(c.cashOut) + '</b> tunai dari laci' + (c.ongkir && c.ongkirMode === 'kurir' ? ' (ongkir ' + rp(c.ongkir) + ' untuk kurir' + (c.tunaiOut ? ', ' + rp(c.tunaiOut) + ' untuk pelanggan' : '') + ')' : c.tunaiOut ? ' untuk pelanggan' : '') + '. Pastikan dana transfer/QRIS <b>' + rp(c.toPay) + '</b> sudah masuk. Tidak dihitung sebagai omzet maupun biaya.' : (c.ongkir ? 'Ongkir ' + rp(c.ongkir) + ' dicatat sebagai pemasukan ongkir toko.' : '');
   if (c.change > 0) h = '<div class="alert ok">Kembalian: <b>' + rp(c.change) + '</b></div>';
   else if (c.due > 0) {
     h = '<div class="alert ' + (POS.custId ? '' : 'bad') + '">Kurang <b>' + rp(c.due) + '</b> → dicatat sebagai <b>piutang (tempo)</b>' + (POS.custId ? '' : '. Pilih pelanggan dulu di keranjang.') + '</div>';
@@ -183,6 +196,25 @@ function payInfo() {
   if (c.due > 0 && POS.custId) h += '<div class="mu" style="margin-top:6px">ⓘ Stok langsung berkurang saat barang dibawa. Sisa tagihan tercatat sebagai piutang pelanggan dan bisa ditagih lewat WhatsApp.</div>';
   $('payInfo').innerHTML = h;
 }
+// ongkir / uang tunai yang ikut dibayar pelanggan di luar harga barang
+ACT.payExtra = function (el) {
+  POS.extra = { ongkir: 0, ongkirMode: 'kurir', ongkirNote: '', tunai: 0 };
+  if (POS.pays.length === 1 && POS.pays[0].m === 'tunai') { POS.pays[0].m = 'transfer'; POS.pays[0].acc = accFor('transfer'); }
+  posPayModal(); var f = document.querySelector('[data-in="payX"][data-k="' + el.dataset.k + '"]'); if (f) f.focus();
+};
+ACT.payExtraDel = function () { POS.extra = null; payFit(); posPayModal(); };
+ACT.payX = function (el) {
+  var k = el.dataset.k; POS.extra[k] = k === 'ongkir' || k === 'tunai' ? nz(el.value) : el.value;
+  if (k === 'ongkirNote') return;
+  payFit();
+  if (el.tagName === 'SELECT') return posPayModal();
+  // perbarui jumlah tanpa menggambar ulang (supaya ketikan tidak hilang)
+  var c = L.calcSale(posDraft()), t = document.querySelector('#modal .tot'); if (t) t.textContent = rp(c.toPay);
+  if (POS.pays.length === 1) { var a = document.querySelector('[data-in="payRow"][data-i="0"][data-k="amt"]'); if (a) a.value = POS.pays[0].amt; }
+  payInfo();
+};
+// satu baris pembayaran: jumlahnya ikut total yang harus dibayar pelanggan
+function payFit() { if (POS.pays.length === 1) POS.pays[0].amt = L.calcSale(posDraft()).toPay; }
 ACT.payRow = function (el) {
   var x = POS.pays[+el.dataset.i], k = el.dataset.k;
   if (k === 'amt') { x.amt = nz(el.value); payInfo(); return; }
@@ -190,7 +222,7 @@ ACT.payRow = function (el) {
   posPayModal();
 };
 ACT.payAdd = function () {
-  var c = L.calcSale(posDraft()), left = Math.max(0, c.total - sum(POS.pays, function (x) { return x.amt; }));
+  var c = L.calcSale(posDraft()), left = Math.max(0, c.toPay - sum(POS.pays, function (x) { return x.amt; }));
   var used = POS.pays.map(function (x) { return x.m; }), m = ['qris', 'transfer', 'tunai'].filter(function (x) { return used.indexOf(x) < 0; })[0] || 'transfer';
   POS.pays.push({ m: m, acc: accFor(m), amt: left }); posPayModal();
 };
@@ -201,7 +233,7 @@ ACT.payLater = function () {
 ACT.payDel = function (el) { POS.pays.splice(+el.dataset.i, 1); posPayModal(); };
 ACT.payQuick = function (el) { // isi baris pembayaran pertama
   var others = sum(POS.pays.slice(1), function (x) { return x.amt; });
-  POS.pays[0].amt = el.dataset.v === 'pas' ? Math.max(0, L.calcSale(posDraft()).total - others) : nz(el.dataset.v); posPayModal();
+  POS.pays[0].amt = el.dataset.v === 'pas' ? Math.max(0, L.calcSale(posDraft()).toPay - others) : nz(el.dataset.v); posPayModal();
 };
 ACT.payDo = function () {
   var d = posDraft(), btn = $('payBtn');
@@ -244,6 +276,12 @@ ACT.posCam = function () {
 function stopCam() { if (camStream) camStream.getTracks().forEach(function (t) { t.stop(); }); camStream = null; }
 
 /* ---------- nota ---------- */
+// pembayaran sebenarnya dari pelanggan (termasuk bagian ongkir / uang tunai yang dipisahkan saat dicatat)
+function salePaysShown(s) {
+  var l = (s.pays || []).map(function (x) { return { m: x.m, acc: x.acc, amt: x.amt }; });
+  ((s.extra || {}).src || []).forEach(function (x) { var f = l.filter(function (y) { return y.m === x.m && y.acc === x.acc; })[0]; if (f) f.amt = r2(f.amt + x.amt); else l.push({ m: x.m, acc: x.acc, amt: x.amt }); });
+  return l;
+}
 function receiptHTML(s) {
   var st = S(), h = '<div class="receipt w' + (st.printWidth || '58') + '"><div class="c"><b>' + esc(st.storeName) + '</b><br>' + esc(st.address) + (st.phone ? '<br>' + esc(st.phone) : '') + '</div><hr>' +
     '<div>' + esc(s.no) + '<br>' + fdt(s.date) + (s.custName ? '<br>Pelanggan: ' + esc(s.custName) : '') + '<br>Kasir: ' + esc(s.byName || s.by) + '</div><hr>';
@@ -253,7 +291,10 @@ function receiptHTML(s) {
   h += '<hr><div class="rr"><span>Subtotal</span><span>' + num(s.subtotal, 0) + '</span></div>' + (s.disc ? '<div class="rr"><span>Diskon</span><span>-' + num(s.disc, 0) + '</span></div>' : '') +
     (s.promoDisc ? '<div class="rr"><span>Promo ' + esc(s.promo) + '</span><span>-' + num(s.promoDisc, 0) + '</span></div>' : '') + (s.tax ? '<div class="rr"><span>' + esc(st.taxName) + '</span><span>' + num(s.tax, 0) + '</span></div>' : '') +
     '<div class="rr"><b>TOTAL</b><b>' + num(s.total, 0) + '</b></div>';
-  (s.pays || []).forEach(function (x) { h += '<div class="rr"><span>' + x.m.toUpperCase() + '</span><span>' + num(x.amt + (x.m === 'tunai' ? nz(s.change) : 0), 0) + '</span></div>'; });
+  var X = s.extra;
+  if (X) h += (X.ongkir ? '<div class="rr"><span>Ongkir' + (X.ongkirNote ? ' (' + esc(X.ongkirNote) + ')' : '') + '</span><span>' + num(X.ongkir, 0) + '</span></div>' : '') +
+    (X.tunai ? '<div class="rr"><span>Uang tunai diterima</span><span>' + num(X.tunai, 0) + '</span></div>' : '') + '<div class="rr"><b>TOTAL BAYAR</b><b>' + num(s.total + nz(X.ongkir) + nz(X.tunai), 0) + '</b></div>';
+  salePaysShown(s).forEach(function (x) { h += '<div class="rr"><span>' + x.m.toUpperCase() + '</span><span>' + num(x.amt + (x.m === 'tunai' ? nz(s.change) : 0), 0) + '</span></div>'; });
   if (s.change) h += '<div class="rr"><span>Kembali</span><span>' + num(s.change, 0) + '</span></div>';
   if (s.due > 0) h += '<div class="rr"><b>SISA (TEMPO)</b><b>' + num(s.due, 0) + '</b></div><div>Jatuh tempo: ' + fdate(s.dueDate) + '</div>';
   if (s.points) h += '<div>Poin didapat: ' + s.points + '</div>';
@@ -263,7 +304,8 @@ function receiptText(s) {
   var st = S(), t = '*' + st.storeName + '*\n' + s.no + '\n' + fdt(s.date) + '\n\n';
   s.items.forEach(function (it) { t += it.name + '\n  ' + num(it.qty) + ' ' + it.unit + ' x ' + rp(it.price) + ' = ' + rp(it.sub) + '\n'; });
   t += '\nSubtotal: ' + rp(s.subtotal) + (s.disc + nz(s.promoDisc) ? '\nDiskon: -' + rp(s.disc + nz(s.promoDisc)) : '') + (s.tax ? '\n' + st.taxName + ': ' + rp(s.tax) : '') + '\n*TOTAL: ' + rp(s.total) + '*\n';
-  (s.pays || []).forEach(function (x) { t += x.m.toUpperCase() + ': ' + rp(x.amt) + '\n'; });
+  if (s.extra) t += (s.extra.ongkir ? 'Ongkir: ' + rp(s.extra.ongkir) + '\n' : '') + (s.extra.tunai ? 'Uang tunai diterima: ' + rp(s.extra.tunai) + '\n' : '') + '*TOTAL BAYAR: ' + rp(s.total + nz(s.extra.ongkir) + nz(s.extra.tunai)) + '*\n';
+  salePaysShown(s).forEach(function (x) { t += x.m.toUpperCase() + ': ' + rp(x.amt) + '\n'; });
   if (s.due > 0) t += '*Sisa tempo: ' + rp(s.due) + '* (jatuh tempo ' + fdate(s.dueDate) + ')\n';
   return t + '\n' + st.receiptFooter;
 }
@@ -340,7 +382,9 @@ function saleDetail(id) {
   s.items.forEach(function (it) { h += '<tr><td>' + esc(it.name) + '</td><td class="num">' + num(it.qty) + ' ' + esc(it.unit) + '</td><td class="num">' + rp(it.price) + (it.disc ? '<div class="mu">-' + rp(it.disc) + '</div>' : '') + '</td><td class="num">' + rp(it.sub) + '</td>' + (cost ? '<td class="num">' + rp(it.cost) + '</td>' : '') + '</tr>'; });
   h += '</table></div><table><tr><td>Total</td><td class="num"><b>' + rp(s.total) + '</b></td></tr>' + (cost ? '<tr><td>Laba kotor</td><td class="num">' + rp(s.profit) + '</td></tr>' : '') +
     (s.commission ? '<tr><td>Komisi ' + esc(s.refName) + '</td><td class="num">' + rp(s.commission) + '</td></tr>' : '') +
-    (s.pays || []).map(function (p) { return '<tr><td>' + p.m.toUpperCase() + ' → ' + esc(accName(p.acc)) + '</td><td class="num">' + rp(p.amt) + '</td></tr>'; }).join('') +
+    (s.extra ? (s.extra.ongkir ? '<tr><td>Ongkir (' + (s.extra.ongkirMode === 'toko' ? 'pemasukan toko' : 'dibayar tunai ke kurir dari laci') + ')' + (s.extra.ongkirNote ? ' · ' + esc(s.extra.ongkirNote) : '') + '</td><td class="num">' + rp(s.extra.ongkir) + '</td></tr>' : '') +
+      (s.extra.tunai ? '<tr><td>Uang tunai diberikan ke pelanggan dari laci</td><td class="num">' + rp(s.extra.tunai) + '</td></tr>' : '') : '') +
+    salePaysShown(s).map(function (p) { return '<tr><td>' + p.m.toUpperCase() + ' → ' + esc(accName(p.acc)) + '</td><td class="num">' + rp(p.amt) + '</td></tr>'; }).join('') +
     (s.due > 0 ? '<tr><td class="warn">Sisa piutang (jatuh tempo ' + fdate(s.dueDate) + ')</td><td class="num warn">' + rp(s.due) + '</td></tr>' : '') +
     (s.returned ? '<tr><td>Diretur</td><td class="num">' + rp(s.returned) + '</td></tr>' : '') + '</table>';
   if (s.status === 'batal') h += '<div class="alert bad">Dibatalkan ' + fdt(s.cancelAt) + ' oleh ' + esc(s.cancelBy) + (s.cancelWhy ? ': ' + esc(s.cancelWhy) : '') + '</div>';

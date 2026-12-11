@@ -126,6 +126,15 @@ var Demo = {
           setNow(at(d, 15)); ME = BUDI;
           L.receivePurchase({ supId: 'w1', items: [{ pid: 'telurkpg', unit: 'butir', qty: 120, price: 2300 }], note: '5 butir kecil, harga sudah disepakati' }, null, { acc: 'laci', amt: 276000 });
         }
+        if (d === -1 && at(d, 16) < realNow()) { // pesanan WA: transfer termasuk ongkir kurir & uang tunai titipan, lalu diantar
+          setNow(at(d, 16)); ME = ANDI;
+          L.saveSale({ items: [{ pid: 'telur', unit: 'rak', qty: 2, price: 58000 }, { pid: 'ajwa', unit: 'kg', qty: 1, price: 260000 }], custId: 'c1', channel: 'WhatsApp', tier: 'retail',
+            pays: [{ m: 'transfer', acc: 'bca', amt: 401000 }], extra: { ongkir: 15000, ongkirMode: 'kurir', ongkirNote: 'Gojek', tunai: 10000 }, ship: { status: 'dikemas', addr: 'Jl. Melati 12', courier: '', resi: '' } });
+          var svT = Date.now(), sv = DB.all('sales').filter(function (x) { return x.date === svT && x.custId === 'c1'; })[0];
+          setNow(at(d, 16, 20)); ME = BUDI;
+          DB.commit([{ t: 'set', c: 'antar', id: 'dv1', d: { date: Date.now(), departAt: Date.now(), status: 'jalan', saleId: sv.id, saleNo: sv.no, cust: 'Bu Siti', wa: '081234560001', addr: 'Jl. Melati 12', items: '2 rak Telur, 1 kg Ajwa', driver: 'Budi', driverEmail: 'budi@demo', outside: false, ongkir: 0, ongkirPay: 'lunas', note: '', by: 'budi@demo', byName: 'Budi' } }]);
+          setNow(at(d, 16, 45)); L.finishDelivery(DB.get('antar', 'dv1'), { cost: 2000, costFrom: 'laci', costNote: 'parkir', km: 3.5 });
+        }
         if (d < 0 && d >= -2) { // tutup shift: uang besar disetor, uang kecil jadi modal laci
           setNow(at(d, 20, 30)); ME = ANDI;
           var osh = DB.all('shifts').filter(function (x) { return !x.closed; })[0];

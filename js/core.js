@@ -74,8 +74,8 @@ function resizeImage(file, max, cb) {
 var DB = {
   mode: 'local', cache: {}, fs: null, unsubs: [], since: 0,
   COLS: ['settings', 'users', 'products', 'batches', 'accounts', 'suppliers', 'customers', 'employees', 'promos', 'content', 'tasks', 'sops', 'kasbon', 'purchases',
-    'sales', 'moves', 'cash', 'returns', 'repacks', 'perf', 'checks', 'shifts', 'audit'],
-  DATED: ['sales', 'moves', 'cash', 'returns', 'repacks', 'perf', 'checks', 'shifts', 'audit'],
+    'sales', 'moves', 'cash', 'returns', 'repacks', 'perf', 'checks', 'shifts', 'antar', 'audit'],
+  DATED: ['sales', 'moves', 'cash', 'returns', 'repacks', 'perf', 'checks', 'shifts', 'antar', 'audit'],
   inc: function (n) { return { __inc: nz(n) }; },
   all: function (c) { var m = DB.cache[c] || {}; return Object.keys(m).map(function (k) { return m[k]; }); },
   get: function (c, id) { return id && DB.cache[c] ? DB.cache[c][id] || null : null; },
@@ -193,7 +193,7 @@ DB.listen = function () {
 var MODULES = [
   { id: 'dashboard', l: 'Dashboard' }, { id: 'pos', l: 'Kasir (POS)' }, { id: 'products', l: 'Produk' }, { id: 'inventory', l: 'Persediaan' },
   { id: 'purchases', l: 'Pembelian & Supplier' }, { id: 'finance', l: 'Keuangan' }, { id: 'customers', l: 'Pelanggan' }, { id: 'resellers', l: 'Reseller & Dropship' },
-  { id: 'terima', l: 'Barang masuk (input cepat)' }, { id: 'marketing', l: 'Pemasaran' }, { id: 'team', l: 'Karyawan' }, { id: 'control', l: 'Kontrol tugas' }, { id: 'kasbon', l: 'Kasbon' }, { id: 'mytasks', l: 'Tugas saya' }, { id: 'sop', l: 'SOP & alur kerja' }, { id: 'ops', l: 'Operasional' },
+  { id: 'terima', l: 'Barang masuk (input cepat)' }, { id: 'marketing', l: 'Pemasaran' }, { id: 'team', l: 'Karyawan' }, { id: 'control', l: 'Kontrol tugas' }, { id: 'kasbon', l: 'Kasbon' }, { id: 'antar', l: 'Pengantaran' }, { id: 'mytasks', l: 'Tugas saya' }, { id: 'sop', l: 'SOP & alur kerja' }, { id: 'ops', l: 'Operasional' },
   { id: 'reports', l: 'Laporan' }, { id: 'settings', l: 'Pengaturan' }
 ];
 /* Tiga tingkat pengguna:
@@ -223,7 +223,7 @@ var DEFAULT_SETTINGS = {
   kasbonMax: 0,
   roles: {
     manager: { mods: MODULES.map(function (m) { return m.id; }).filter(function (x) { return x !== 'settings'; }), cost: true, price: true },
-    karyawan: { mods: ['pos', 'terima', 'mytasks', 'sop', 'ops', 'kasbon'], cost: false, price: false }
+    karyawan: { mods: ['pos', 'terima', 'antar', 'mytasks', 'sop', 'ops', 'kasbon'], cost: false, price: false }
   },
   checklists: {
     buka: ['Buka rolling door & nyalakan lampu', 'Cek uang modal di laci', 'Bersihkan lantai & etalase', 'Cek stok etalase', 'Nyalakan HP/laptop kasir'],
@@ -262,7 +262,7 @@ var NAV = [
   { g: 'Barang', items: ['products', 'inventory', 'purchases', 'terima'] },
   { g: 'Uang', items: ['finance', 'reports'] },
   { g: 'Orang', items: ['customers', 'resellers', 'marketing', 'team', 'control', 'kasbon'] },
-  { g: 'Toko', items: ['ops', 'mytasks', 'sop', 'settings'] }
+  { g: 'Toko', items: ['ops', 'antar', 'mytasks', 'sop', 'settings'] }
 ];
 function page(id, def) { PAGES[id] = def; }
 function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }

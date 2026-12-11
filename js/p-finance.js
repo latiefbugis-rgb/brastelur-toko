@@ -80,11 +80,14 @@ function shiftSummary(sh, end) {
   var cs = DB.all('cash').filter(function (c) { return c.acc === sh.acc && c.date >= sh.date && c.date <= end; });
   var f = function (k) { return sum(cs.filter(function (c) { return c.kind === k; }), function (c) { return c.amt; }); };
   var exps = sortBy(cs.filter(function (c) { return EXP_KINDS[c.kind] && c.amt < 0; }), function (c) { return c.date; });
+  // uang tunai keluar dari laci yang sudah dibayar pelanggan lewat transfer/QRIS (ongkir kurir, tarik tunai)
+  var outs = sortBy(cs.filter(function (c) { return c.kind === 'transfer' && c.cashOut && c.cashOut !== 'masuk'; }), function (c) { return c.date; });
   var sales = DB.all('sales').filter(function (x) { return x.status !== 'batal' && x.date >= sh.date && x.date <= end; }), by = { tunai: 0, transfer: 0, qris: 0, tempo: 0 };
   sales.forEach(function (x) { (x.pays || []).forEach(function (p) { by[p.m] = nz(by[p.m]) + nz(p.amt); }); by.tempo += Math.max(0, nz(x.total) - sum(x.pays || [], function (p) { return p.amt; })); });
   return {
     open: nz(sh.openCount), cashSales: f('jual') + f('retur_jual'), arIn: f('piutang'), exps: exps, expTotal: -sum(exps, function (c) { return c.amt; }),
-    transfers: f('transfer'), other: f('lain') + f('modal'), salesCount: sales.length, salesTotal: sum(sales, function (x) { return x.total; }), byMethod: by
+    outs: outs, outTotal: -sum(outs, function (c) { return c.amt; }),
+    transfers: f('transfer') - sum(outs, function (c) { return c.amt; }), other: f('lain') + f('modal'), salesCount: sales.length, salesTotal: sum(sales, function (x) { return x.total; }), byMethod: by
   };
 }
 function finDrawer() {
@@ -101,8 +104,9 @@ function finDrawer() {
         '<div class="stat"><div class="k">Pengeluaran laci</div><div class="v bad">' + rp(m.expTotal) + '</div><div class="s">' + m.exps.length + ' catatan</div></div>' +
         '<div class="stat"><div class="k">Seharusnya di laci</div><div class="v">' + rp(a.balance) + '</div></div></div>';
       if (m.exps.length) h += '<table>' + m.exps.map(function (c) { return '<tr><td class="mu">' + ftime(c.date) + '</td><td>' + esc(expLabel(c)) + (c.cat ? ' <span class="tag">' + esc(c.cat) + '</span>' : '') + '<div class="mu">' + esc((c.by || '').split('@')[0]) + '</div></td><td class="num bad">' + rp(-c.amt) + '</td></tr>'; }).join('') + '</table>';
+      if (m.outs.length) h += '<h4 style="margin:10px 0 4px">Tunai keluar, sudah dibayar lewat transfer/QRIS: ' + rp(m.outTotal) + '</h4><table>' + m.outs.map(function (c) { return '<tr><td class="mu">' + ftime(c.date) + '</td><td>' + esc(c.note) + (c.refNo ? ' <span class="mu">' + esc(c.refNo) + '</span>' : '') + '</td><td class="num">' + rp(-c.amt) + '</td></tr>'; }).join('') + '</table>';
       h += '<div class="mu" style="margin:8px 0">Penjualan shift ini: ' + m.salesCount + ' transaksi, ' + rp(m.salesTotal) + ' (tunai ' + rp(m.byMethod.tunai) + ' · transfer ' + rp(m.byMethod.transfer) + ' · QRIS ' + rp(m.byMethod.qris) + (m.byMethod.tempo ? ' · tempo ' + rp(m.byMethod.tempo) : '') + ')</div>';
-      h += '<div class="row"><button class="btn o" data-act="drawerExp" data-acc="' + a.id + '">− Pengeluaran laci</button><button class="btn r" data-act="shClose" data-id="' + sh.id + '">Laporan & ganti shift</button></div>';
+      h += '<div class="row"><button class="btn o" data-act="drawerExp" data-acc="' + a.id + '">− Pengeluaran laci</button><button class="btn o" data-act="cashSwapNew" data-acc="' + a.id + '">⇄ Tukar transfer jadi tunai</button><button class="btn r" data-act="shClose" data-id="' + sh.id + '">Laporan & ganti shift</button></div>';
     } else h += '<div class="row" style="margin-top:10px"><span class="mu" style="flex:1">Uang di laci menurut catatan: <b>' + rp(a.balance) + '</b></span><button class="btn g" data-act="shOpen" data-acc="' + a.id + '">Mulai shift (buka laci)</button></div>';
     h += '</div>';
   });
@@ -112,6 +116,17 @@ function finDrawer() {
   return h + '</table>' + (hist.length ? '' : empty('Belum ada riwayat shift')) + '</div></div>';
 }
 function expLabel(c) { return (c.kind === 'beli' || c.kind === 'utang' ? 'Bayar barang: ' : '') + (c.note || c.cat || CASH_KINDS[c.kind] || ''); }
+ACT.cashSwapNew = function (el) {
+  var a = DB.get('accounts', el.dataset.acc), banks = accs().filter(function (x) { return x.type === 'bank' || x.type === 'ewallet' || x.type === 'tertunda'; });
+  modal('Tukar transfer jadi tunai', '<p class="mu">Pelanggan mentransfer / bayar QRIS ke rekening toko, lalu menerima uang tunai dari <b>' + esc(a.name) + '</b>. Uang laci berkurang, saldo rekening bertambah; tidak dihitung sebagai omzet atau biaya. <b>Cek dulu dananya sudah masuk</b> sebelum memberikan uang.</p>' +
+    '<div class="fr">' + fld('Uang tunai diberikan (Rp)', '<input type="number" step="any" inputmode="numeric" id="cwA">') + fld('Biaya jasa (opsional)', '<input type="number" step="any" inputmode="numeric" id="cwF" placeholder="0">') + '</div>' +
+    '<div class="fr">' + fld('Masuk ke rekening', '<select id="cwB">' + opt(banks.map(function (x) { return { v: x.id, l: x.name }; }), accFor('transfer')) + '</select>') + fld('Keterangan', '<input id="cwN" placeholder="nama pelanggan / keperluan">') + '</div><div id="cwI" class="mu"></div><div class="row end"><button class="btn a" id="cwGo">Simpan</button></div>');
+  function upd() { $('cwI').innerHTML = nz($('cwA').value) ? 'Pelanggan mentransfer <b>' + rp(nz($('cwA').value) + nz($('cwF').value)) + '</b>, menerima tunai <b>' + rp(nz($('cwA').value)) + '</b>.' : ''; }
+  $('cwA').oninput = upd; $('cwF').oninput = upd;
+  $('cwGo').onclick = function () {
+    try { L.cashSwap($('cwB').value, a.id, $('cwA').value, $('cwF').value, $('cwN').value.trim()).then(function () { closeModal(); toast('Tercatat: tunai keluar dari laci, saldo rekening bertambah'); }); } catch (e) { toast(e.message, true); }
+  };
+};
 ACT.drawerExp = function (el) {
   var a = DB.get('accounts', el.dataset.acc);
   modal('Pengeluaran dari ' + a.name, '<div class="fr">' + fld('Jumlah (Rp)', '<input type="number" step="any" inputmode="numeric" id="dxA">') + fld('Kategori', '<select id="dxC">' + opt(S().expenseCats, 'Lain-lain') + '</select>') + '</div>' +
@@ -132,6 +147,7 @@ ACT.shClose = function (el) {
   var h = '<table><tr><td>Modal awal</td><td class="num">' + rp(m.open) + '</td></tr><tr><td>Penjualan tunai (' + m.salesCount + ' transaksi)</td><td class="num ok">+' + rp(m.cashSales) + '</td></tr>' +
     (m.arIn ? '<tr><td>Terima piutang tunai</td><td class="num ok">+' + rp(m.arIn) + '</td></tr>' : '') + '<tr><td>Pengeluaran laci</td><td class="num bad">−' + rp(m.expTotal) + '</td></tr>' +
     m.exps.map(function (c) { return '<tr><td class="mu" style="padding-left:18px">• ' + esc(expLabel(c)) + '</td><td class="num mu">' + rp(-c.amt) + '</td></tr>'; }).join('') +
+    (m.outTotal ? '<tr><td>Tunai keluar (dibayar pelanggan lewat transfer/QRIS)</td><td class="num bad">−' + rp(m.outTotal) + '</td></tr>' + m.outs.map(function (c) { return '<tr><td class="mu" style="padding-left:18px">• ' + esc(c.note) + '</td><td class="num mu">' + rp(-c.amt) + '</td></tr>'; }).join('') : '') +
     (m.transfers || m.other ? '<tr><td>Setoran / pindah dana / lainnya</td><td class="num">' + rp(m.transfers + m.other) + '</td></tr>' : '') +
     '<tr><td><b>Seharusnya di laci</b></td><td class="num"><b>' + rp(a.balance) + '</b></td></tr></table>';
   h += '<h3 style="margin-top:12px">Hitung uang</h3><div class="fr">' + fld('Uang besar (disetor)', '<input type="number" step="any" inputmode="numeric" id="scB">') + fld('Uang kecil (modal tinggal di laci)', '<input type="number" step="any" inputmode="numeric" id="scK" value="' + (sh.openCount || '') + '">') + '</div>' +
@@ -144,7 +160,7 @@ ACT.shClose = function (el) {
     if ($('scB').value === '' || $('scK').value === '') return toast('Isi uang besar dan uang kecil (boleh 0)', true);
     var b = nz($('scB').value), k = nz($('scK').value);
     if (b > 0 && !$('scT').value) return toast('Pilih tujuan setoran', true);
-    L.closeShift(sh, b + k, { to: $('scT').value, amt: b }, { big: b, small: k, note: $('scN').value, depositTo: $('scT').value, sum: { cashSales: m.cashSales, arIn: m.arIn, expTotal: m.expTotal, exps: m.exps.map(function (c) { return { note: expLabel(c), amt: -c.amt }; }), salesCount: m.salesCount, salesTotal: m.salesTotal, byMethod: m.byMethod, expected: nz(a.balance), transfers: m.transfers + m.other } })
+    L.closeShift(sh, b + k, { to: $('scT').value, amt: b }, { big: b, small: k, note: $('scN').value, depositTo: $('scT').value, sum: { cashSales: m.cashSales, arIn: m.arIn, expTotal: m.expTotal, exps: m.exps.map(function (c) { return { note: expLabel(c), amt: -c.amt }; }), salesCount: m.salesCount, salesTotal: m.salesTotal, byMethod: m.byMethod, expected: nz(a.balance), transfers: m.transfers + m.other, outTotal: m.outTotal, outs: m.outs.map(function (c) { return { note: c.note, amt: -c.amt }; }) } })
       .then(function () { closeModal(); toast('Shift ditutup'); setTimeout(function () { shiftReport(sh.id, true); }, 80); });
   };
 };
@@ -153,6 +169,7 @@ function shiftText(s) {
   return '🧾 *LAPORAN SHIFT KASIR*\n' + S().storeName + '\nKasir: ' + (s.byName || s.by) + '\nShift: ' + fdt(s.date) + ' – ' + ftime(s.closeAt) + '\nLaci: ' + accName(s.acc) + '\n\n' +
     'Modal awal: ' + rp(s.openCount) + '\nPenjualan tunai: ' + rp(m.cashSales) + '\n' + (m.arIn ? 'Terima piutang tunai: ' + rp(m.arIn) + '\n' : '') +
     'Pengeluaran laci: −' + rp(m.expTotal) + '\n' + (m.exps || []).map(function (x) { return '   • ' + x.note + ': ' + rp(x.amt) + '\n'; }).join('') +
+    (m.outTotal ? 'Tunai keluar (sudah ditransfer/QRIS pelanggan): −' + rp(m.outTotal) + '\n' + (m.outs || []).map(function (x) { return '   • ' + x.note + ': ' + rp(x.amt) + '\n'; }).join('') : '') +
     (m.transfers ? 'Setoran/lainnya: ' + rp(m.transfers) + '\n' : '') + 'Seharusnya di laci: ' + rp(m.expected) + '\n\n' +
     '💵 Uang besar (disetor ke ' + accName(s.depositTo) + '): *' + rp(s.big) + '*\n🪙 Uang kecil (modal laci): *' + rp(s.small) + '*\nTotal dihitung: ' + rp(s.closeCount) + '\nSelisih: *' + rp(d) + '*' + (d < 0 ? ' (kurang)' : d > 0 ? ' (lebih)' : ' (cocok ✔)') + '\n\n' +
     'Penjualan shift ini: ' + rp(m.salesTotal) + ' (' + nz(m.salesCount) + ' transaksi)\n   Tunai ' + rp(by.tunai) + ' · Transfer ' + rp(by.transfer) + ' · QRIS ' + rp(by.qris) + (by.tempo ? ' · Tempo ' + rp(by.tempo) : '') +

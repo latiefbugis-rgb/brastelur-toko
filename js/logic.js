@@ -152,11 +152,14 @@ L.calcSale = function (d) {
   if (promo) promoDisc = promo.type === '%' ? Math.round((sub - disc) * nz(promo.val) / 100) : nz(promo.val);
   var after = Math.max(0, r2(sub - disc - promoDisc)), tax = Math.round(after * nz(S().taxRate) / 100), total = Math.round(after + tax);
   var paidIn = sum(d.pays || [], function (x) { return x.amt; }), cashIn = sum((d.pays || []).filter(function (x) { return x.m === 'tunai'; }), function (x) { return x.amt; });
-  var change = Math.max(0, Math.min(cashIn, paidIn - total)), paid = Math.min(total, paidIn - change), due = r2(total - paid);
+  // uang di luar harga barang yang ikut dibayar pelanggan: ongkir & uang tunai yang diminta pelanggan (keluar dari laci)
+  var x = d.extra || {}, ongkir = r2(nz(x.ongkir)), tunaiOut = r2(nz(x.tunai)), extraIn = r2(ongkir + tunaiOut);
+  var change = Math.max(0, Math.min(cashIn, paidIn - extraIn - total)), paid = Math.max(0, Math.min(total, paidIn - extraIn - change)), due = r2(total - paid);
   var hpp = r2(sum(items, function (x) { return x.cost; })), ref = DB.get('customers', d.refId);
   var commission = ref ? Math.round((total - tax) * nz(ref.rate) / 100) : 0;
   return { items: items, subtotal: r2(sub), disc: disc, promo: promo ? promo.code : '', promoId: promo ? promo.id : '', promoDisc: promoDisc, tax: tax, total: total, paidIn: paidIn, change: change, paid: paid, due: due,
-    hpp: hpp, profit: r2(total - tax - hpp), commission: commission, cust: cust, ref: ref };
+    hpp: hpp, profit: r2(total - tax - hpp), commission: commission, cust: cust, ref: ref,
+    ongkir: ongkir, ongkirMode: x.ongkirMode === 'toko' ? 'toko' : 'kurir', tunaiOut: tunaiOut, extraIn: extraIn, cashOut: r2(tunaiOut + (x.ongkirMode === 'toko' ? 0 : ongkir)), toPay: r2(total + extraIn) };
 };
 L.saveSale = function (d) {
   var c = L.calcSale(d), id = newId(), no = L.no('sale'), now = Date.now(), ops = [];
@@ -167,11 +170,21 @@ L.saveSale = function (d) {
   // kembalian dikurangkan dari pembayaran tunai
   var ch = c.change;
   pays.forEach(function (x) { if (ch > 0 && x.m === 'tunai') { var k = Math.min(ch, x.amt); x.amt = r2(x.amt - k); ch -= k; } });
+  // ongkir & uang tunai untuk pelanggan diambil dari pembayaran transfer/QRIS, lalu tunainya keluar dari laci
+  var outSrc = [], ongSrc = [], left = c.cashOut;
+  if (c.extraIn > 0 && paidAfterChange(pays) < c.extraIn) throw new Error('Pembayaran belum mencakup ongkir / uang tunai untuk pelanggan (' + rp(c.extraIn) + ')');
+  pays.forEach(function (x) { if (left > 0 && x.m !== 'tunai') { var k = Math.min(left, x.amt); x.amt = r2(x.amt - k); left = r2(left - k); outSrc.push({ m: x.m, acc: x.acc, amt: k }); } });
+  if (left > 0) throw new Error('Uang tunai yang keluar dari laci (' + rp(c.cashOut) + ') harus dibayar pelanggan lewat transfer/QRIS, bukan tunai.');
+  var ongLeft = c.ongkirMode === 'toko' ? c.ongkir : 0;
+  pays.slice().sort(function (a, b) { return (a.m === 'tunai') - (b.m === 'tunai'); }).forEach(function (x) { if (ongLeft > 0) { var k = Math.min(ongLeft, x.amt); x.amt = r2(x.amt - k); ongLeft = r2(ongLeft - k); ongSrc.push({ m: x.m, acc: x.acc, amt: k }); } });
+  var laciAcc = (d.extra && d.extra.laci) || accFor('tunai');
+  if (c.cashOut > 0 && !laciAcc) throw new Error('Belum ada akun laci kasir');
   pays = pays.filter(function (x) { return x.amt > 0; });
   var pts = c.cust && S().pointPer > 0 ? Math.floor((c.total - c.tax) / S().pointPer) : 0;
   var sale = { no: no, date: now, branch: branch(), channel: d.channel || 'Toko', custId: c.cust ? c.cust.id : '', custName: c.cust ? c.cust.name : (d.custName || ''), refId: c.ref ? c.ref.id : '', refName: c.ref ? c.ref.name : '',
     tier: d.tier || 'retail', items: c.items, subtotal: c.subtotal, disc: c.disc, promo: c.promo, promoDisc: c.promoDisc, tax: c.tax, total: c.total, pays: pays, change: c.change, paid: c.paid, due: c.due,
-    dueDate: c.due > 0 ? (d.dueDate || now + 14 * DAY) : 0, hpp: c.hpp, profit: c.profit, commission: c.commission, points: pts, status: 'ok', note: d.note || '', ship: d.ship || null, by: ME.email, byName: ME.name, returned: 0, retCost: 0 };
+    dueDate: c.due > 0 ? (d.dueDate || now + 14 * DAY) : 0, hpp: c.hpp, profit: c.profit, commission: c.commission, points: pts, status: 'ok', note: d.note || '', ship: d.ship || null,
+    extra: c.extraIn > 0 ? { ongkir: c.ongkir, ongkirMode: c.ongkirMode, ongkirNote: (d.extra || {}).ongkirNote || '', tunai: c.tunaiOut, cashOut: c.cashOut, laci: c.cashOut ? laciAcc : '', paidTotal: r2(c.paid + c.extraIn), src: outSrc.concat(ongSrc) } : null, by: ME.email, byName: ME.name, returned: 0, retCost: 0 };
   var ctx = L.ctx();
   c.items.forEach(function (it) {
     var o = L.lotOut(ops, ctx, it.pid, it.base);
@@ -183,6 +196,13 @@ L.saveSale = function (d) {
   sale.hpp = r2(sum(c.items, function (x) { return x.cost; })); sale.profit = r2(sale.total - sale.tax - sale.hpp);
   ops.unshift({ t: 'set', c: 'sales', id: id, d: sale });
   pays.forEach(function (x) { L.cash(ops, x.acc, x.amt, 'jual', id, no, x.m.toUpperCase() + (c.cust ? ' · ' + c.cust.name : '')); });
+  if (c.cashOut > 0) {
+    var who = c.cust ? ' · ' + c.cust.name : '';
+    outSrc.forEach(function (x) { L.cash(ops, x.acc, x.amt, 'transfer', id, no, 'Ditukar tunai di laci (' + x.m.toUpperCase() + ')' + who, { cashOut: 'masuk' }); });
+    if (c.ongkirMode !== 'toko' && c.ongkir > 0) L.cash(ops, laciAcc, -c.ongkir, 'transfer', id, no, 'Ongkir dibayar tunai ke kurir' + ((d.extra || {}).ongkirNote ? ' (' + d.extra.ongkirNote + ')' : '') + who, { cashOut: 'ongkir' });
+    if (c.tunaiOut > 0) L.cash(ops, laciAcc, -c.tunaiOut, 'transfer', id, no, 'Uang tunai diberikan ke pelanggan (lebih bayar)' + who, { cashOut: 'tunai' });
+  }
+  ongSrc.forEach(function (x) { L.cash(ops, x.acc, x.amt, 'lain', id, no, 'Ongkir antar ' + no + ((d.extra || {}).ongkirNote ? ' (' + d.extra.ongkirNote + ')' : ''), { cat: 'Ongkir' }); });
   if (c.cust) {
     ops.push({ t: 'upd', c: 'customers', id: c.cust.id, d: { spent: DB.inc(c.total), txCount: DB.inc(1), lastBuy: now, firstBuy: c.cust.firstBuy || now, due: DB.inc(c.due), points: DB.inc(pts) } });
   }
@@ -190,6 +210,17 @@ L.saveSale = function (d) {
   if (c.promoId) ops.push({ t: 'upd', c: 'promos', id: c.promoId, d: { used: DB.inc(1) } });
   L.audit(ops, 'Penjualan', no, rp(c.total) + ' · ' + sale.channel);
   return DB.commit(ops).then(function () { sale.id = id; L.afterTx(); return sale; });
+};
+function paidAfterChange(pays) { return sum(pays, function (x) { return x.amt; }); }
+// pelanggan transfer/QRIS lalu mengambil uang tunai dari laci (tanpa belanja), bisa dengan biaya jasa
+L.cashSwap = function (bankAcc, laciAcc, amt, fee, note) {
+  amt = r2(nz(amt)); fee = r2(nz(fee)); if (amt <= 0 || !bankAcc || !laciAcc || bankAcc === laciAcc) throw new Error('Periksa akun dan jumlah');
+  var ops = [], ref = newId(), n = note ? ' · ' + note : '';
+  L.cash(ops, bankAcc, amt, 'transfer', ref, '', 'Tukar transfer jadi tunai' + n, { cashOut: 'masuk' });
+  L.cash(ops, laciAcc, -amt, 'transfer', ref, '', 'Tukar transfer jadi tunai' + n, { cashOut: 'tukar' });
+  if (fee > 0) L.cash(ops, bankAcc, fee, 'lain', ref, '', 'Biaya jasa tarik tunai' + n, { cat: 'Jasa tarik tunai' });
+  L.audit(ops, 'Tukar tunai', accName(bankAcc) + ' → ' + accName(laciAcc), rp(amt) + (fee ? ' + jasa ' + rp(fee) : ''));
+  return DB.commit(ops).then(L.afterTx);
 };
 L.cancelSale = function (s, why) {
   if (s.status === 'batal') throw new Error('Sudah dibatalkan');
@@ -206,7 +237,7 @@ L.cancelSale = function (s, why) {
   L.finishCost(ops, ctx);
   (s.pays || []).forEach(function (x) { L.cash(ops, x.acc, -x.amt, 'jual', s.id, s.no, 'Batal ' + s.no); });
   // pembayaran piutang yang sudah masuk ikut dikembalikan
-  DB.all('cash').filter(function (x) { return x.ref === s.id && x.kind === 'piutang'; }).forEach(function (x) { L.cash(ops, x.acc, -x.amt, 'piutang', s.id, s.no, 'Batal ' + s.no); });
+  DB.all('cash').filter(function (x) { return x.ref === s.id && (x.kind === 'piutang' || ((x.kind === 'transfer' || x.kind === 'lain') && !x.reversal)); }).forEach(function (x) { L.cash(ops, x.acc, -x.amt, x.kind, s.id, s.no, 'Batal ' + s.no, { reversal: true, cashOut: x.cashOut || '', cat: x.cat || '' }); });
   if (s.custId) ops.push({ t: 'upd', c: 'customers', id: s.custId, d: { spent: DB.inc(-s.total), txCount: DB.inc(-1), due: DB.inc(-nz(s.due)), points: DB.inc(-nz(s.points)) } });
   if (s.refId && s.commission) ops.push({ t: 'upd', c: 'customers', id: s.refId, d: { comm: DB.inc(-s.commission), refSales: DB.inc(-s.total) } });
   L.audit(ops, 'Batal penjualan', s.no, why || '');

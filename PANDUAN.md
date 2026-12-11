@@ -62,7 +62,7 @@ Aplikasi ini **terpisah total dari aplikasi Absensi**: repositori, database Fire
 |---|---|---|
 | **Owner** | Semua menu, termasuk Pengaturan dan hak akses | Dashboard lengkap di HP, tablet, laptop |
 | **Manager** | Semua menu kecuali Pengaturan; melihat modal & laba | Dashboard lengkap di HP, tablet, laptop |
-| **Karyawan** | Kasir, Barang masuk, Kasbon, Tugas saya, SOP, Operasional; **tidak** melihat modal & laba | Tanpa menu samping. Di HP menunya ada di **bar bawah layar** |
+| **Karyawan** | Kasir, Barang masuk, Kasbon, Antar, Tugas saya, SOP, Operasional; **tidak** melihat modal & laba | Tanpa menu samping. Di HP menunya ada di **bar bawah layar** |
 
 Isi menu untuk Manager dan Karyawan bisa diubah owner di **Pengaturan → Pengguna & hak akses** (Pengaturan dan hak akses selalu hanya untuk owner). Hanya Owner dan Manager yang bisa membatalkan atau meretur transaksi dan membayar supplier. Data transaksi tidak bisa dihapus siapa pun kecuali owner; transaksi yang salah **dibatalkan** supaya jejaknya tetap ada. Setiap perubahan tercatat di **Karyawan → Aktivitas transaksi**.
 
@@ -75,6 +75,20 @@ Isi menu untuk Manager dan Karyawan bisa diubah owner di **Pengaturan → Penggu
 - **📥 Barang masuk:** input barang dari supplier atau **dibeli dari warga**: penjual, jenis produk, jumlah & satuan, harga, deadline bayar (lunas / tempo / bayar sebagian dari laci), foto nota. Stok langsung bertambah, lalu muncul tombol **Kirim ke grup WhatsApp**. Pembelian yang diinput karyawan bertanda *belum dicek* sampai owner/manager menekan **✔ Sudah dicek** di detail pembelian.
 - **Laci kasir → Laporan & ganti shift:** catat **− Pengeluaran laci** (wajib keterangan) selama shift. Saat ganti shift, hitung **uang besar** (disetor) dan **uang kecil** (tinggal di laci sebagai modal). Aplikasi menghitung selisih dan membuat laporan: pendapatan tunai, daftar pengeluaran, uang besar/kecil, penjualan per metode. Laporan bisa dikirim ke grup WA atau dicetak.
 - **💵 Kasbon:** karyawan mengajukan jumlah dan keperluan. Owner/manager menyetujui di menu Kasbon.
+
+- **🛵 Antar (laporan pengantaran):** pesanan yang punya alamat kirim muncul di *Pesanan siap diantar*; pesanan lain lewat **+ Antar**. Isi penerima, alamat, barang, pengantar (karyawan atau kurir luar), ongkir. Tekan **Berangkat & laporkan** (laporan ke grup WA). Setelah sampai tekan **✔ Sudah sampai**: foto bukti, uang tagihan nota yang belum lunas (otomatis melunasi piutang), ongkir tunai, biaya jalan (bensin/parkir, dari laci atau uang pribadi), jarak. Uang yang dibawa pulang masuk ke laci. Owner melihat rekap per pengantar: jumlah antar, gagal, rata-rata waktu, km, ongkir, biaya jalan, dan biaya yang perlu diganti.
+
+### Uang tunai keluar dari laci padahal pelanggan bayar transfer/QRIS
+Di jendela **Pembayaran** kasir, tekan **🛵 + Ongkir** atau **💸 Pelanggan minta uang tunai**:
+- **Ongkir untuk kurir luar** (Gojek/Grab): pelanggan mentransfer harga barang + ongkir, kasir memberi ongkir tunai ke kurir dari laci.
+- **Ongkir untuk pengantar toko**: ongkir dicatat sebagai pemasukan ongkir toko (tidak keluar dari laci).
+- **Uang tunai diminta pelanggan** (misal untuk parkir): pelanggan mentransfer lebih, kasir memberi selisihnya tunai.
+
+Aplikasi mencatat: rekening/QRIS bertambah sebesar seluruh transfer, laci berkurang sebesar uang tunai yang keluar. Omzet tetap hanya harga barang; bagian ini **bukan omzet dan bukan biaya**. Nota menampilkan ongkir, uang tunai, dan total bayar. Di laporan shift ada baris *Tunai keluar (dibayar pelanggan lewat transfer/QRIS)* supaya selisih laci tetap cocok. Kalau transaksinya dibatalkan, semuanya ikut dikembalikan.
+
+Untuk pelanggan yang hanya ingin **menukar transfer menjadi uang tunai** (tanpa belanja), pakai **Laci kasir → ⇄ Tukar transfer jadi tunai** (bisa dengan biaya jasa).
+
+⚠️ Dana QRIS biasanya cair besok. Uang tunai tetap keluar dari laci hari ini, jadi pastikan notifikasi pembayaran QRIS/transfer benar-benar sudah masuk sebelum memberikan uang.
 
 ### Kontrol tugas (owner/manager, juga dari HP)
 Menu **Kontrol tugas** menampilkan tugas setiap karyawan per tanggal. Tombol *Beri tugas cepat* (kebersihan toko, stock opname telur, dll; daftarnya bisa diubah lewat **✎ Ubah daftar**) membuat tugas dalam satu ketukan.

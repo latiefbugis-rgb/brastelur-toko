@@ -1,9 +1,9 @@
 /* Service worker: aplikasi tetap terbuka walau internet putus.
    File aplikasi diambil dari server dulu (supaya selalu versi terbaru), kalau gagal pakai simpanan. */
-const CACHE = 'toko-v3';
+const CACHE = 'toko-v4';
 const FILES = ['./', 'index.html', 'styles.css', 'config.js', 'manifest.json', 'icon-192.png', 'icon-512.png',
   'js/core.js', 'js/logic.js', 'js/p-dashboard.js', 'js/p-pos.js', 'js/p-products.js', 'js/p-inventory.js', 'js/p-purchases.js',
-  'js/p-finance.js', 'js/p-customers.js', 'js/p-marketing.js', 'js/p-team.js', 'js/p-ops.js', 'js/p-reports.js', 'js/p-settings.js', 'js/p-staff.js', 'js/p-receive.js', 'js/p-control.js', 'js/p-kasbon.js', 'js/demo.js', 'js/start.js'];
+  'js/p-finance.js', 'js/p-customers.js', 'js/p-marketing.js', 'js/p-team.js', 'js/p-ops.js', 'js/p-reports.js', 'js/p-settings.js', 'js/p-staff.js', 'js/p-receive.js', 'js/p-control.js', 'js/p-kasbon.js', 'js/p-antar.js', 'js/demo.js', 'js/start.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });

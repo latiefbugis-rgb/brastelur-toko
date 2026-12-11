@@ -48,9 +48,9 @@ service cloud.firestore {
     // Catatan transaksi: boleh dibuat & diperbarui karyawan, TIDAK boleh dihapus selain owner.
     // (Transaksi yang salah dibatalkan / diretur, bukan dihapus, supaya jejaknya tetap ada.)
     match /{col}/{id} {
-      allow read: if isStaff() && col in ['sales', 'purchases', 'moves', 'cash', 'returns', 'repacks', 'shifts', 'audit',
+      allow read: if isStaff() && col in ['sales', 'purchases', 'moves', 'cash', 'returns', 'repacks', 'shifts', 'antar', 'audit',
         'products', 'accounts', 'suppliers', 'customers', 'employees', 'promos', 'perf', 'checks', 'content', 'tasks', 'batches', 'sops'];
-      allow create, update: if isStaff() && col in ['sales', 'purchases', 'moves', 'cash', 'returns', 'repacks', 'shifts', 'audit',
+      allow create, update: if isStaff() && col in ['sales', 'purchases', 'moves', 'cash', 'returns', 'repacks', 'shifts', 'antar', 'audit',
         'products', 'accounts', 'suppliers', 'customers', 'employees', 'promos', 'perf', 'checks', 'content', 'tasks', 'batches', 'sops'];
       allow delete: if isOwner() || (isManager() && col in ['content', 'tasks', 'sops']);
     }
