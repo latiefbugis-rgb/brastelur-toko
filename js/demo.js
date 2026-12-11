@@ -34,6 +34,7 @@ var Demo = {
       [['s1', 'CV Telur Makmur', 'Pak Hadi', '081211110001', 7], ['s2', 'UD Beras Sentosa', 'Bu Rina', '081211110002', 14], ['s3', 'PT Kurma Nusantara Import', 'Pak Faisal', '081211110003', 30], ['s4', 'Toko Grosir Sembako Jaya', 'Koh Ali', '081211110004', 0]].forEach(function (s) {
         DB.apply({ t: 'set', c: 'suppliers', id: s[0], d: { name: s[1], contact: s[2], wa: s[3], terms: s[4], addr: '', due: 0, created: Date.now() } });
       });
+      DB.apply({ t: 'set', c: 'suppliers', id: 'w1', d: { name: 'Pak Darman', type: 'warga', wa: '081277770001', addr: 'Desa Sukamaju RT 02', terms: 0, due: 0, notes: 'Peternak ayam kampung' } });
       [['c1', 'Bu Siti', '081300000001', 'Pelanggan Tetap', 'Suka telur rak, minta yang besar'], ['c2', 'Warung Bu Yati', '081300000002', 'Grosir', 'Ambil beras karungan tiap minggu'], ['c3', 'Pak Rahmat', '081300000003', 'Retail', ''],
         ['c4', 'Ummu Aisyah', '081300000004', 'Reseller', 'Reseller kurma, aktif di grup pengajian'], ['c5', 'Mas Dimas (Dropship)', '081300000005', 'Dropshipper', 'Jualan di Instagram'], ['c6', 'Katering Barokah', '081300000006', 'Grosir', 'Tempo 2 minggu'], ['c7', 'Mbak Lina', '081300000007', 'Retail', '']].forEach(function (c) {
         var lv = c[3] === 'Reseller' ? { level: 'Silver', rate: 3 } : c[3] === 'Dropshipper' ? { level: 'Bronze', rate: 5 } : {};
@@ -81,6 +82,14 @@ var Demo = {
         ME = { email: 'owner@demo', name: 'Owner', role: 'owner', isOwner: true };
         setNow(at(d, 8, 30)); var qb = DB.get('accounts', 'qris').balance; if (d < 0 && qb >= 1) L.settle('qris', 'bca', qb, Math.round(qb * 0.003)); // QRIS cair H+1 pagi
         ME = { email: 'budi@demo', name: 'Budi', role: 'karyawan' }; restock(d);
+        var ANDI = { email: 'andi@demo', name: 'Andi', role: 'karyawan' }, BUDI = { email: 'budi@demo', name: 'Budi', role: 'karyawan' };
+        if (d >= -2 && at(d, 7, 45) < realNow()) { setNow(at(d, 7, 45)); ME = ANDI; L.openShift('laci', DB.get('accounts', 'laci').balance); }
+        if (d === -5) { // kasbon yang sudah disetujui
+          setNow(at(d, 9)); ME = { email: 'owner@demo', name: 'Owner', role: 'owner', isOwner: true };
+          var kops = []; L.cash(kops, 'laci', -200000, 'biaya', 'kb2', '', 'Kasbon Budi · Servis motor', { cat: 'Gaji' });
+          kops.push({ t: 'set', c: 'kasbon', id: 'kb2', d: { emp: 'e2', empName: 'Budi', email: 'budi@demo', amt: 200000, reason: 'Servis motor', date: at(d, 8), status: 'dibayar', paidAmt: 200000, acc: 'laci', paidAt: Date.now(), decidedBy: 'owner@demo', decidedByName: 'Owner', decidedAt: Date.now(), absSync: false, by: 'budi@demo' } });
+          DB.commit(kops);
+        }
         if (d % 7 === 0) { setNow(at(d, 16)); L.payables().filter(function (x) { return x.dueDate < Date.now() + 3 * DAY; }).slice(0, 2).forEach(function (x) { L.payPurchase(x, 'bca', x.due); }); }
         var n = 5 + Math.floor(rnd() * 7);
         if (d === 0) n = 4;
@@ -112,6 +121,19 @@ var Demo = {
           draft.dueDate = Date.now() + 14 * DAY;
           L.saveSale(draft);
         }
+        if (d >= -2 && at(d, 13) < realNow()) { setNow(at(d, 13)); ME = ANDI; L.cashEntry({ kind: 'biaya', acc: 'laci', amt: d === -1 ? 35000 : 20000, cat: d === -1 ? 'Transport' : 'Kemasan', note: d === -1 ? 'Bensin antar pesanan Bu Siti' : 'Beli plastik kresek' }); }
+        if (d === -1) { // beli telur kampung dari warga, diinput karyawan dari HP (belum dicek)
+          setNow(at(d, 15)); ME = BUDI;
+          L.receivePurchase({ supId: 'w1', items: [{ pid: 'telurkpg', unit: 'butir', qty: 120, price: 2300 }], note: '5 butir kecil, harga sudah disepakati' }, null, { acc: 'laci', amt: 276000 });
+        }
+        if (d < 0 && d >= -2) { // tutup shift: uang besar disetor, uang kecil jadi modal laci
+          setNow(at(d, 20, 30)); ME = ANDI;
+          var osh = DB.all('shifts').filter(function (x) { return !x.closed; })[0];
+          if (osh) {
+            var lb0 = DB.get('accounts', 'laci').balance, small = 500000, cnt = lb0 - (d === -1 ? 5000 : 0), big = Math.max(0, cnt - small), sm0 = shiftSummary(osh);
+            L.closeShift(osh, cnt, { to: 'kas', amt: big }, { big: big, small: cnt - big, note: d === -1 ? 'Kurang 5 rb, mungkin salah kembalian' : '', depositTo: 'kas', sum: { cashSales: sm0.cashSales, arIn: sm0.arIn, expTotal: sm0.expTotal, exps: sm0.exps.map(function (c) { return { note: expLabel(c), amt: -c.amt }; }), salesCount: sm0.salesCount, salesTotal: sm0.salesTotal, byMethod: sm0.byMethod, expected: lb0, transfers: sm0.transfers + sm0.other } });
+          }
+        }
         ME = { email: 'owner@demo', name: 'Owner', role: 'owner', isOwner: true };
         if (d === -28 || d === -1) { setNow(at(d, 20)); L.cashEntry({ kind: 'biaya', acc: 'bca', amt: 3500000, cat: 'Sewa', note: 'Sewa ruko' }); }
         if (d === -25) { setNow(at(d, 20)); L.cashEntry({ kind: 'biaya', acc: 'bca', amt: 650000, cat: 'Listrik & Air', note: 'PLN + PDAM' }); }
@@ -138,7 +160,12 @@ var Demo = {
       DB.apply({ t: 'set', c: 'tasks', id: 'tk2', d: { title: 'Foto produk kurma untuk konten Instagram', emp: 'e3', due: dk(realNow() + 2 * DAY), done: false, date: Date.now() } });
       DB.apply({ t: 'set', c: 'tasks', id: 'tk3', d: { title: 'Lap etalase & cek telur retak di rak depan', emp: 'e1', repeat: 'harian', done: false, date: Date.now() } });
       DB.apply({ t: 'set', c: 'tasks', id: 'tk4', d: { title: 'Rapikan rak beras, tulis harga per liter yang jelas', emp: 'e1', due: dk(realNow()), done: false, date: Date.now() } });
-      DB.apply({ t: 'set', c: 'tasks', id: 'tk5', d: { title: 'Sapu & pel lantai toko sebelum tutup', repeat: 'harian', done: false, date: Date.now() } });
+      DB.apply({ t: 'set', c: 'tasks', id: 'tk5', d: { title: 'Sapu & pel lantai toko sebelum tutup', repeat: 'harian', done: false, date: Date.now(), doneDays: (function () { var o = {}; o[dk(realNow() - DAY)] = { by: 'andi@demo', name: 'Andi', at: at(-1, 20), review: { ok: true, by: 'owner@demo', byName: 'Owner', at: at(-1, 21) } }; return o; })() } });
+      DB.apply({ t: 'set', c: 'tasks', id: 'tk6', d: { title: 'Kebersihan toko (lantai, etalase, rak)', emp: 'e1', repeat: 'harian', needPhoto: true, done: false, date: Date.now() } });
+      var cntT = {}; cntT.telur = r2(DB.get('products', 'telur').stock - 6); cntT.telurkpg = DB.get('products', 'telurkpg').stock;
+      DB.apply({ t: 'set', c: 'tasks', id: 'tk7', d: { title: 'Stock opname telur', emp: 'e2', kind: 'opname', cat: 'Telur', due: dk(realNow()), done: true, doneAt: Date.now(), doneBy: 'budi@demo', stamp: { by: 'budi@demo', name: 'Budi', at: Date.now(), count: cntT, note: '6 butir pecah di rak bawah' }, date: Date.now() } });
+      DB.all('purchases').forEach(function (p) { if (p.supId !== 'w1') p.verified = true; });
+      DB.apply({ t: 'set', c: 'kasbon', id: 'kb1', d: { emp: 'e1', empName: 'Andi', email: 'andi@demo', amt: 300000, reason: 'Bayar SPP sekolah anak', date: Date.now(), status: 'menunggu', by: 'andi@demo' } });
       [['sp1', 'Membuka toko', 'Umum', 'Toko siap melayani tepat waktu, bersih dan rapi', 'Setiap pagi, 15 menit sebelum jam buka', ['Datang 15 menit sebelum jam buka, pakai seragam & name tag', 'Buka pintu, nyalakan lampu dan kipas/AC', 'Buka laci kasir di menu Kasir → Laci: hitung uang modal, ketik jumlahnya', 'Cek telur di rak depan: pisahkan yang retak/pecah dan laporkan lewat tombol "Lapor rusak/hilang" di Kasir', 'Lap etalase dan timbangan, pastikan timbangan menunjuk nol', 'Centang Checklist pembukaan toko di menu Operasional'], 'Jangan membuka toko sebelum laci kasir dihitung.'],
         ['sp2', 'Melayani pembeli di kasir', 'Kasir & penjualan', 'Transaksi cepat, benar dan tercatat', 'Setiap ada pembeli', ['Sapa pembeli dengan salam dan senyum', 'Tanyakan nama/nomor WA bila pelanggan tetap, pilih di kolom pelanggan', 'Scan barcode atau cari produk, pilih satuannya (butir/rak/kg/liter/karung)', 'Sebutkan total, terima uang, pilih metode bayar (tunai/transfer/QRIS, bisa digabung)', 'QRIS & transfer: tunggu notifikasi berhasil di HP toko sebelum barang diserahkan', 'Kalau bayar belakangan, tekan "Bayar nanti (tempo)" dan pastikan nomor WA pelanggan benar', 'Cetak nota atau kirim nota lewat WhatsApp'], 'Dilarang memberi diskon di luar promo tanpa izin manager.'],
         ['sp3', 'Telur pecah / barang rusak / hilang', 'Gudang & stok', 'Stok di aplikasi sama dengan stok di rak', 'Setiap menemukan barang rusak, pecah, kedaluwarsa atau kurang', ['Pisahkan barang yang rusak dari rak jual', 'Buka Kasir → tombol "Lapor rusak/hilang"', 'Pilih produk, jenis (rusak / kedaluwarsa / hilang), isi jumlah dan satuannya', 'Tulis penyebab singkat (misal: jatuh saat bongkar, retak dari supplier)', 'Simpan. Stok otomatis berkurang dan owner melihat laporannya di dashboard', 'Kalau rusak dari supplier, foto dan simpan barangnya untuk diretur'], 'Jangan membuang barang rusak dari supplier sebelum dicek manager.'],

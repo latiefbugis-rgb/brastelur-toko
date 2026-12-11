@@ -38,6 +38,13 @@ service cloud.firestore {
         || (isManager() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['roles']));
     }
 
+    // Kasbon: karyawan mengajukan & melihat miliknya sendiri; owner/manager yang menyetujui.
+    match /kasbon/{id} {
+      allow read: if isManager() || (isStaff() && resource.data.email == myEmail());
+      allow create: if isStaff() && (isManager() || (request.resource.data.email == myEmail() && request.resource.data.status == 'menunggu'));
+      allow update, delete: if isManager();
+    }
+
     // Catatan transaksi: boleh dibuat & diperbarui karyawan, TIDAK boleh dihapus selain owner.
     // (Transaksi yang salah dibatalkan / diretur, bukan dihapus, supaya jejaknya tetap ada.)
     match /{col}/{id} {

@@ -291,7 +291,7 @@ L.receivePurchase = function (d, id, pay) {
   var paid = Math.min(nz(pay && pay.amt), c.total), pays = [];
   if (paid > 0) { pays.push({ date: now, acc: pay.acc, amt: paid }); L.cash(ops, pay.acc, -paid, 'beli', id, no, sup.name); }
   var due = r2(c.total - paid), dueDate = due > 0 ? (d.dueDate || now + nz(sup.terms || 14) * DAY) : 0;
-  ops.push({ t: 'set', c: 'purchases', id: id, d: { no: no, poNo: old && old.status === 'po' ? old.no : '', date: old ? old.date : now, recvDate: now, supId: sup.id, supName: sup.name, status: 'diterima', items: c.items, subtotal: c.subtotal, extra: d.extra || {}, disc: c.disc, total: c.total, paid: paid, due: due, dueDate: dueDate, pays: pays, note: d.note || '', by: ME.email, branch: branch(), returned: 0 } });
+  ops.push({ t: 'set', c: 'purchases', id: id, d: { no: no, poNo: old && old.status === 'po' ? old.no : '', date: old ? old.date : now, recvDate: now, supId: sup.id, supName: sup.name, status: 'diterima', items: c.items, subtotal: c.subtotal, extra: d.extra || {}, disc: c.disc, total: c.total, paid: paid, due: due, dueDate: dueDate, pays: pays, note: d.note || '', by: ME.email, byName: ME.name, branch: branch(), returned: 0, photo: d.photo || '', srcType: sup.type === 'warga' ? 'warga' : 'supplier', verified: d.verified != null ? !!d.verified : isBoss() } });
   if (due > 0) ops.push({ t: 'upd', c: 'suppliers', id: sup.id, d: { due: DB.inc(due) } });
   L.audit(ops, 'Terima barang', no, sup.name + ' · ' + rp(c.total));
   return DB.commit(ops).then(function () { L.afterTx(); return id; });
@@ -433,9 +433,9 @@ L.openShift = function (acc, counted) {
   L.audit(ops, 'Buka laci', a.name, rp(counted));
   return DB.commit(ops);
 };
-L.closeShift = function (sh, counted, deposit) {
+L.closeShift = function (sh, counted, deposit, info) {
   var a = DB.get('accounts', sh.acc), ops = [], exp = nz(a.balance), diff = r2(nz(counted) - exp);
-  ops.push({ t: 'upd', c: 'shifts', id: sh.id, d: { closed: true, closeAt: Date.now(), closeCount: nz(counted), closeExpected: exp, closeDiff: diff, closeBy: ME.email } });
+  ops.push({ t: 'upd', c: 'shifts', id: sh.id, d: Object.assign({ closed: true, closeAt: Date.now(), closeCount: nz(counted), closeExpected: exp, closeDiff: diff, closeBy: ME.email, closeByName: ME.name }, info || {}) });
   if (diff) L.cash(ops, sh.acc, diff, 'koreksi', sh.id, '', 'Selisih tutup laci');
   if (deposit && deposit.to && nz(deposit.amt) > 0) {
     L.cash(ops, sh.acc, -nz(deposit.amt), 'transfer', sh.id, '', 'Setor ke ' + accName(deposit.to));

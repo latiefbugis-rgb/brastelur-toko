@@ -73,7 +73,7 @@ function resizeImage(file, max, cb) {
    (misal penjualan) memperbarui stok, kas, pelanggan, dan laporan bersamaan. */
 var DB = {
   mode: 'local', cache: {}, fs: null, unsubs: [], since: 0,
-  COLS: ['settings', 'users', 'products', 'batches', 'accounts', 'suppliers', 'customers', 'employees', 'promos', 'content', 'tasks', 'sops', 'purchases',
+  COLS: ['settings', 'users', 'products', 'batches', 'accounts', 'suppliers', 'customers', 'employees', 'promos', 'content', 'tasks', 'sops', 'kasbon', 'purchases',
     'sales', 'moves', 'cash', 'returns', 'repacks', 'perf', 'checks', 'shifts', 'audit'],
   DATED: ['sales', 'moves', 'cash', 'returns', 'repacks', 'perf', 'checks', 'shifts', 'audit'],
   inc: function (n) { return { __inc: nz(n) }; },
@@ -180,6 +180,7 @@ DB.listen = function () {
         return;
       }
       if (c === 'batches') sub(fs.collection(c).where('rem', '>', 0), c); // hanya lot yang masih ada stoknya
+      else if (c === 'kasbon' && !isBoss()) sub(fs.collection(c).where('email', '==', ME.email), c); // karyawan hanya melihat kasbonnya sendiri
       else if (DB.DATED.indexOf(c) >= 0) sub(fs.collection(c).where('date', '>=', DB.since), c);
       else sub(fs.collection(c), c);
     });
@@ -192,7 +193,7 @@ DB.listen = function () {
 var MODULES = [
   { id: 'dashboard', l: 'Dashboard' }, { id: 'pos', l: 'Kasir (POS)' }, { id: 'products', l: 'Produk' }, { id: 'inventory', l: 'Persediaan' },
   { id: 'purchases', l: 'Pembelian & Supplier' }, { id: 'finance', l: 'Keuangan' }, { id: 'customers', l: 'Pelanggan' }, { id: 'resellers', l: 'Reseller & Dropship' },
-  { id: 'marketing', l: 'Pemasaran' }, { id: 'team', l: 'Karyawan' }, { id: 'mytasks', l: 'Tugas saya' }, { id: 'sop', l: 'SOP & alur kerja' }, { id: 'ops', l: 'Operasional' },
+  { id: 'terima', l: 'Barang masuk (input cepat)' }, { id: 'marketing', l: 'Pemasaran' }, { id: 'team', l: 'Karyawan' }, { id: 'control', l: 'Kontrol tugas' }, { id: 'kasbon', l: 'Kasbon' }, { id: 'mytasks', l: 'Tugas saya' }, { id: 'sop', l: 'SOP & alur kerja' }, { id: 'ops', l: 'Operasional' },
   { id: 'reports', l: 'Laporan' }, { id: 'settings', l: 'Pengaturan' }
 ];
 /* Tiga tingkat pengguna:
@@ -217,9 +218,12 @@ var DEFAULT_SETTINGS = {
   repeatDays: 30, historyDays: 400, dueWarnDays: 7, expWarnDays: 30,
   sheetsUrl: '', sheetsToken: '', sheetsAuto: false, absensiUrl: '',
   ownerWa: '', printWidth: '58', qrisFee: 0.3,
+  taskTemplates: [{ t: 'Kebersihan toko (lantai, etalase, rak)', photo: true, repeat: 'harian' }, { t: 'Stock opname telur', kind: 'opname' }, { t: 'Stock opname semua barang', kind: 'opname' },
+    { t: 'Cek kualitas telur (retak/busuk)', photo: true }, { t: 'Rapikan gudang', photo: true }, { t: 'Buang sampah & bersihkan area depan', repeat: 'harian' }],
+  kasbonMax: 0,
   roles: {
     manager: { mods: MODULES.map(function (m) { return m.id; }).filter(function (x) { return x !== 'settings'; }), cost: true, price: true },
-    karyawan: { mods: ['pos', 'mytasks', 'sop', 'ops'], cost: false, price: false }
+    karyawan: { mods: ['pos', 'terima', 'mytasks', 'sop', 'ops', 'kasbon'], cost: false, price: false }
   },
   checklists: {
     buka: ['Buka rolling door & nyalakan lampu', 'Cek uang modal di laci', 'Bersihkan lantai & etalase', 'Cek stok etalase', 'Nyalakan HP/laptop kasir'],
@@ -255,9 +259,9 @@ function canPrice() { return ME.role === 'owner' || !!(S().roles[ME.role] || {})
 var PAGES = {}, ACT = {}, CUR = { page: '', q: {} };
 var NAV = [
   { g: 'Utama', items: ['dashboard', 'pos'] },
-  { g: 'Barang', items: ['products', 'inventory', 'purchases'] },
+  { g: 'Barang', items: ['products', 'inventory', 'purchases', 'terima'] },
   { g: 'Uang', items: ['finance', 'reports'] },
-  { g: 'Orang', items: ['customers', 'resellers', 'marketing', 'team'] },
+  { g: 'Orang', items: ['customers', 'resellers', 'marketing', 'team', 'control', 'kasbon'] },
   { g: 'Toko', items: ['ops', 'mytasks', 'sop', 'settings'] }
 ];
 function page(id, def) { PAGES[id] = def; }
@@ -278,7 +282,7 @@ function renderNav() {
   document.body.classList.toggle('staff', isStaffMode());
   // karyawan: menu ringkas di atas (tanpa panel samping), cocok untuk HP & tablet kasir
   $('staffNav').innerHTML = isStaffMode() ? MODULES.filter(function (m) { return PAGES[m.id] && can(m.id); }).map(function (m) {
-    return '<a href="#/' + m.id + '" class="' + (CUR.page === m.id ? 'on' : '') + '">' + PAGES[m.id].icon + ' ' + esc(PAGES[m.id].short || PAGES[m.id].title) + (badges[m.id] ? ' <span class="n">' + badges[m.id] + '</span>' : '') + '</a>';
+    return '<a href="#/' + m.id + '" class="' + (CUR.page === m.id ? 'on' : '') + '"><i>' + PAGES[m.id].icon + '</i><span>' + esc(PAGES[m.id].short || PAGES[m.id].title) + '</span>' + (badges[m.id] ? '<b class="n">' + badges[m.id] + '</b>' : '') + '</a>';
   }).join('') : '';
   $('nav').innerHTML = NAV.map(function (g) {
     var items = g.items.filter(function (id) { return PAGES[id] && can(id); });

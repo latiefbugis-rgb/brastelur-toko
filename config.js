@@ -21,3 +21,14 @@ window.OWNER_EMAILS = ["superteambrastelur@gmail.com"];
 
 // 3) Nama toko (bisa diubah lagi di menu Pengaturan)
 window.NAMA_TOKO = "BRAS TELUR";
+
+// 4) Sambungan ke aplikasi ABSENSI (untuk kasbon & gaji). Ini firebaseConfig project absensi,
+//    sama dengan isi config.js di repositori brastelur-absensi. Kosongkan apiKey kalau tidak dipakai.
+window.ABSENSI_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCsinp_VYIjgu90FF4S0BBVq04rccxp-8o",
+  authDomain: "absensi-pegawai-fa696.firebaseapp.com",
+  projectId: "absensi-pegawai-fa696",
+  storageBucket: "absensi-pegawai-fa696.firebasestorage.app",
+  messagingSenderId: "333385781476",
+  appId: "1:333385781476:web:5aff8fabfa7d88308d9cf1"
+};

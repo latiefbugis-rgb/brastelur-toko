@@ -198,9 +198,15 @@ body.staff #app { max-width: none; }
 .lotT td { font-size: 13px; }
 .receipt.w80 { width: 72mm; font-size: 13px; }
 .receipt.wa4 { width: 100mm; font-size: 14px; }
+body.staff #staffNav a i { font-style: normal; margin-right: 4px; }
+body.staff #staffNav a { position: relative; }
 @media (max-width: 820px) {
-  body.staff #top { padding-bottom: 6px; }
   body.staff #staffWho { margin-left: auto; }
-  body.staff #staffNav { order: 3; flex-basis: 100%; justify-content: space-between; }
-  body.staff #staffNav a { flex: 1; text-align: center; padding: 8px 4px; font-size: 13px; }
+  body.staff #staffNav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: #0d3b2c; border-top: 2px solid var(--gold); padding: 4px 2px calc(4px + env(safe-area-inset-bottom)); gap: 0; overflow: hidden; }
+  body.staff #staffNav a { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; padding: 4px 1px; font-size: 10.5px; line-height: 1.2; border-radius: 8px; }
+  body.staff #staffNav a i { font-size: 20px; margin: 0; }
+  body.staff #staffNav a span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  body.staff #staffNav .n { position: absolute; top: 0; right: 8%; font-size: 10px; }
+  body.staff #app { padding-bottom: 84px; }
+  body.staff #cartFab { bottom: 72px; }
 }

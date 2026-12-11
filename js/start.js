@@ -3,7 +3,13 @@ function navBadges() {
   var b = {}, low = lowStock().length, s = S();
   if (low) b.inventory = low;
   var soon = Date.now() + s.dueWarnDays * DAY, ap = L.payables().filter(function (p) { return nz(p.dueDate) <= soon; }).length;
-  if (ap) b.purchases = ap;
+  var unv = DB.all('purchases').filter(function (p) { return p.status === 'diterima' && p.verified === false; }).length;
+  if (ap + unv) b.purchases = ap + unv;
+  var kb = DB.all('kasbon').filter(function (k) { return k.status === 'menunggu'; }).length;
+  if (kb && isBoss()) b.kasbon = kb;
+  var tchk = DB.all('tasks').filter(function (t) { var st = taskStamp(t, dk(Date.now())); return st && !(st.review && st.review.ok); }).length;
+  if (tchk && isBoss()) b.control = tchk;
+  if (isStaffMode()) { var me = myEmp(), redo = DB.all('tasks').filter(function (t) { return (!t.emp || (me && t.emp === me.id)) && !taskStamp(t, dk(Date.now())); }).length; if (redo) b.mytasks = redo; }
   var ship = DB.all('sales').filter(function (x) { return x.status !== 'batal' && x.ship && x.ship.status && x.ship.status !== 'selesai'; }).length;
   if (ship) b.ops = ship;
   return b;
@@ -33,7 +39,7 @@ ACT.logout = function () { if (DB.mode === 'firebase') firebase.auth().signOut()
   if (!cfg.apiKey || !cfg.projectId) {
     DB.mode = 'local';
     if (!DB.loadLocal()) Demo.seed();
-    ME = { email: 'demo@toko', name: 'Owner (Demo)', role: normRole(localStorage.getItem('bt_demo_role') || 'owner'), isOwner: true };
+    demoMe();
     $('banner').innerHTML = 'Mode demo: data hanya tersimpan di browser ini. Ikuti <b>PANDUAN.md</b> untuk menyambungkan Firebase agar HP dan laptop memakai data yang sama.';
     startApp();
     return;
@@ -67,3 +73,13 @@ ACT.logout = function () { if (DB.mode === 'firebase') firebase.auth().signOut()
 })();
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () { });
+
+// Mode demo: saat mencoba peran karyawan, pakai nama & email karyawan yang dipilih
+function demoMe() {
+  var r = normRole(localStorage.getItem('bt_demo_role') || 'owner');
+  ME = { email: 'demo@toko', name: 'Owner (Demo)', role: r, isOwner: true };
+  if (r === 'karyawan') {
+    var e = DB.get('employees', localStorage.getItem('bt_demo_emp') || 'e1');
+    if (e && e.email) { ME.email = e.email; ME.name = e.name; }
+  }
+}

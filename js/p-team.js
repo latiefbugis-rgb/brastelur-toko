@@ -109,10 +109,14 @@ function tmTasks(q) {
 ACT.taskShow = function (el) { go(link('team', { tab: 'tugas', show: el.value })); };
 ACT.taskDone = function (el) { ACT.myTaskTick(el); };
 ACT.taskEdit = function (el) {
-  var t = el.dataset.id ? DB.get('tasks', el.dataset.id) : {};
+  var tpl = el.dataset.tpl != null ? S().taskTemplates[+el.dataset.tpl] : null;
+  var t = el.dataset.id ? DB.get('tasks', el.dataset.id) : tpl ? { title: tpl.t, needPhoto: !!tpl.photo, kind: tpl.kind || '', repeat: tpl.repeat || '', emp: el.dataset.emp || '' } : { emp: el.dataset.emp || '' };
+  var cats = {}; DB.all('products').forEach(function (p) { if (p.cat) cats[p.cat] = 1; });
   modal(t.id ? 'Ubah tugas' : 'Tugas baru', '<div id="tkF">' + fld('Tugas', inp('title', t.title)) + '<div class="fr">' + fld('Untuk', '<select name="emp">' + opt(emps().map(function (e) { return { v: e.id, l: e.name }; }), t.emp, 'Semua') + '</select>') + fld('Tenggat', inp('due', t.due, 'date')) + fld('Ulangi', '<select name="repeat">' + opt([{ v: '', l: 'Sekali saja' }, { v: 'harian', l: 'Setiap hari' }], t.repeat || '') + '</select>') + '</div>' +
+    '<div class="fr">' + fld('Jenis', '<select name="kind">' + opt([{ v: '', l: 'Biasa (centang)' }, { v: 'opname', l: 'Hitung stok (stock opname)' }], t.kind || '') + '</select>') + fld('Kategori produk dihitung', '<select name="cat">' + opt(Object.keys(cats).sort(), t.cat, 'Semua produk') + '</select>') + '</div>' +
+    '<label class="check"><input type="checkbox" name="needPhoto"' + (t.needPhoto ? ' checked' : '') + '> Wajib foto bukti saat selesai (misal: kebersihan toko)</label>' +
     fld('Catatan', inp('note', t.note)) + '</div><div class="row end">' + (t.id ? '<button class="btn r" id="tkDel">Hapus</button><span class="sp"></span>' : '') + '<button class="btn" id="tkGo">Simpan</button></div>');
-  $('tkGo').onclick = function () { var d = formData('tkF'); if (!d.title) return toast('Isi tugas', true); if (!t.id) { d.date = Date.now(); d.by = ME.email; d.done = false; } DB.commit([{ t: t.id ? 'upd' : 'set', c: 'tasks', id: t.id || newId(), d: d }]).then(closeModal); };
+  $('tkGo').onclick = function () { var d = formData('tkF'); if (!d.title) return toast('Isi tugas', true); if (!t.id) { d.date = Date.now(); d.by = ME.email; d.done = false; } DB.commit([{ t: t.id ? 'upd' : 'set', c: 'tasks', id: t.id || newId(), d: d }]).then(function () { closeModal(); toast('Tugas tersimpan'); }); };
   if ($('tkDel')) $('tkDel').onclick = function () { DB.del('tasks', t.id).then(closeModal); };
 };
 

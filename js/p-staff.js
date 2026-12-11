@@ -24,30 +24,71 @@ page('mytasks', {
     h += '<div class="grid g3"><div class="stat"><div class="k">Belum selesai</div><div class="v ' + (open.length ? 'warn' : 'ok') + '">' + open.length + '</div></div>' +
       '<div class="stat"><div class="k">Selesai hari ini</div><div class="v">' + done.length + '</div></div>' +
       '<div class="stat"><div class="k">Jadwal hari ini</div><div class="v" style="font-size:18px">' + esc(sched || '-') + '</div></div></div>';
-    var row = function (t) {
-      var d = taskIsDone(t, today), late = !d && t.due && fromDk(t.due) < dayStart(Date.now()), by = t.repeat === 'harian' ? (t.doneDays || {})[today] : (t.done ? { by: t.doneBy, at: t.doneAt } : null);
-      return '<label class="check" style="padding:12px 4px"><input type="checkbox" style="width:22px;height:22px" data-ch="myTaskTick" data-id="' + t.id + '"' + (d ? ' checked' : '') + '><div style="flex:1"><b style="' + (d ? 'text-decoration:line-through;color:var(--mu)' : '') + '">' + esc(t.title) + '</b>' +
-        '<div class="mu">' + (t.repeat === 'harian' ? '<span class="tag">setiap hari</span> ' : '') + (t.emp ? '' : 'Untuk semua · ') + (t.due ? '<span class="' + (late ? 'bad' : '') + '">tenggat ' + fdate(fromDk(t.due)) + '</span>' : '') + (t.note ? ' · ' + esc(t.note) : '') +
-        (d && by && by.at ? ' · ✔ ' + esc(String(by.by || '').split('@')[0]) + ' ' + ftime(by.at) : '') + '</div></div></label>';
-    };
+    var row = function (t) { return taskRow(t, today, false); };
     h += '<div class="card"><h3>Tugas yang harus dikerjakan</h3>' + (open.length ? sortBy(open, function (t) { return t.due || '9'; }).map(row).join('') : empty('Semua tugas sudah selesai 👍')) + '</div>';
     if (done.length) h += '<div class="card"><h3>Sudah selesai</h3>' + done.map(row).join('') + '</div>';
     h += '<p class="mu">Centang tugas begitu selesai dikerjakan. Owner/manager langsung melihat siapa yang mencentang dan jam berapa. Checklist buka/tutup toko ada di menu Operasional.</p>';
     return h;
   }
 });
-ACT.myEmpPick = function (el) { localStorage.setItem('bt_demo_emp', el.value); rerender(); };
-ACT.myTaskTick = function (el) {
-  var t = DB.get('tasks', el.dataset.id), today = dk(Date.now()), stamp = { by: ME.email, at: Date.now() };
-  if (!t) return;
-  var ops = [];
+ACT.myEmpPick = function (el) { localStorage.setItem('bt_demo_emp', el.value); if (DB.mode === 'local') demoMe(); rerender(); };
+/* catatan penyelesaian tugas: tugas harian per tanggal (doneDays), tugas sekali di t.stamp */
+function taskStamp(t, day) { return t.repeat === 'harian' ? (t.doneDays || {})[day] || null : (t.done ? (t.stamp || { by: t.doneBy, at: t.doneAt }) : null); }
+function taskStampOps(ops, t, day, stamp) {
   if (t.repeat === 'harian') {
     var dd = Object.assign({}, t.doneDays || {});
-    if (el.checked) dd[today] = stamp; else delete dd[today];
+    if (stamp) dd[day] = stamp; else delete dd[day];
     ops.push({ t: 'rep', c: 'tasks', id: t.id, d: { doneDays: dd } });
-  } else ops.push({ t: 'upd', c: 'tasks', id: t.id, d: { done: el.checked, doneAt: Date.now(), doneBy: ME.email } });
-  L.audit(ops, el.checked ? 'Tugas selesai' : 'Tugas dibatalkan', t.id, t.title);
-  DB.commit(ops);
+  } else ops.push({ t: 'rep', c: 'tasks', id: t.id, d: { done: !!stamp, doneAt: stamp ? stamp.at : 0, doneBy: stamp ? stamp.by : '', stamp: stamp || null } });
+}
+function taskRow(t, day, boss) {
+  var st = taskStamp(t, day), d = !!st, late = !d && t.due && fromDk(t.due) < dayStart(Date.now()), rv = st && st.review;
+  var redo = t.redo && t.redo.day === day && !d ? '<div class="alert bad" style="margin:6px 0 0;padding:6px 10px">↺ Diminta ulang oleh ' + esc(t.redo.byName || '') + (t.redo.note ? ': ' + esc(t.redo.note) : '') + '</div>' : '';
+  var info = '<div class="mu">' + (t.repeat === 'harian' ? '<span class="tag">setiap hari</span> ' : '') + (t.kind === 'opname' ? '<span class="tag">hitung stok</span> ' : '') + (t.needPhoto ? '<span class="tag">📷 wajib foto</span> ' : '') +
+    (t.emp ? (boss ? esc((DB.get('employees', t.emp) || {}).name || '') + ' · ' : '') : 'Untuk semua · ') + (t.due ? '<span class="' + (late ? 'bad' : '') + '">tenggat ' + fdate(fromDk(t.due)) + '</span>' : '') + (t.note ? ' · ' + esc(t.note) : '') +
+    (st && st.at ? ' · ✔ ' + esc(st.name || String(st.by || '').split('@')[0]) + ' ' + ftime(st.at) : '') + (rv ? (rv.ok ? ' · <span class="ok">✔ sudah dicek ' + esc(rv.byName || '') + '</span>' : '') : '') + '</div>';
+  var ctrl;
+  if (d) ctrl = '<input type="checkbox" style="width:22px;height:22px" data-ch="myTaskTick" data-id="' + t.id + '" checked' + (rv && rv.ok ? ' disabled' : '') + '>';
+  else if (t.kind === 'opname') ctrl = '<button class="btn sm" data-act="myTaskCount" data-id="' + t.id + '">📋 Hitung</button>';
+  else if (t.needPhoto) ctrl = '<label class="btn sm">📷 Foto<input type="file" accept="image/*" capture="environment" data-ch="myTaskPhoto" data-id="' + t.id + '" hidden></label>';
+  else ctrl = '<input type="checkbox" style="width:22px;height:22px" data-ch="myTaskTick" data-id="' + t.id + '">';
+  return '<div class="check" style="padding:12px 4px;align-items:flex-start">' + ctrl + '<div style="flex:1"><b style="' + (d ? 'text-decoration:line-through;color:var(--mu)' : '') + '">' + esc(t.title) + '</b>' + info + redo +
+    (st && st.photo ? '<img src="' + esc(st.photo) + '" data-act="photoView" style="height:64px;border-radius:6px;margin-top:6px;cursor:zoom-in">' : '') +
+    (st && st.count ? '<div class="mu">Dihitung ' + Object.keys(st.count).length + ' produk</div>' : '') + '</div>' + (boss ? taskReviewBtns(t, day, st) : '') + '</div>';
+}
+function myStamp(extra) { var e = myEmp(); return Object.assign({ by: ME.email, name: e ? e.name : ME.name, at: Date.now() }, extra || {}); }
+function taskFinish(t, stamp, label) {
+  var ops = [], today = dk(Date.now());
+  taskStampOps(ops, t, today, stamp);
+  if (t.redo && stamp) ops.push({ t: 'upd', c: 'tasks', id: t.id, d: { redo: null } });
+  L.audit(ops, label || (stamp ? 'Tugas selesai' : 'Tugas dibatalkan'), t.id, t.title);
+  return DB.commit(ops);
+}
+ACT.myTaskTick = function (el) {
+  var t = DB.get('tasks', el.dataset.id); if (!t) return;
+  if (el.checked && (t.needPhoto || t.kind === 'opname')) { el.checked = false; return toast(t.kind === 'opname' ? 'Tekan "Hitung" untuk mengisi hasil hitung stok' : 'Tugas ini perlu foto bukti', true); }
+  taskFinish(t, el.checked ? myStamp() : null);
+};
+ACT.myTaskPhoto = function (el) {
+  var t = DB.get('tasks', el.dataset.id), f = el.files[0]; if (!t || !f) return;
+  resizeImage(f, 640, function (img) { taskFinish(t, myStamp({ photo: img }), 'Tugas selesai (foto)').then(function () { toast('Tugas selesai, foto terkirim'); }); });
+};
+ACT.photoView = function (el) { modal('Foto', '<img src="' + esc(el.getAttribute('src')) + '" style="width:100%;border-radius:8px">'); };
+/* tugas hitung stok: karyawan mengisi jumlah fisik, manager yang menerapkan sebagai stock opname */
+ACT.myTaskCount = function (el) {
+  var t = DB.get('tasks', el.dataset.id), ps = sortBy(DB.all('products').filter(function (p) { return p.active !== false && (!t.cat || p.cat === t.cat); }), function (p) { return (p.cat || '') + p.name; });
+  modal('Hitung stok' + (t.cat ? ': ' + esc(t.cat) : ''), '<p class="mu">Hitung barang yang ada di rak & gudang. Isi jumlahnya dalam satuan yang tertulis (boleh pakai koma). Kosongkan kalau tidak dihitung.</p>' +
+    '<div id="tcF">' + ps.map(function (p) {
+      var u = unitsOf(p), big = u.filter(function (x) { return x.f > 1; }).sort(function (a, b) { return b.f - a.f; })[0];
+      return '<div class="row" style="flex-wrap:nowrap;border-bottom:1px solid var(--line);padding:6px 0"><span style="flex:1">' + esc(p.name) + '<div class="mu">' + esc(p.location || '') + '</div></span>' +
+        (big ? '<input type="number" step="any" min="0" inputmode="decimal" data-p="' + p.id + '" data-f="' + big.f + '" placeholder="' + esc(big.n) + '" style="width:80px">' : '') +
+        '<input type="number" step="any" min="0" inputmode="decimal" data-p="' + p.id + '" data-f="1" placeholder="' + esc(u[0].n) + '" style="width:80px"></div>';
+    }).join('') + '</div>' + fld('Catatan', '<input id="tcN" placeholder="misal: 1 karung bocor">') + '<button class="btn big g" id="tcGo">Kirim hasil hitung</button>');
+  $('tcGo').onclick = function () {
+    var cnt = {}; document.querySelectorAll('#tcF input').forEach(function (i) { if (i.value !== '') cnt[i.dataset.p] = r2(nz(cnt[i.dataset.p]) + nz(i.value) * nz(i.dataset.f)); });
+    if (!Object.keys(cnt).length) return toast('Isi minimal satu produk', true);
+    taskFinish(t, myStamp({ count: cnt, note: $('tcN').value }), 'Hitung stok').then(function () { closeModal(); toast('Hasil hitung terkirim ke manager'); });
+  };
 };
 
 /* ---------- SOP & alur kerja ---------- */

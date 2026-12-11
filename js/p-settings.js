@@ -49,7 +49,7 @@ function stUsers() {
   if (DB.mode === 'local') h += '<div class="card"><h3>Coba sebagai peran lain (mode demo)</h3><div class="row">' + ['owner', 'manager', 'karyawan'].map(function (r) { return '<button class="btn ' + (ME.role === r ? 'a' : 'o') + ' sm" data-act="demoRole" data-r="' + r + '">' + ROLE_NAMES[r] + '</button>'; }).join('') + '</div></div>';
   return h;
 }
-ACT.demoRole = function (el) { localStorage.setItem('bt_demo_role', el.dataset.r); ME.role = el.dataset.r; toast('Sekarang sebagai ' + ROLE_NAMES[el.dataset.r] + (el.dataset.r === 'owner' ? '' : '. Tombol "Kembali jadi Owner" ada di kanan atas.')); go(el.dataset.r === 'karyawan' ? '#/pos' : '#/dashboard'); };
+ACT.demoRole = function (el) { localStorage.setItem('bt_demo_role', el.dataset.r); demoMe(); toast('Sekarang sebagai ' + ROLE_NAMES[el.dataset.r] + (el.dataset.r === 'owner' ? '' : '. Tombol "Kembali jadi Owner" ada di kanan atas.')); go(el.dataset.r === 'karyawan' ? '#/pos' : '#/dashboard'); };
 ACT.roleSave = function () {
   var roles = JSON.parse(JSON.stringify(S().roles));
   Object.keys(roles).forEach(function (r) { roles[r].mods = []; });

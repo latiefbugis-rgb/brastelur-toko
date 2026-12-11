@@ -33,6 +33,7 @@ Aplikasi ini **terpisah total dari aplikasi Absensi**: repositori, database Fire
 5. Buka tab **Rules**, hapus semua isinya, lalu tempel isi file `firestore.rules`. Ganti `superteambrastelur@gmail.com` kalau Gmail owner berbeda, lalu klik **Publish**.
 6. Buka ⚙️ **Project settings**, gulir ke **Your apps**, lalu klik ikon **`</>`** (Web). Beri nama dan klik **Register app**. Salin isi `firebaseConfig` ke `config.js`.
 7. Pastikan email owner di `config.js` (`OWNER_EMAILS`) sama dengan email di `firestore.rules`.
+8. **Sambungan kasbon ke absensi:** `config.js` sudah berisi `ABSENSI_FIREBASE_CONFIG` (project `absensi-pegawai-fa696`). Biarkan apa adanya. Di Firebase Console project **absensi**, buka **Authentication → Settings → Authorized domains** dan pastikan `NAMA-AKUN.github.io` sudah ada.
 
 ### B. GitHub Pages (alamat aplikasi)
 1. Repositori ini dibuat **privat**. GitHub Pages gratis hanya untuk repositori **publik**, jadi buka **Settings → General → Danger Zone → Change visibility → Public**. Kunci Firebase di `config.js` memang aman untuk publik; data dilindungi oleh `firestore.rules` dan login.
@@ -61,7 +62,7 @@ Aplikasi ini **terpisah total dari aplikasi Absensi**: repositori, database Fire
 |---|---|---|
 | **Owner** | Semua menu, termasuk Pengaturan dan hak akses | Dashboard lengkap di HP, tablet, laptop |
 | **Manager** | Semua menu kecuali Pengaturan; melihat modal & laba | Dashboard lengkap di HP, tablet, laptop |
-| **Karyawan** | Kasir, Tugas saya, SOP, Operasional; **tidak** melihat modal & laba | Hanya layar kasir dengan tab di atas, tanpa menu samping, di perangkat apa pun |
+| **Karyawan** | Kasir, Barang masuk, Kasbon, Tugas saya, SOP, Operasional; **tidak** melihat modal & laba | Tanpa menu samping. Di HP menunya ada di **bar bawah layar** |
 
 Isi menu untuk Manager dan Karyawan bisa diubah owner di **Pengaturan → Pengguna & hak akses** (Pengaturan dan hak akses selalu hanya untuk owner). Hanya Owner dan Manager yang bisa membatalkan atau meretur transaksi dan membayar supplier. Data transaksi tidak bisa dihapus siapa pun kecuali owner; transaksi yang salah **dibatalkan** supaya jejaknya tetap ada. Setiap perubahan tercatat di **Karyawan → Aktivitas transaksi**.
 
@@ -71,6 +72,22 @@ Isi menu untuk Manager dan Karyawan bisa diubah owner di **Pengaturan → Penggu
 - **Tugas saya:** daftar tugas untuk dirinya dan untuk "Semua". Centang saat selesai; tugas harian muncul lagi setiap hari. Owner/manager melihat siapa yang mencentang dan jamnya di **Karyawan → Tugas**.
 - **SOP:** membaca langkah kerja lalu menekan *Saya sudah membaca & paham*. Owner/manager melihat siapa yang belum membaca.
 - **Operasional:** checklist buka/tutup toko, kebersihan, pengemasan & pengiriman.
+- **📥 Barang masuk:** input barang dari supplier atau **dibeli dari warga**: penjual, jenis produk, jumlah & satuan, harga, deadline bayar (lunas / tempo / bayar sebagian dari laci), foto nota. Stok langsung bertambah, lalu muncul tombol **Kirim ke grup WhatsApp**. Pembelian yang diinput karyawan bertanda *belum dicek* sampai owner/manager menekan **✔ Sudah dicek** di detail pembelian.
+- **Laci kasir → Laporan & ganti shift:** catat **− Pengeluaran laci** (wajib keterangan) selama shift. Saat ganti shift, hitung **uang besar** (disetor) dan **uang kecil** (tinggal di laci sebagai modal). Aplikasi menghitung selisih dan membuat laporan: pendapatan tunai, daftar pengeluaran, uang besar/kecil, penjualan per metode. Laporan bisa dikirim ke grup WA atau dicetak.
+- **💵 Kasbon:** karyawan mengajukan jumlah dan keperluan. Owner/manager menyetujui di menu Kasbon.
+
+### Kontrol tugas (owner/manager, juga dari HP)
+Menu **Kontrol tugas** menampilkan tugas setiap karyawan per tanggal. Tombol *Beri tugas cepat* (kebersihan toko, stock opname telur, dll; daftarnya bisa diubah lewat **✎ Ubah daftar**) membuat tugas dalam satu ketukan.
+- Tugas **📷 foto** hanya bisa diselesaikan dengan mengirim foto hasil kerja.
+- Tugas **📋 hitung (stock opname)**: karyawan mengisi jumlah fisik per produk. Owner melihat selisihnya dan bisa menekan **Terapkan sebagai stock opname** supaya stok aplikasi disesuaikan.
+- Hasil kerja diberi **✔ OK** atau **↺ Ulangi** (dengan catatan; tugas muncul lagi di HP karyawan).
+
+### Kasbon tersambung ke absensi
+1. Owner membuka menu **Kasbon** lalu menekan **Sambungkan** pada kartu *Sambungan ke aplikasi absensi* dan login dengan Gmail owner absensi (sekali per perangkat).
+2. Cocokkan setiap karyawan toko dengan nama di absensi (otomatis lewat email; bisa diubah manual).
+3. Saat kasbon disetujui: uang keluar dari akun yang dipilih (dicatat sebagai biaya kategori *Gaji*), lalu kasbon otomatis **ditulis ke aplikasi absensi** sehingga memotong *sisa gaji* di sana. Saat menyetujui, owner melihat gaji berjalan, kasbon bulan ini, dan sisa gaji karyawan itu.
+4. Kasbon yang disetujui manager dikirim ke absensi saat owner membuka menu Kasbon berikutnya (hanya owner yang boleh menulis ke absensi).
+5. Karena kasbon sudah dicatat sebagai biaya Gaji, saat gajian cukup catat **sisa gajinya** saja sebagai pengeluaran.
 
 ## Cara kerja yang penting dipahami
 
@@ -134,6 +151,8 @@ Harga modal tiap lot **sudah termasuk** ongkos kirim, bongkar muat, dan biaya la
 - **Piutang pelanggan** (Kasir → Piutang pelanggan) dikelompokkan per pelanggan. Tombol **Ingatkan via WA** membuka WhatsApp ke nomor pelanggan dengan rincian semua nota yang belum lunas dan nomor rekening toko.
 
 ### Laporan WhatsApp ke owner
+**Grup WhatsApp:** WhatsApp tidak mengizinkan aplikasi mengirim langsung ke grup. Tombol *Kirim ke grup* membuka WhatsApp dengan pesan yang sudah terisi; pilih grup toko lalu tekan kirim.
+
 Setelah barang supplier diterima atau supplier dibayar, muncul jendela laporan dengan tombol **Laporkan ke Owner** (ke nomor di Pengaturan → Toko) dan **Kirim ke supplier**. Laporan bisa dikirim ulang dari detail pembelian (tombol *Laporan WA*).
 
 ### Cetak nota
