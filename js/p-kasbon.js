@@ -116,6 +116,9 @@ function absCard() {
   h += '<div class="row"><span class="tag ok">Tersambung</span><span class="mu" style="flex:1">' + esc(Abs.user.email) + '</span><button class="btn o sm" data-act="absReload">Muat ulang</button><button class="btn o sm" data-act="absOut">Putuskan</button></div>';
   if (Abs.err) h += '<div class="alert bad">' + esc(Abs.err) + '</div>';
   if (Abs.loaded) {
+    var free = absFree();
+    if (!Abs.staff.length) h += '<div class="alert warn" style="margin-top:10px">Aplikasi absensi belum punya data karyawan.</div>';
+    else if (free.length) h += '<div class="alert warn" style="margin-top:10px"><b>' + free.length + ' karyawan</b> di absensi belum ada di aplikasi toko: ' + esc(free.map(function (s) { return s.name; }).join(', ')) + '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="absImport">Tambahkan ke aplikasi toko</button></div></div>';
     h += '<h3 style="margin-top:10px">Pasangan karyawan ↔ absensi</h3><p class="mu">Otomatis dipasangkan lewat email. Kalau ada yang belum cocok, pilih manual.</p><table>' + emps().map(function (e) {
       return '<tr><td>' + esc(e.name) + '<div class="mu">' + esc(e.email || 'email kosong') + '</div></td><td><select data-ch="absMap" data-id="' + e.id + '">' + opt(Abs.staff.map(function (s) { return { v: s.uid, l: s.name + (s.email ? ' (' + s.email + ')' : '') }; }), Abs.uidOf(e), '— belum dipasangkan —') + '</select></td></tr>';
     }).join('') + '</table>';
@@ -125,6 +128,17 @@ function absCard() {
 ACT.absConnect = function () { Abs.connect(); };
 ACT.absOut = function () { Abs.disconnect(); };
 ACT.absReload = function () { Abs.load(); };
+function absFree() {
+  var used = {}; DB.all('employees').forEach(function (e) { var u = Abs.uidOf(e); if (u) used[u] = 1; });
+  return Abs.staff.filter(function (s) { return !used[s.uid] && s.name; });
+}
+ACT.absImport = function () {
+  if (!isBoss()) return;
+  var free = absFree(); if (!free.length) return;
+  var ops = free.map(function (s) { return { t: 'set', c: 'employees', id: newId(), d: { name: s.name, email: s.email || '', absUid: s.uid, position: 'Karyawan', active: true } }; });
+  L.audit(ops, 'Tambah karyawan dari absensi', free.map(function (s) { return s.name; }).join(', '));
+  DB.commit(ops).then(function () { toast(free.length + ' karyawan ditambahkan. Lengkapi jabatan & no. WA di menu Karyawan.'); rerender(); });
+};
 ACT.absMap = function (el) { DB.upd('employees', el.dataset.id, { absUid: el.value }).then(function () { toast('Tersimpan'); Abs.autoSync(); }); };
 ACT.kbAsk = function () {
   var d = formData('kbF'), boss = isBoss(), e = boss ? DB.get('employees', d.emp) : myEmp();
