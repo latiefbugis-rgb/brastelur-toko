@@ -1,7 +1,7 @@
 /* p-pos.js: Kasir (POS) + riwayat transaksi + nota */
 var POS = (function () {
   var o = null; try { o = JSON.parse(localStorage.getItem('bt_cart') || 'null'); } catch (e) { }
-  return Object.assign({ cart: [], custId: '', refId: '', channel: 'Toko', tier: 'retail', disc: 0, promo: '', note: '', search: '', cat: '', pays: [], extra: null }, o || {}, { search: '' });
+  return Object.assign({ cart: [], custId: '', refId: '', channel: 'Toko', tier: 'retail', disc: 0, promo: '', note: '', search: '', cat: '', pays: [], extra: null, back: null }, o || {}, { search: '' });
 })();
 function posSave() { localStorage.setItem('bt_cart', JSON.stringify(POS)); }
 var TIERS = [{ v: 'retail', l: 'Eceran' }, { v: 'grosir', l: 'Grosir' }, { v: 'reseller', l: 'Reseller' }];
@@ -91,9 +91,15 @@ function posCart() {
 }
 ACT.cartJump = function () { var c = $('posCart'); if (c) c.scrollIntoView({ behavior: 'smooth' }); };
 window.addEventListener('hashchange', function () { var f = $('cartFab'); if (f && CUR.page !== 'pos') f.hidden = true; });
+// tanggal transaksi lama (hanya owner/manager)
+function posBackTs() {
+  var b = POS.back; if (!b || !b.date || !isBoss()) return 0;
+  var t = fromDk(b.date) + (b.time ? (+b.time.split(':')[0] * 60 + +b.time.split(':')[1]) * 60000 : 12 * 3600000);
+  return t < Date.now() - 60000 ? t : 0;
+}
 function posDraft() {
   var c = POS.custId ? DB.get('customers', POS.custId) : null;
-  return { items: POS.cart.filter(function (l) { return prod(l.pid); }), custId: c ? c.id : '', refId: POS.refId, channel: POS.channel, tier: POS.tier, disc: POS.disc, promo: POS.promo, pays: POS.pays, note: POS.note, extra: POS.extra };
+  return { items: POS.cart.filter(function (l) { return prod(l.pid); }), custId: c ? c.id : '', refId: POS.refId, channel: POS.channel, tier: POS.tier, disc: POS.disc, promo: POS.promo, pays: POS.pays, note: POS.note, extra: POS.extra, backdate: posBackTs(), hist: !!(POS.back && posBackTs() && POS.back.hist) };
 }
 function posReprice() {
   var cust = DB.get('customers', POS.custId);
@@ -117,7 +123,7 @@ ACT.posCat = function (el) { POS.cat = el.dataset.c; posCats(); posGrid(); };
 ACT.posAdd = function (el) { posAddProduct(prod(el.dataset.id)); };
 ACT.posDel = function (el) { POS.cart.splice(+el.dataset.i, 1); posSave(); posCart(); };
 ACT.posClear = function () { confirmBox('Kosongkan keranjang?', 'Kosongkan', function () { posReset(); posCart(); }); };
-function posReset() { POS.extra = null; POS.cart = []; POS.disc = 0; POS.promo = ''; POS.pays = []; POS.note = ''; POS.refId = ''; POS.custId = ''; POS.tier = 'retail'; POS.channel = S().channels[0] || 'Toko'; posSave(); }
+function posReset() { POS.extra = null; POS.back = null; POS.cart = []; POS.disc = 0; POS.promo = ''; POS.pays = []; POS.note = ''; POS.refId = ''; POS.custId = ''; POS.tier = 'retail'; POS.channel = S().channels[0] || 'Toko'; posSave(); }
 ACT.posLine = function (el) {
   var l = POS.cart[+el.dataset.i], k = el.dataset.k, p = prod(l.pid);
   if (k === 'unit') { l.unit = el.value; if (!l.manual) l.price = priceOf(p, l.unit, POS.tier, DB.get('customers', POS.custId)); }
@@ -166,7 +172,14 @@ function posPayModal() {
   h += '</div><div class="row"><button class="btn o sm" data-act="payAdd">+ Metode lain (bayar campuran)</button><span class="sp"></span>' +
     '<button class="btn o sm" data-act="payQuick" data-v="pas">Uang pas</button><button class="btn o sm" data-act="payLater" title="Barang dibawa sekarang, dibayar menyusul">Bayar nanti (tempo)</button>' +
     [20000, 50000, 100000, 200000].filter(function (v) { return v > c.total; }).slice(0, 3).map(function (v) { return '<button class="btn o sm" data-act="payQuick" data-v="' + v + '">' + rp(v) + '</button>'; }).join('') + '</div>';
-  var X = POS.extra;
+  var B = POS.back, X = POS.extra;
+  if (isBoss()) {
+    if (!B) h += '<div class="row" style="margin-top:8px"><button class="btn o sm" data-act="posBack">📅 Transaksi tanggal lalu</button></div>';
+    else h += '<div class="card flat" style="margin-top:10px;padding:10px"><div class="row"><b style="flex:1">📅 Input penjualan yang terlewat</b><button class="icon" data-act="posBackDel">✕</button></div><div class="fr">' +
+      fld('Tanggal', '<input type="date" max="' + dk(Date.now()) + '" data-ch="posBackF" data-k="date" value="' + esc(B.date || '') + '">') + fld('Jam (opsional)', '<input type="time" data-ch="posBackF" data-k="time" value="' + esc(B.time || '') + '">') + '</div>' +
+      '<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" data-ch="posBackF" data-k="hist"' + (B.hist ? ' checked' : '') + ' style="width:auto;margin-top:3px"><span><b>Stok & uangnya sudah termasuk stok awal / saldo awal</b>. Catat untuk laporan penjualan saja (stok, laci, rekening tidak berubah).</span></label>' +
+      '<div class="mu">' + (B.hist ? 'Masuk ke laporan omzet, laba, dan produk terlaris pada tanggal itu. Sisa pembayaran (tempo) tetap menjadi piutang pelanggan.' : 'Stok berkurang dan uang masuk ke akun seperti penjualan biasa, tetapi tercatat pada tanggal yang dipilih.') + '</div></div>';
+  }
   if (!X) h += '<div class="row" style="margin-top:8px"><button class="btn o sm" data-act="payExtra" data-k="ongkir">🛵 + Ongkir</button><button class="btn o sm" data-act="payExtra" data-k="tunai">💸 Pelanggan minta uang tunai</button></div>';
   else {
     h += '<div class="card flat" style="margin-top:10px;padding:10px"><div class="row"><b style="flex:1">Ongkir & uang tunai</b><button class="icon" data-act="payExtraDel" title="Hapus">✕</button></div><div class="fr">' +
@@ -179,7 +192,7 @@ function posPayModal() {
   h += '<div id="payInfo" style="margin:12px 0"></div>';
   if (POS.channel !== 'Toko') h += '<div class="fr">' + fld('Alamat kirim', '<input id="shAddr" value="' + esc((DB.get('customers', POS.custId) || {}).addr || '') + '">') + fld('Kurir', '<input id="shCour" placeholder="JNE / Gojek / ambil sendiri">') + '</div>';
   h += fld('Catatan', '<input id="payNote" value="' + esc(POS.note) + '">');
-  h += '<button class="btn big g" data-act="payDo" id="payBtn">Simpan transaksi</button>';
+  h += '<button class="btn big g" data-act="payDo" id="payBtn">' + (posBackTs() ? 'Simpan transaksi tanggal ' + fdt(posBackTs()) : 'Simpan transaksi') + '</button>';
   modal('Pembayaran', h);
   payInfo();
 }
@@ -193,10 +206,13 @@ function payInfo() {
   } else h = '<div class="alert ok">Lunas</div>';
   var pend = POS.pays.filter(function (x) { return x.amt > 0 && isPending(DB.get('accounts', x.acc)); });
   if (pend.length) h += '<div class="mu" style="margin-top:6px">ⓘ Pembayaran QRIS dicatat di <b>' + esc(accName(pend[0].acc)) + '</b> (dana belum cair). Saldo rekening bank baru bertambah saat Anda mencatat pencairan di Keuangan.</div>';
-  if (c.due > 0 && POS.custId) h += '<div class="mu" style="margin-top:6px">ⓘ Stok langsung berkurang saat barang dibawa. Sisa tagihan tercatat sebagai piutang pelanggan dan bisa ditagih lewat WhatsApp.</div>';
+  if (c.due > 0 && POS.custId && !(POS.back && POS.back.hist && posBackTs())) h += '<div class="mu" style="margin-top:6px">ⓘ Stok langsung berkurang saat barang dibawa. Sisa tagihan tercatat sebagai piutang pelanggan dan bisa ditagih lewat WhatsApp.</div>';
   $('payInfo').innerHTML = h;
 }
 // ongkir / uang tunai yang ikut dibayar pelanggan di luar harga barang
+ACT.posBack = function () { POS.back = { date: dk(Date.now() - DAY), time: '', hist: false }; posPayModal(); };
+ACT.posBackDel = function () { POS.back = null; posPayModal(); };
+ACT.posBackF = function (el) { POS.back[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value; if (POS.back.hist) POS.extra = null; posPayModal(); };
 ACT.payExtra = function (el) {
   POS.extra = { ongkir: 0, ongkirMode: 'kurir', ongkirNote: '', tunai: 0 };
   if (POS.pays.length === 1 && POS.pays[0].m === 'tunai') { POS.pays[0].m = 'transfer'; POS.pays[0].acc = accFor('transfer'); }
@@ -240,7 +256,7 @@ ACT.payDo = function () {
   d.note = ($('payNote') || {}).value || '';
   if ($('payDue')) d.dueDate = fromDk($('payDue').value) || 0;
   if ($('shAddr')) d.ship = { status: 'dikemas', addr: $('shAddr').value, courier: $('shCour').value, resi: '' };
-  var c = L.calcSale(d), short = c.items.filter(function (it) { return nz(prod(it.pid).stock) < it.base; });
+  var c = L.calcSale(d), short = d.hist ? [] : c.items.filter(function (it) { return nz(prod(it.pid).stock) < it.base; });
   function doit() {
     btn.disabled = true;
     try {
@@ -335,6 +351,7 @@ function saleStatus(x) {
   if (x.status === 'batal') return '<span class="tag bad">Batal</span>';
   var t = x.due > 0 ? '<span class="tag warn">Tempo ' + rp(x.due) + '</span>' : '<span class="tag ok">Lunas</span>';
   if (x.returned) t += ' <span class="tag">Retur</span>';
+  if (x.hist) t += ' <span class="tag">data lama</span>';
   return t;
 }
 /* pesan pengingat utang gabungan untuk satu pelanggan (semua nota yang belum lunas) */
@@ -387,6 +404,7 @@ function saleDetail(id) {
     salePaysShown(s).map(function (p) { return '<tr><td>' + p.m.toUpperCase() + ' → ' + esc(accName(p.acc)) + '</td><td class="num">' + rp(p.amt) + '</td></tr>'; }).join('') +
     (s.due > 0 ? '<tr><td class="warn">Sisa piutang (jatuh tempo ' + fdate(s.dueDate) + ')</td><td class="num warn">' + rp(s.due) + '</td></tr>' : '') +
     (s.returned ? '<tr><td>Diretur</td><td class="num">' + rp(s.returned) + '</td></tr>' : '') + '</table>';
+  if (s.hist) h += '<div class="alert">📅 Data lama: dicatat untuk laporan saja. Stok dan saldo tidak berubah saat dicatat. Pembayaran piutangnya mulai sekarang tetap masuk ke saldo.</div>';
   if (s.status === 'batal') h += '<div class="alert bad">Dibatalkan ' + fdt(s.cancelAt) + ' oleh ' + esc(s.cancelBy) + (s.cancelWhy ? ': ' + esc(s.cancelWhy) : '') + '</div>';
   if (s.note) h += '<p class="mu">Catatan: ' + esc(s.note) + '</p>';
   h += '<div class="row end" style="margin-top:10px"><button class="btn o" data-act="rcPrint" data-id="' + s.id + '">🖨 Cetak</button><a class="btn o" target="_blank" rel="noopener" href="' + esc(waLink((DB.get('customers', s.custId) || {}).wa, receiptText(s))) + '">WhatsApp</a>';

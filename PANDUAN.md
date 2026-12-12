@@ -175,6 +175,21 @@ Nota tidak dicetak dari server; nota dicetak dari **perangkat yang sedang dipaka
 - **Android:** pasang aplikasi **RawBT**, sambungkan printer Bluetooth, lalu pilih RawBT saat mencetak.
 - **iPhone/iPad:** printer AirPrint, atau kirim nota lewat WhatsApp.
 
+## Memasukkan transaksi lama (sebelum memakai aplikasi)
+Owner dan manager bisa mencatat transaksi dengan tanggal yang sudah lewat (maksimal sesuai *Pengaturan → riwayat data*, bawaan 400 hari). Nomor transaksi, stok, kas, dan laporan memakai tanggal itu; riwayat aktivitas tetap mencatat kapan data diinput.
+
+**Pembelian lama / utang supplier lama:** *Pembelian → + Pembelian*, isi **📅 Tanggal barang diterima**. Lalu pilih:
+- **Centang "Barang ini sudah termasuk stok yang saya input"** bila stok barang itu sudah Anda masukkan lewat stok awal atau stock opname. Yang tercatat hanya utang dan riwayat pembeliannya. Isi *Sudah dibayar* dengan pembayaran yang dulu sudah dilakukan; saldo rekening sekarang tidak berkurang. Isi jatuh tempo sisa utangnya. Pembayaran utang **mulai sekarang** dicatat lewat *Utang supplier* dan mengurangi saldo seperti biasa.
+- **Tanpa centang** bila stok awal Anda **belum** memasukkan barang ini: stok bertambah dan pembayaran mengurangi saldo seperti pembelian biasa.
+
+**Penjualan lama:** di *Kasir*, masukkan barang seperti biasa, tekan **Bayar → 📅 Transaksi tanggal lalu**, pilih tanggal (dan jam bila perlu). Lalu pilih:
+- **Centang "Stok & uangnya sudah termasuk stok awal / saldo awal"**: hanya masuk ke laporan omzet, laba, dan produk terlaris pada tanggal itu. Stok, laci, dan rekening tidak berubah. Kalau pelanggan belum bayar, pakai *Bayar nanti (tempo)*: piutangnya tetap tercatat dan bisa ditagih.
+- **Tanpa centang**: stok berkurang dan uang masuk ke akun seperti penjualan biasa.
+
+Transaksi seperti ini bertanda **data lama** di daftar. Data lama yang hanya dicatat (dicentang) tidak bisa diretur; bila salah, batalkan lalu input ulang.
+
+**Urutan yang disarankan:** (1) isi saldo awal setiap akun dan stok awal setiap produk sesuai kondisi **hari ini**, (2) catat utang supplier lama dan penjualan lama dengan **centang**. Dengan cara ini stok dan saldo tidak terhitung dua kali.
+
 ## Google Sheets
 Buka **Pengaturan → Google Sheets** dan ikuti langkahnya. Aplikasi mengirim salinan data ke sheet: Penjualan, Item Penjualan, Pembelian, Produk & Stok, Pergerakan Stok, Kas, Saldo Akun, Pelanggan, Supplier, dan Ringkasan Harian. Bisa dikirim manual atau otomatis setelah setiap transaksi.
 

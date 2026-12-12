@@ -24,7 +24,7 @@ function puList(q) {
   h += '<div class="card flat"><div class="tw"><table><tr><th>No / tanggal terima</th><th>Supplier</th><th>Barang</th><th class="num">Total</th><th>Pembayaran</th><th>Jatuh tempo</th></tr>';
   list.forEach(function (p) {
     h += '<tr class="click" data-act="puView" data-id="' + p.id + '"><td><b>' + esc(p.no) + '</b><div class="mu">' + fdt(p.recvDate || p.date) + '</div></td><td>' + esc(p.supName) + (p.srcType === 'warga' ? ' <span class="tag">warga</span>' : '') + '<div class="mu">' + esc(p.byName || '') + '</div></td><td class="mu">' + p.items.map(function (i) { return esc(i.name) + ' ' + num(i.qty) + ' ' + esc(i.unit); }).join(', ') + '</td>' +
-      '<td class="num">' + rp(p.total) + '</td><td>' + puStatus(p) + (p.verified === false ? ' <span class="tag warn">belum dicek</span>' : '') + '</td><td>' + (p.due > 0 ? fdate(p.dueDate) : '-') + '</td></tr>';
+      '<td class="num">' + rp(p.total) + '</td><td>' + puStatus(p) + (p.verified === false ? ' <span class="tag warn">belum dicek</span>' : '') + (p.hist ? ' <span class="tag">data lama</span>' : '') + '</td><td>' + (p.due > 0 ? fdate(p.dueDate) : '-') + '</td></tr>';
   });
   return h + '</table>' + (list.length ? '' : empty('Belum ada pembelian')) + '</div></div><div class="mu">Total: ' + rp(sum(list, function (p) { return p.total; })) + '</div>';
 }
@@ -86,8 +86,12 @@ function puAutoPO() {
 }
 function puForm(fromPO) {
   var ps = sortBy(DB.all('products').filter(function (p) { return p.active !== false; }), function (p) { return p.name; }), sups = sortBy(DB.all('suppliers'), function (s) { return s.name; });
-  var c = L.calcPurchase(PU), sup = DB.get('suppliers', PU.supId);
-  var h = '<div class="fr">' + fld('Supplier', '<div class="row" style="flex-wrap:nowrap"><select id="puSup" data-ch="puChange">' + opt(sups.map(function (s) { return { v: s.id, l: s.name + (s.type === 'warga' ? ' (warga)' : '') }; }), PU.supId, 'Pilih supplier / warga') + '</select><button class="btn o sm" data-act="supEdit">+</button></div>') + '</div>';
+  var c = L.calcPurchase(PU), sup = DB.get('suppliers', PU.supId), today = dk(Date.now()), past = PU.date && PU.date < today;
+  var h = '';
+  if (isBoss()) h += '<div class="card flat" style="padding:10px;margin-bottom:10px"><div class="fr">' + fld('📅 Tanggal barang diterima', '<input type="date" id="puDate" max="' + today + '" value="' + esc(PU.date || today) + '" data-ch="puChange">') + '</div>' +
+    (past ? '<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" id="puHist" data-ch="puChange"' + (PU.hist ? ' checked' : '') + ' style="width:auto;margin-top:3px"><span><b>Barang ini sudah termasuk stok yang saya input</b> (lewat stok awal / stock opname). Hanya catat utang dan riwayat pembeliannya; stok, modal, dan saldo rekening sekarang tidak berubah.</span></label>' +
+      '<div class="mu">' + (PU.hist ? 'Cocok untuk utang lama ke supplier: barangnya sudah dihitung di stok awal.' : 'Stok bertambah dan pembayaran mengurangi saldo seperti pembelian biasa, tetapi tercatat pada tanggal ' + fdate(fromDk(PU.date)) + '. Pakai ini bila stok awal & saldo awal Anda <b>belum</b> memasukkan pembelian ini.') + '</div>' : '<div class="mu">Untuk mencatat pembelian yang terlewat (sebelum memakai aplikasi), pilih tanggal yang sudah lewat.</div>') + '</div>';
+  h += '<div class="fr">' + fld('Supplier', '<div class="row" style="flex-wrap:nowrap"><select id="puSup" data-ch="puChange">' + opt(sups.map(function (s) { return { v: s.id, l: s.name + (s.type === 'warga' ? ' (warga)' : '') }; }), PU.supId, 'Pilih supplier / warga') + '</select><button class="btn o sm" data-act="supEdit">+</button></div>') + '</div>';
   h += '<div class="tw"><table id="puItems"><tr><th>Produk</th><th>Jumlah</th><th>Satuan</th><th>Harga / satuan</th><th>Kedaluwarsa</th><th class="num">Subtotal</th><th></th></tr>';
   PU.items.forEach(function (it, i) {
     var p = prod(it.pid), last = p && p.lastBuy ? nz(p.lastBuy) * unitOf(p, it.unit).f : 0;
@@ -103,12 +107,13 @@ function puForm(fromPO) {
     fld('Diskon dari supplier', '<input type="number" step="any" id="puDisc" value="' + (PU.disc || '') + '" data-ch="puChange">') + '</div>';
   h += '<div class="tot" style="font-size:22px">Total: ' + rp(c.total) + '</div>';
   if (c.extra || c.disc) h += '<div class="mu" style="text-align:right">' + c.items.filter(function (i) { return i.pid; }).map(function (i) { var p = prod(i.pid); return esc(i.name) + ': HPP ' + rp(i.landed) + '/' + esc(baseUnit(p)); }).join(' · ') + '</div>';
-  h += '<h3 style="margin-top:14px">Pembayaran (saat barang diterima)</h3><div class="fr">' + fld('Dibayar sekarang', '<input type="number" step="any" id="puPay" value="' + (PU.payAmt || '') + '" data-ch="puChange" placeholder="0 = tempo penuh">') +
-    fld('Dari akun', '<select id="puAcc">' + opt(accs().map(function (a) { return { v: a.id, l: a.name + ' (' + rp(a.balance) + ')' }; }), PU.payAcc) + '</select>') +
-    fld('Jatuh tempo sisa', '<input type="date" id="puDue" value="' + esc(PU.dueDate || dk(Date.now() + nz(sup && sup.terms || 14) * DAY)) + '">') + '</div>' +
+  var hist = past && PU.hist, base = past ? fromDk(PU.date) : Date.now();
+  h += '<h3 style="margin-top:14px">' + (hist ? 'Pembayaran yang sudah dilakukan sebelumnya' : 'Pembayaran (saat barang diterima)') + '</h3><div class="fr">' + fld(hist ? 'Sudah dibayar (Rp)' : 'Dibayar sekarang', '<input type="number" step="any" id="puPay" value="' + (PU.payAmt || '') + '" data-ch="puChange" placeholder="0 = tempo penuh">') +
+    (hist ? '<input type="hidden" id="puAcc" value="' + esc(PU.payAcc || '') + '">' : fld('Dari akun', '<select id="puAcc">' + opt(accs().map(function (a) { return { v: a.id, l: a.name + ' (' + rp(a.balance) + ')' }; }), PU.payAcc) + '</select>')) +
+    fld('Jatuh tempo sisa', '<input type="date" id="puDue" value="' + esc(PU.dueDate || dk(base + nz(sup && sup.terms || 14) * DAY)) + '">') + '</div>' +
     '<div class="row"><button class="btn o sm" data-act="puPayFull">Lunas sekarang</button><span class="mu">Sisa ' + rp(Math.max(0, c.total - nz(PU.payAmt))) + (nz(PU.payAmt) && nz(PU.payAmt) < c.total ? ' → dicatat sebagai utang (bisa dicicil)' : '') + '</span></div>';
   h += fld('Catatan', '<input id="puNote" value="' + esc(PU.note) + '">');
-  h += '<div class="row end"><button class="btn o" data-act="puSavePO">Simpan sebagai PO (belum diterima)</button><button class="btn g" data-act="puReceive">Barang diterima ✔</button></div>';
+  h += '<div class="row end">' + (past ? '' : '<button class="btn o" data-act="puSavePO">Simpan sebagai PO (belum diterima)</button>') + '<button class="btn g" data-act="puReceive">' + (hist ? 'Simpan pembelian lama ✔' : past ? 'Simpan (tanggal ' + fdate(base) + ') ✔' : 'Barang diterima ✔') + '</button></div>';
   modal(PU.id ? 'Terima ' + (PU.no || '') : 'Pembelian baru', h, true);
 }
 function puRead() {
@@ -125,6 +130,7 @@ function puRead() {
   }
   PU._prev = PU.items.map(function (x) { return { pid: x.pid, unit: x.unit }; });
   PU.extra = { ongkir: nz($('puOng').value), bongkar: nz($('puBon').value), lain: nz($('puLain').value) };
+  if ($('puDate')) { PU.date = $('puDate').value; PU.hist = !!($('puHist') && $('puHist').checked); }
   PU.disc = nz($('puDisc').value); PU.payAmt = nz($('puPay').value); PU.payAcc = $('puAcc').value; PU.dueDate = $('puDue').value; PU.note = $('puNote').value;
 }
 ACT.puChange = function () { puRead(); puForm(); };
@@ -132,7 +138,8 @@ ACT.puAdd = function () { puRead(); PU.items.push({ pid: '', unit: '', qty: '', 
 ACT.puDel = function (el) { puRead(); PU.items.splice(+el.dataset.i, 1); PU._prev = null; puForm(); };
 ACT.puPayFull = function () { puRead(); PU.payAmt = L.calcPurchase(PU).total; puForm(); };
 function puDraft() {
-  return { supId: PU.supId, items: PU.items.filter(function (i) { return i.pid && nz(i.qty) > 0; }), extra: PU.extra, disc: PU.disc, note: PU.note, dueDate: fromDk(PU.dueDate), no: PU.no };
+  return { supId: PU.supId, items: PU.items.filter(function (i) { return i.pid && nz(i.qty) > 0; }), extra: PU.extra, disc: PU.disc, note: PU.note, dueDate: fromDk(PU.dueDate), no: PU.no,
+    backdate: PU.date && PU.date < dk(Date.now()) ? fromDk(PU.date) + 12 * 3600000 : 0, hist: !!(PU.date && PU.date < dk(Date.now()) && PU.hist) };
 }
 ACT.puSavePO = function () {
   puRead(); var d = puDraft();
@@ -143,13 +150,14 @@ ACT.puReceive = function () {
   puRead(); var d = puDraft();
   if (d.items.some(function (i) { return !nz(i.price); }) && !PU._zeroOk) { PU._zeroOk = true; return toast('Ada barang dengan harga 0. Klik "Barang diterima" sekali lagi kalau memang benar.', true); }
   try {
-    L.receivePurchase(d, PU.id, { acc: PU.payAcc, amt: PU.payAmt }).then(function (id) { closeModal(); toast('Barang diterima. Stok & HPP diperbarui.'); go(link('purchases', { tab: 'list' })); setTimeout(function () { puReport(id, 'terima'); }, 80); })
+    L.receivePurchase(d, PU.id, { acc: PU.payAcc, amt: PU.payAmt }).then(function (id) { closeModal(); toast(d.hist ? 'Pembelian lama tercatat. Utang supplier: ' + rp(nz((DB.get('purchases', id) || {}).due)) : 'Barang diterima. Stok & HPP diperbarui.'); go(link('purchases', { tab: 'list' })); setTimeout(function () { puReport(id, 'terima'); }, 80); })
       .catch(function (e) { toast(e.message, true); });
   } catch (e) { toast(e.message, true); }
 };
 ACT.puView = function (el) {
   var p = DB.get('purchases', el.dataset.id), canPay = can('finance') || isBoss();
   var h = '<div><b>' + esc(p.no) + '</b> ' + puStatus(p) + (p.srcType === 'warga' ? ' <span class="tag">beli dari warga</span>' : '') + '<div class="mu">' + esc(p.supName) + ' · diterima ' + fdt(p.recvDate || p.date) + (p.byName ? ' oleh ' + esc(p.byName) : '') + (p.poNo ? ' · dari ' + esc(p.poNo) : '') + '</div></div>';
+  if (p.hist) h += '<div class="alert">📅 Data lama: dicatat untuk utang & riwayat saja. Stok dan saldo tidak diubah saat dicatat (barang sudah termasuk stok awal). Pembayaran utangnya mulai sekarang tetap mengurangi saldo seperti biasa.</div>';
   if (p.verified === false) h += '<div class="alert">Diinput karyawan dari HP, belum dicek. Cocokkan jumlah & harga dengan nota' + (isBoss() ? ', lalu tekan <b>Sudah dicek</b>.' : '.') + '</div>';
   if (p.note) h += '<p class="mu">Catatan: ' + esc(p.note) + '</p>';
   if (p.photo) h += '<img src="' + esc(p.photo) + '" data-act="photoView" style="max-height:140px;border-radius:8px;cursor:zoom-in">';
