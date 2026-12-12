@@ -190,6 +190,28 @@ Transaksi seperti ini bertanda **data lama** di daftar. Data lama yang hanya dic
 
 **Urutan yang disarankan:** (1) isi saldo awal setiap akun dan stok awal setiap produk sesuai kondisi **hari ini**, (2) catat utang supplier lama dan penjualan lama dengan **centang**. Dengan cara ini stok dan saldo tidak terhitung dua kali.
 
+## Cocokkan mutasi bank (Mandiri & BRI)
+Aplikasi tidak tersambung langsung ke bank. Sebagai gantinya, unggah file mutasi rekening dan aplikasi mencocokkannya dengan catatan kasir dan keuangan. File hanya dibaca di perangkat Anda, tidak dikirim ke mana pun. Menu ini hanya untuk owner dan manager.
+
+**1. Unduh mutasi**
+- **Mandiri:** Livin' by Mandiri versi web atau Kopra → Mutasi Rekening → pilih tanggal → **Unduh** (Excel/CSV).
+- **BRI:** Internet Banking BRI (ib.bri.co.id) atau Qlola → Mutasi Rekening → pilih tanggal → **Download** (Excel/CSV).
+- **BRImo / Livin' di HP** biasanya hanya memberi **PDF**. Buka PDF-nya, blok seluruh tabel (Ctrl+A), salin (Ctrl+C), lalu di aplikasi tekan **Tempel teks**.
+
+**2. Unggah**
+Buka **Keuangan → Cocokkan mutasi bank**, pilih rekening di aplikasi (misalnya BRI Toko) dan banknya, lalu tekan **Pilih file mutasi**. Kolom tanggal, keterangan, nominal, dan saldo ditebak otomatis. Kalau ada yang keliru, ubah di bagian **Kolom yang dibaca**; pilihan itu diingat untuk file berikutnya.
+
+**3. Baca hasilnya**
+- **Cocok:** transaksi bank yang sudah ada catatannya (selisih tanggal paling banyak 3 hari, nominal sama).
+- **Ada di bank, belum dicatat:** pilih jenisnya (pemasukan lain, pelunasan piutang, setor modal, biaya admin, dan lain-lain) lalu tekan **Catat**. Tanggalnya mengikuti tanggal mutasi.
+- **Dicatat, tidak ada di bank:** periksa. Bisa jadi transfer pelanggan belum masuk, bukti transfer palsu, salah pilih rekening di kasir, atau dana masuk di luar tanggal file.
+- **Saldo:** saldo terakhir di file dibandingkan dengan saldo aplikasi pada hari yang sama.
+
+**4. Tutup**
+Tekan **Tandai … sudah dicek** supaya transaksi itu tidak dicocokkan ulang saat file berikutnya diunggah. Kalau saldo masih berbeda (misalnya bunga atau pajak bunga), tekan **Samakan saldo dengan bank**; selisihnya dicatat sebagai koreksi.
+
+Saran: lakukan setiap hari atau setiap selesai tutup toko, untuk tiap rekening.
+
 ## Google Sheets
 Buka **Pengaturan → Google Sheets** dan ikuti langkahnya. Aplikasi mengirim salinan data ke sheet: Penjualan, Item Penjualan, Pembelian, Produk & Stok, Pergerakan Stok, Kas, Saldo Akun, Pelanggan, Supplier, dan Ringkasan Harian. Bisa dikirim manual atau otomatis setelah setiap transaksi.
 

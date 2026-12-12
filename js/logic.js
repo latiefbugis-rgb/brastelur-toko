@@ -31,7 +31,7 @@ L.move = function (ops, pid, qty, type, ref, refNo, cost, note) {
 };
 L.cash = function (ops, acc, amt, kind, ref, refNo, note, extra) {
   if (!amt || !acc) return;
-  ops.push({ t: 'set', c: 'cash', id: newId(), d: Object.assign({ date: Date.now(), acc: acc, amt: r2(amt), kind: kind, ref: ref || '', refNo: refNo || '', note: note || '', by: ME.email, branch: branch() }, extra || {}) });
+  ops.push({ t: 'set', c: 'cash', id: newId(), d: Object.assign({ date: Date.now(), acc: acc, amt: r2(amt), kind: kind, ref: ref || '', refNo: refNo || '', note: note || '', by: ME.email, branch: branch() }, extra || {}, L.tag && L.tag.acc === acc ? L.tag.d : {}) });
   ops.push({ t: 'upd', c: 'accounts', id: acc, d: { balance: DB.inc(amt) } });
 };
 

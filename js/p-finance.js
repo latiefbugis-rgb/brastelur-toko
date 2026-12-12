@@ -6,8 +6,8 @@ page('finance', {
   top: function () { return '<button class="btn a" data-act="cashNew" data-k="biaya">+ Pengeluaran</button>'; },
   render: function (q) {
     var t = q.tab || 'ringkas';
-    var h = tabs('finance', t, [['ringkas', 'Ringkasan'], ['kas', 'Kas masuk & keluar'], ['laci', 'Laci kasir'], ['simulasi', 'Simulasi saldo'], ['akun', 'Akun & rekonsiliasi']]);
-    return h + ({ ringkas: finSummary, kas: finCash, laci: finDrawer, simulasi: finSim, akun: finAccounts }[t] || finSummary)(q);
+    var h = tabs('finance', t, [['ringkas', 'Ringkasan'], ['kas', 'Kas masuk & keluar'], ['laci', 'Laci kasir'], ['simulasi', 'Simulasi saldo'], ['akun', 'Akun & rekonsiliasi'], ['mutasi', 'Cocokkan mutasi bank']]);
+    return h + ({ ringkas: finSummary, kas: finCash, laci: finDrawer, simulasi: finSim, akun: finAccounts, mutasi: finMutasi }[t] || finSummary)(q);
   }
 });
 function finSummary() {
