@@ -42,6 +42,7 @@ h3 { font-size: 15px; margin-bottom: 8px; }
 .row.end { justify-content: flex-end; }
 .sp { flex: 1; }
 .grid { display: grid; gap: 14px; }
+.grid > * { min-width: 0; }
 .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -160,7 +161,10 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f0faf4; }
   #shell.nav #scrim { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 30; }
   #menuBtn { display: block; }
   #app { padding: 12px; }
-  .g2, .g3 { grid-template-columns: 1fr; }
+  .g2, .g3 { grid-template-columns: minmax(0, 1fr); }
+  .bars { gap: 3px; }
+  .bars .bl, .bars .bv { font-size: 9px; }
+  .bars .bw:nth-child(even) .bl { visibility: hidden; }
   .stat .v { font-size: 18px; }
   .hide-m { display: none; }
   th, td { padding: 7px 6px; }
