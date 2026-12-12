@@ -41,7 +41,7 @@ function prodForm(isNew) {
   p.units.forEach(function (u) { if (unitList.indexOf(u.n) < 0) unitList.push(u.n); });
   var cats = s.categories.slice(); if (p.cat && cats.indexOf(p.cat) < 0) cats.push(p.cat);
   var h = '<div id="pfF"><div class="fr">' + fld('Nama produk', inp('name', p.name)) + fld('Kode SKU', inp('sku', p.sku || '', 'text', 'placeholder="otomatis jika kosong"')) +
-    fld('Kategori', '<select name="cat">' + opt(cats, p.cat) + '</select>') + fld('Merek', inp('brand', p.brand || '')) + '</div>' +
+    fld('Kategori', '<select name="cat" data-ch="pfCatNew">' + opt(cats, p.cat) + '<option value="__new">+ Kategori baru…</option></select>') + fld('Merek', inp('brand', p.brand || '')) + '</div>' +
     fld('Deskripsi', '<textarea name="desc" rows="2">' + esc(p.desc || '') + '</textarea>');
   h += '<h3 style="margin-top:6px">Satuan & harga</h3><p class="mu" style="margin-top:-4px">Baris pertama = <b>satuan dasar</b> (stok dihitung dalam satuan ini). Satuan lain = kelipatan satuan dasar. Contoh telur: butir=1, rak=30. Beras: kg=1, liter=0,8 (1 liter beras ± 0,8 kg), karung=25. Harga kosong = dihitung otomatis dari harga satuan dasar.</p>';
   h += '<div class="tw"><table id="pfUnits"><tr><th>Satuan</th><th>Isi (x dasar)</th><th>Eceran</th><th>Grosir</th><th>Reseller</th><th>Barcode</th><th></th></tr>';
@@ -79,6 +79,10 @@ ACT.pfUnitAdd = function () {
   pfRead(); var used = PF.units.map(function (u) { return u.n; }), free = S().units.filter(function (u) { return used.indexOf(u) < 0; })[0] || ('satuan' + PF.units.length);
   PF.units.push({ n: free, f: 1 }); prodForm(!PF.id);
 };
+ACT.pfCatNew = function (el) {
+  if (el.value !== '__new') return;
+  var i = document.createElement('input'); i.name = 'cat'; i.placeholder = 'nama kategori, misal: Beras Premium'; el.replaceWith(i); i.focus();
+};
 ACT.pfUnitName = function (el) {
   if (el.value !== '__new') return;
   var i = document.createElement('input'); i.className = 'uN'; i.placeholder = 'nama satuan'; i.style.minWidth = '90px';
@@ -92,8 +96,12 @@ ACT.prodSave = function () {
   var names = p.units.map(function (u) { return u.n; });
   if (names.some(function (n) { return !n || n === '__new'; })) return toast('Isi nama satuan', true);
   if (names.some(function (n, i) { return names.indexOf(n) !== i; })) return toast('Nama satuan tidak boleh dobel', true);
-  var newU = names.filter(function (n) { return S().units.indexOf(n) < 0; });
-  if (newU.length && isBoss()) DB.upd('settings', 'main', { units: S().units.concat(newU) });
+  p.cat = String(p.cat || '').trim(); if (!p.cat || p.cat === '__new') return toast('Isi nama kategori', true);
+  var same = S().categories.filter(function (c) { return c.toLowerCase() === p.cat.toLowerCase(); })[0]; if (same) p.cat = same; // hindari kategori dobel beda huruf besar/kecil
+  var newU = names.filter(function (n) { return S().units.indexOf(n) < 0; }), setUpd = {};
+  if (newU.length) setUpd.units = S().units.concat(newU);
+  if (!same) setUpd.categories = S().categories.concat([p.cat]);
+  if (Object.keys(setUpd).length && isBoss()) DB.upd('settings', 'main', setUpd);
   var isNew = !p.id, id = p.id || newId();
   if (!p.sku) p.sku = (p.cat || 'P').slice(0, 3).toUpperCase() + '-' + String(DB.all('products').length + 1).padStart(4, '0');
   var dup = DB.all('products').filter(function (x) { return x.id !== id && (x.sku || '').toLowerCase() === p.sku.toLowerCase(); })[0];
