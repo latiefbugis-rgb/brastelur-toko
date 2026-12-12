@@ -153,7 +153,7 @@ L.calcSale = function (d) {
     var p = prod(it.pid), u = unitOf(p, it.unit), qty = nz(it.qty), price = nz(it.price), disc = nz(it.disc);
     var line = r2(qty * price - disc), base = r2(qty * u.f);
     sub += line;
-    return { pid: it.pid, name: p ? p.name : it.name, unit: u.n, f: u.f, qty: qty, price: price, disc: disc, sub: line, base: base, cost: p ? L.peekCost(it.pid, base, pctx) : 0 };
+    return { pid: it.pid, name: p ? p.name : it.name, unit: u.n, f: u.f, qty: qty, price: price, disc: disc, sub: line, base: base, cost: it.fixCost != null ? r2(nz(it.fixCost)) : p ? L.peekCost(it.pid, base, pctx) : 0 };
   });
   var disc = nz(d.disc), promo = d.promo ? DB.all('promos').filter(function (x) { return x.code === d.promo; })[0] : null, promoDisc = 0;
   if (promo) promoDisc = promo.type === '%' ? Math.round((sub - disc) * nz(promo.val) / 100) : nz(promo.val);
@@ -208,6 +208,7 @@ L.saveSale = function (d) {
   ops.unshift({ t: 'set', c: 'sales', id: id, d: sale });
   if (!hist) pays.forEach(function (x) { L.cash(ops, x.acc, x.amt, 'jual', id, no, x.m.toUpperCase() + (c.cust ? ' · ' + c.cust.name : '')); });
   if (hist) sale.hist = true;
+  if (d.imp) sale.imp = d.imp;
   if (c.cashOut > 0) {
     var who = c.cust ? ' · ' + c.cust.name : '';
     outSrc.forEach(function (x) { L.cash(ops, x.acc, x.amt, 'transfer', id, no, 'Ditukar tunai di laci (' + x.m.toUpperCase() + ')' + who, { cashOut: 'masuk' }); });

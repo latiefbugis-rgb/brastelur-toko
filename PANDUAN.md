@@ -190,6 +190,19 @@ Transaksi seperti ini bertanda **data lama** di daftar. Data lama yang hanya dic
 
 **Urutan yang disarankan:** (1) isi saldo awal setiap akun dan stok awal setiap produk sesuai kondisi **hari ini**, (2) catat utang supplier lama dan penjualan lama dengan **centang**. Dengan cara ini stok dan saldo tidak terhitung dua kali.
 
+## Impor penjualan lama dari spreadsheet
+Buka **Kasir → 📥 Impor penjualan lama** (khusus owner dan manager). Fitur ini untuk penjualan sebelum memakai aplikasi. Tidak perlu data supplier atau barang masuk.
+
+1. Pilih file **Excel/CSV**, atau blok tabel di Google Sheets (termasuk baris judul kolom), salin, lalu tekan **Tempel dari Google Sheets**.
+2. Kolom yang dikenali: Tanggal, Nama produk, Jumlah/Qty, Harga jual, Modal, dan bila ada: Kategori, Satuan, Total, No. nota, Metode bayar, Pelanggan, Kanal. Kolom *Untung* diabaikan karena dihitung sendiri. Kalau satu sheet = satu hari dan nama sheet berupa tanggal (`1`, `Tgl 2`, `03-12`), tanggal diambil dari nama sheet; isi **Bulan**-nya.
+3. Periksa tabel **Produk**:
+   - Nama yang sama dengan produk di aplikasi otomatis dicocokkan; yang belum ada dibuat sebagai produk baru (stok 0). Pilih satuannya (misal karung, kg, liter).
+   - **Harga normal** = harga jual yang paling sering dipakai. Harga di bawahnya dicatat sebagai **potongan harga**.
+   - **Modal** dipakai per baris, jadi perubahan modal di tengah bulan ikut terhitung di laba hari itu. Kalau modal terakhir berbeda dengan modal di aplikasi, centang **Ubah modal** agar modal produk (dan stok yang tersisa) mengikuti modal terakhir.
+4. Pilih cara mengelompokkan transaksi (per nota, satu transaksi per hari, atau per baris), lalu tekan **Impor**.
+
+Penjualan tercatat sebagai **data lama**: masuk laporan omzet, laba, dan produk terlaris pada tanggal aslinya, tetapi **stok dan saldo hari ini tidak berubah**. Transaksi bertanda *tempo/belum bayar* dengan pelanggan terdaftar menjadi piutang pelanggan. Mengimpor file yang sama dua kali aman: transaksi yang sudah diimpor dilewati.
+
 ## Cocokkan mutasi bank (Mandiri & BRI)
 Aplikasi tidak tersambung langsung ke bank. Sebagai gantinya, unggah file mutasi rekening dan aplikasi mencocokkannya dengan catatan kasir dan keuangan. File hanya dibaca di perangkat Anda, tidak dikirim ke mana pun. Menu ini hanya untuk owner dan manager.
 

@@ -11,7 +11,8 @@ page('pos', {
   title: 'Kasir', icon: '🧾',
   render: function (q) {
     var t = q.tab || 'kasir';
-    var h = tabs('pos', t, [['kasir', 'Kasir'], ['riwayat', 'Riwayat transaksi'], ['piutang', 'Piutang pelanggan'], ['laci', 'Laci kasir']]);
+    var h = tabs('pos', t, [['kasir', 'Kasir'], ['riwayat', 'Riwayat transaksi'], ['piutang', 'Piutang pelanggan'], ['laci', 'Laci kasir']].concat(isBoss() ? [['impor', '📥 Impor penjualan lama']] : []));
+    if (t === 'impor') return h + posImport();
     if (t === 'riwayat') return h + posHistory(q);
     if (t === 'laci') return h + finDrawer();
     if (t === 'piutang') return h + posReceivables();
