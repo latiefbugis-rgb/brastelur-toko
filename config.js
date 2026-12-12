@@ -7,12 +7,12 @@
 // 1) Salin dari Firebase Console > Project settings > Your apps > firebaseConfig
 //    PAKAI PROJECT FIREBASE BARU, jangan project absensi.
 window.FIREBASE_CONFIG = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "AIzaSyDjo5BMeAD6qFJ2jpSiqYiN-x4DixcVVac",
+  authDomain: "brastelur-toko.firebaseapp.com",
+  projectId: "brastelur-toko",
+  storageBucket: "brastelur-toko.firebasestorage.app",
+  messagingSenderId: "889575318376",
+  appId: "1:889575318376:web:d580c07609080f77c5ecdd"
 };
 
 // 2) Email Gmail owner (boleh lebih dari satu). Owner bisa membuka semua menu.
