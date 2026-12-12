@@ -54,7 +54,7 @@ h3 { font-size: 15px; margin-bottom: 8px; }
 .ok { color: var(--ok); } .bad { color: var(--bad); } .warn { color: var(--warn); }
 .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 9px; background: #e8edf4; color: #334; white-space: nowrap; }
-.tag.ok { background: #dff3e7; color: var(--ok); } .tag.bad { background: #fbe3e0; color: var(--bad); } .tag.warn { background: #fdf0d5; color: #8a5a00; }
+.tag.ok { background: #dff3e7; color: var(--ok); } .tag.info { background: #e3eefc; color: #1d4f91; } .tag.bad { background: #fbe3e0; color: var(--bad); } .tag.warn { background: #fdf0d5; color: #8a5a00; }
 
 .btn, button.b { text-decoration: none; display: inline-block; text-align: center; border: 0; background: var(--navy2); color: #fff; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; white-space: nowrap; }
 .btn:hover { background: #15803d; }

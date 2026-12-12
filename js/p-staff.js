@@ -93,17 +93,37 @@ ACT.myTaskCount = function (el) {
 
 /* ---------- SOP & alur kerja ---------- */
 var SOP_CATS = ['Kasir & penjualan', 'Gudang & stok', 'Kebersihan & kerapian', 'Pelayanan pelanggan', 'Keuangan', 'Umum'];
+var SOP_SAMPLES = [['sp1', 'Membuka toko', 'Umum', 'Toko siap melayani tepat waktu, bersih dan rapi', 'Setiap pagi, 15 menit sebelum jam buka', ['Datang 15 menit sebelum jam buka, pakai seragam & name tag', 'Buka pintu, nyalakan lampu dan kipas/AC', 'Buka laci kasir di menu Kasir → Laci: hitung uang modal, ketik jumlahnya', 'Cek telur di rak depan: pisahkan yang retak/pecah dan laporkan lewat tombol "Lapor rusak/hilang" di Kasir', 'Lap etalase dan timbangan, pastikan timbangan menunjuk nol', 'Centang Checklist pembukaan toko di menu Operasional'], 'Jangan membuka toko sebelum laci kasir dihitung.'],
+        ['sp2', 'Melayani pembeli di kasir', 'Kasir & penjualan', 'Transaksi cepat, benar dan tercatat', 'Setiap ada pembeli', ['Sapa pembeli dengan salam dan senyum', 'Tanyakan nama/nomor WA bila pelanggan tetap, pilih di kolom pelanggan', 'Scan barcode atau cari produk, pilih satuannya (butir/rak/kg/liter/karung)', 'Sebutkan total, terima uang, pilih metode bayar (tunai/transfer/QRIS, bisa digabung)', 'QRIS & transfer: tunggu notifikasi berhasil di HP toko sebelum barang diserahkan', 'Kalau bayar belakangan, tekan "Bayar nanti (tempo)" dan pastikan nomor WA pelanggan benar', 'Cetak nota atau kirim nota lewat WhatsApp'], 'Dilarang memberi diskon di luar promo tanpa izin manager.'],
+        ['sp3', 'Telur pecah / barang rusak / hilang', 'Gudang & stok', 'Stok di aplikasi sama dengan stok di rak', 'Setiap menemukan barang rusak, pecah, kedaluwarsa atau kurang', ['Pisahkan barang yang rusak dari rak jual', 'Buka Kasir → tombol "Lapor rusak/hilang"', 'Pilih produk, jenis (rusak / kedaluwarsa / hilang), isi jumlah dan satuannya', 'Tulis penyebab singkat (misal: jatuh saat bongkar, retak dari supplier)', 'Simpan. Stok otomatis berkurang dan owner melihat laporannya di dashboard', 'Kalau rusak dari supplier, foto dan simpan barangnya untuk diretur'], 'Jangan membuang barang rusak dari supplier sebelum dicek manager.'],
+        ['sp4', 'Menerima barang dari supplier', 'Gudang & stok', 'Barang yang masuk sesuai pesanan dan tercatat', 'Saat barang supplier datang', ['Cocokkan surat jalan dengan PO (jenis, jumlah, ukuran)', 'Hitung dan periksa kualitas: telur retak, karung bocor, tanggal kedaluwarsa', 'Catat yang kurang/rusak di surat jalan dan minta tanda tangan sopir', 'Manager/owner input penerimaan di menu Pembelian', 'Susun barang baru di BELAKANG barang lama (yang lama dijual duluan)'], 'Barang lama harus keluar lebih dulu (FIFO).'],
+        ['sp5', 'Menutup toko & setor uang', 'Keuangan', 'Uang di laci cocok dengan catatan kasir', 'Setiap malam saat tutup', ['Hitung uang di laci per pecahan', 'Buka Kasir → Laci → Tutup laci, ketik jumlah uang yang dihitung', 'Kalau ada selisih, tulis penyebabnya dan lapor ke manager', 'Masukkan uang setoran ke amplop, serahkan ke manager/owner', 'Matikan lampu, kunci pintu, centang Checklist penutupan toko'], 'Jangan menutup laci tanpa menghitung uang fisik.'],
+        ['sp6', 'Mengemas ulang kurma', 'Gudang & stok', 'Kemasan rapi, berat tepat, stok tercatat', 'Saat stok pack menipis', ['Cuci tangan, pakai sarung tangan dan masker', 'Timbang tiap pack: 1 kg / 500 g / 250 g (toleransi +5 g)', 'Tempel label dan barcode', 'Catat di Persediaan → Kemas ulang: jumlah curah yang dipakai, jumlah pack jadi dan susut', 'Simpan pack di etalase kurma, sisa curah ke gudang sejuk']],
+  ['al1', 'Alur pesanan WhatsApp sampai diantar', 'Pelayanan pelanggan', 'Pesanan online tercatat, dikemas, diantar dan dibayar tanpa terlewat', 'Setiap ada pesanan lewat WhatsApp / Instagram', ['Admin/Kasir: balas chat, pastikan barang, jumlah, alamat dan cara bayar', 'Kasir: buat transaksi di Kasir, pilih sumber WhatsApp, isi alamat kirim dan ongkir', 'Kasir: kirim nota digital ke pelanggan lewat tombol WA', 'Gudang: kemas pesanan, cek ulang isi dengan nota', 'Pengantar: buka menu Antar → Berangkat, kabari pelanggan', 'Pengantar: setelah sampai, foto bukti, terima uang bila bayar di tempat, tekan Sudah sampai', 'Kasir: pastikan uang antar masuk laci / transfer sudah masuk rekening'], 'Pesanan yang belum dibayar wajib dicatat sebagai tempo atas nama pelanggan.', 'alur'],
+  ['al2', 'Alur pembelian ke supplier sampai lunas', 'Gudang & stok', 'Barang datang sesuai pesanan, stok dan utang tercatat, dibayar tepat waktu', 'Saat stok menyentuh batas minimum', ['Owner/Manager: cek peringatan stok minimum, buat PO di menu Pembelian', 'Owner/Manager: kirim PO ke supplier lewat WA', 'Karyawan: saat barang datang, cocokkan dengan PO lalu input di menu Barang masuk (foto nota)', 'Aplikasi: laporan barang masuk terkirim ke grup WA', 'Manager: cek dan setujui barang masuk, stok bertambah otomatis', 'Keuangan: bayar sebelum jatuh tempo di Pembelian → Utang supplier', 'Keuangan: kirim bukti bayar ke supplier dan grup WA'], 'Barang rusak / kurang dari supplier dicatat sebagai retur, jangan dihapus.', 'alur'],
+  ['al3', 'Alur kasbon karyawan', 'Keuangan', 'Kasbon tercatat dan memotong gaji secara otomatis', 'Saat karyawan membutuhkan kasbon', ['Karyawan: ajukan di menu Kasbon, isi jumlah dan keperluan', 'Owner/Manager: periksa sisa gaji berjalan, setujui atau tolak', 'Owner/Manager: serahkan uang dan tandai Dibayar (pilih dari laci atau rekening)', 'Aplikasi: kasbon terkirim ke absensi dan memotong sisa gaji', 'Saat gajian: bayarkan sisa gaji sesuai rekap absensi'], '', 'alur'],
+  ['al4', 'Alur shift kasir & setor uang', 'Keuangan', 'Uang laci selalu cocok antara pergantian shift', 'Setiap pergantian shift dan tutup toko', ['Kasir shift 1: buka laci dan hitung modal awal', 'Kasir shift 1: saat ganti shift, buka Laporan shift: hitung uang besar, uang kecil dan pengeluaran laci', 'Kasir shift 1: kirim laporan shift ke grup WA', 'Kasir shift 2: hitung ulang uang laci, lanjutkan dengan modal yang sama', 'Kasir terakhir: tutup laci, setor uang besar ke owner / rekening', 'Owner: cek selisih di Keuangan → Laci kasir'], 'Selisih lebih dari Rp5.000 wajib dilaporkan hari itu juga.', 'alur']
+];
+function sopDoc(x, read) { return { title: x[1], cat: x[2], goal: x[3], when: x[4], steps: x[5], note: x[6] || '', kind: x[7] || 'sop', role: 'semua', active: true, read: read || {}, updated: Date.now() }; }
+var SOP_KINDS = [{ v: 'sop', l: 'SOP' }, { v: 'alur', l: 'Alur kerja' }];
+function sopKind(s) { return s.kind === 'alur' ? 'alur' : 'sop'; }
 page('sop', {
   title: 'SOP & alur kerja', short: 'SOP', icon: '📘',
   render: function (q) {
-    var boss = isBoss(), emp = myEmp(), cat = q.cat || '';
-    var list = sortBy(DB.all('sops').filter(function (s) { return (boss || s.active !== false) && (!cat || s.cat === cat) && (boss || !s.role || s.role === 'semua' || s.role === ME.role); }), function (s) { return (s.cat || '') + (s.order || 0) + s.title; });
-    var h = '<div class="card row">' + (boss ? '<button class="btn a" data-act="sopEdit">+ SOP baru</button>' : '') + '<select data-ch="sopCat" style="width:auto">' + opt(SOP_CATS, cat, 'Semua kategori') + '</select><span class="mu">Ketuk judul untuk membaca langkah-langkahnya.</span></div>';
-    if (!list.length) return h + '<div class="card">' + empty('Belum ada SOP') + '</div>';
+    var boss = isBoss(), emp = myEmp(), cat = q.cat || '', kind = q.kind || '';
+    var list = sortBy(DB.all('sops').filter(function (s) { return (boss || s.active !== false) && (!cat || s.cat === cat) && (!kind || sopKind(s) === kind) && (boss || !s.role || s.role === 'semua' || s.role === ME.role); }), function (s) { return (s.cat || '') + (s.order || 0) + s.title; });
+    var tab = function (v, l) { return '<a class="btn ' + (kind === v ? '' : 'o ') + 'sm" href="' + link('sop', { cat: cat, kind: v }) + '">' + l + '</a>'; };
+    var h = '<div class="card row">' + tab('', 'Semua') + tab('sop', '📘 SOP') + tab('alur', '🔀 Alur kerja') + '<span class="sp"></span>' +
+      (boss ? '<button class="btn a" data-act="sopEdit" data-kind="sop">+ SOP baru</button><button class="btn a" data-act="sopEdit" data-kind="alur">+ Alur kerja baru</button>' : '') +
+      '<select data-ch="sopCat" style="width:auto">' + opt(SOP_CATS, cat, 'Semua kategori') + '</select></div>' +
+      '<p class="mu" style="margin:-4px 2px 10px"><b>SOP</b> = cara baku mengerjakan satu pekerjaan. <b>Alur kerja</b> = urutan proses dari awal sampai selesai, siapa mengerjakan apa. Ketuk judul untuk membaca langkah-langkahnya.</p>';
+    var missing = SOP_SAMPLES.filter(function (x) { return !DB.all('sops').some(function (s) { return s.title === x[1]; }); });
+    if (boss && missing.length) h += '<div class="alert warn">Tersedia ' + missing.length + ' contoh SOP & alur kerja toko (buka toko, kasir, telur pecah, terima barang, tutup & setor, kemas ulang, pesanan WA, pembelian, kasbon, shift kasir). <button class="btn sm" data-act="sopSeed">Pasang contoh</button> <span class="mu">— bisa diubah atau dihapus setelahnya.</span></div>';
+    if (!list.length) return h + '<div class="card">' + empty(kind === 'alur' ? 'Belum ada alur kerja' : 'Belum ada SOP') + '</div>';
     var who = emp ? emp.id : ME.email;
     h += '<div class="grid g2">' + list.map(function (s) {
       var readers = s.read || {}, n = Object.keys(readers).length, mine = readers[who];
-      return '<div class="card"><div class="row"><span class="tag">' + esc(s.cat || 'Umum') + '</span>' + (s.active === false ? '<span class="tag bad">nonaktif</span>' : '') + '<span class="sp"></span>' + (mine ? '<span class="tag ok">✔ sudah paham</span>' : '<span class="tag warn">belum dibaca</span>') + '</div>' +
+      return '<div class="card"><div class="row"><span class="tag ' + (sopKind(s) === 'alur' ? 'info' : '') + '">' + (sopKind(s) === 'alur' ? '🔀 Alur kerja' : '📘 SOP') + '</span><span class="tag">' + esc(s.cat || 'Umum') + '</span>' + (s.active === false ? '<span class="tag bad">nonaktif</span>' : '') + '<span class="sp"></span>' + (mine ? '<span class="tag ok">✔ sudah paham</span>' : '<span class="tag warn">belum dibaca</span>') + '</div>' +
         '<h3 style="margin:8px 0 4px"><a href="#" data-act="sopView" data-id="' + s.id + '">' + esc(s.title) + '</a></h3><div class="mu">' + (s.steps || []).length + ' langkah' + (s.goal ? ' · ' + esc(s.goal) : '') + (boss ? ' · dipahami ' + n + ' orang' : '') + '</div></div>';
     }).join('') + '</div>';
     if (boss) {
@@ -116,11 +136,20 @@ page('sop', {
     return h;
   }
 });
-ACT.sopCat = function (el) { go(link('sop', { cat: el.value })); };
+ACT.sopCat = function (el) { go(link('sop', { cat: el.value, kind: parseHash().q.kind || '' })); };
+ACT.sopSeed = function () {
+  if (!isBoss()) return;
+  var have = DB.all('sops').map(function (s) { return s.title; });
+  var ops = SOP_SAMPLES.filter(function (x) { return have.indexOf(x[1]) < 0; }).map(function (x) { var d = sopDoc(x); d.by = ME.email; return { t: 'set', c: 'sops', id: newId(), d: d }; });
+  var n = ops.length; if (!n) return;
+  L.audit(ops, 'Pasang contoh SOP & alur kerja', n + ' dokumen');
+  DB.commit(ops).then(function () { toast(n + ' contoh dipasang. Sesuaikan isinya dengan kebiasaan toko Anda.'); });
+};
+function sopStep(x) { var m = /^([^:]{2,30}):\s+(.+)$/.exec(x); return m ? '<b>' + esc(m[1]) + '</b><br>' + esc(m[2]) : esc(x); }
 ACT.sopView = function (el) {
   var s = DB.get('sops', el.dataset.id), emp = myEmp(), who = emp ? emp.id : ME.email, mine = (s.read || {})[who];
   modal(esc(s.title), (s.goal ? '<p><b>Tujuan:</b> ' + esc(s.goal) + '</p>' : '') + (s.when ? '<p><b>Kapan:</b> ' + esc(s.when) + '</p>' : '') +
-    '<div class="flow">' + (s.steps || []).map(function (x, i) { return '<div class="st"><div class="no">' + (i + 1) + '</div><div class="tx">' + esc(x) + '</div></div>'; }).join('') + '</div>' +
+    '<div class="flow">' + (s.steps || []).map(function (x, i) { return '<div class="st"><div class="no">' + (i + 1) + '</div><div class="tx">' + sopStep(x) + '</div></div>'; }).join('') + '</div>' +
     (s.note ? '<div class="card flat" style="background:#fbf6e8"><b>Penting:</b> ' + esc(s.note) + '</div>' : '') +
     '<div class="row end">' + (isBoss() ? '<button class="btn o" id="sopEd">Ubah</button><span class="sp"></span>' : '') + (mine ? '<span class="tag ok">✔ Anda sudah menandai paham (' + fdate(mine.at) + ')</span>' : '<button class="btn a" id="sopOk">Saya sudah membaca & paham</button>') + '</div>');
   if ($('sopOk')) $('sopOk').onclick = function () {
@@ -130,11 +159,11 @@ ACT.sopView = function (el) {
   if ($('sopEd')) $('sopEd').onclick = function () { ACT.sopEdit({ dataset: { id: s.id } }); };
 };
 ACT.sopEdit = function (el) {
-  var s = el.dataset.id ? DB.get('sops', el.dataset.id) : { cat: 'Umum', role: 'semua', steps: [] };
-  modal(s.id ? 'Ubah SOP' : 'SOP baru', '<div id="sopF">' + fld('Judul', inp('title', s.title)) +
-    '<div class="fr">' + fld('Kategori', '<select name="cat">' + opt(SOP_CATS, s.cat) + '</select>') + fld('Untuk', '<select name="role">' + opt([{ v: 'semua', l: 'Semua' }, { v: 'karyawan', l: 'Karyawan' }, { v: 'manager', l: 'Manager' }], s.role) + '</select>') + '</div>' +
+  var s = el.dataset.id ? DB.get('sops', el.dataset.id) : { cat: 'Umum', role: 'semua', steps: [], kind: el.dataset.kind || 'sop' }, al = sopKind(s) === 'alur';
+  modal((s.id ? 'Ubah ' : 'Buat ') + (al ? 'alur kerja' : 'SOP'), '<div id="sopF">' + fld('Judul', inp('title', s.title)) +
+    '<div class="fr">' + fld('Jenis', '<select name="kind">' + opt(SOP_KINDS, sopKind(s)) + '</select>') + fld('Kategori', '<select name="cat">' + opt(SOP_CATS, s.cat) + '</select>') + fld('Untuk', '<select name="role">' + opt([{ v: 'semua', l: 'Semua' }, { v: 'karyawan', l: 'Karyawan' }, { v: 'manager', l: 'Manager' }], s.role) + '</select>') + '</div>' +
     fld('Tujuan', inp('goal', s.goal)) + fld('Kapan dilakukan', inp('when', s.when)) +
-    fld('Langkah-langkah (satu baris = satu langkah)', '<textarea name="steps" rows="8">' + esc((s.steps || []).join('\n')) + '</textarea>') +
+    fld('Langkah-langkah (satu baris = satu langkah)' + (al ? '. Tulis siapa yang mengerjakan di depan, misal: <i>Kasir: buat transaksi…</i>' : ''), '<textarea name="steps" rows="8">' + esc((s.steps || []).join('\n')) + '</textarea>') +
     fld('Catatan penting / larangan', inp('note', s.note)) +
     '<label class="check"><input type="checkbox" name="active"' + (s.active === false ? '' : ' checked') + '> Aktif</label></div>' +
     '<div class="row end">' + (s.id ? '<button class="btn r" id="sopDel">Hapus</button><span class="sp"></span>' : '') + (s.id ? '<label class="check" style="margin-right:auto"><input type="checkbox" id="sopReset"> Minta semua membaca ulang</label>' : '') + '<button class="btn" id="sopGo">Simpan</button></div>');
@@ -144,7 +173,7 @@ ACT.sopEdit = function (el) {
     d.active = !!d.active; d.updated = Date.now(); d.by = ME.email;
     var ops = [{ t: s.id ? 'upd' : 'set', c: 'sops', id: s.id || newId(), d: d }];
     if (s.id && $('sopReset') && $('sopReset').checked) ops.push({ t: 'rep', c: 'sops', id: s.id, d: { read: {} } });
-    DB.commit(ops).then(function () { closeModal(); toast('SOP tersimpan'); });
+    DB.commit(ops).then(function () { closeModal(); toast((d.kind === 'alur' ? 'Alur kerja' : 'SOP') + ' tersimpan'); });
   };
   if ($('sopDel')) $('sopDel').onclick = function () { DB.del('sops', s.id).then(closeModal); };
 };
