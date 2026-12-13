@@ -45,6 +45,8 @@ ACT.mgList = function () {
       return '<tr><td><b>' + esc(x.base) + '</b></td><td>' + x.items.map(function (i) { return esc(i.p.name); }).join('<br>') + '</td><td><button class="btn sm" data-act="mgOpen" data-ids="' + x.items.map(function (i) { return i.p.id; }).join(',') + '" data-base="' + esc(x.base) + '">Gabungkan…</button></td></tr>';
     }).join('') + '</table></div>';
   } else h += '<p class="mu">Tidak ada saran otomatis. Pilih sendiri produknya di bawah.</p>';
+  var merged = DB.all('products').filter(function (p) { return (p.aliases || []).length; });
+  if (merged.length) h += '<h3 style="margin-top:14px">Produk hasil gabungan</h3><div class="tw"><table>' + merged.map(function (p) { return '<tr><td><b>' + esc(p.name) + '</b><div class="mu">dari ' + p.aliases.map(function (a) { return esc(a.n); }).join(', ') + '</div></td><td><button class="btn o sm" data-act="mgSplitOpen" data-id="' + p.id + '">✂ Pisahkan lagi…</button></td></tr>'; }).join('') + '</table></div>';
   var ps = sortBy(DB.all('products').filter(function (p) { return p.active !== false; }), function (p) { return p.name.toLowerCase(); });
   h += '<h3 style="margin-top:14px">Pilih sendiri</h3><input id="mgQ" placeholder="Cari produk…" data-in="mgFilter" style="margin-bottom:6px"><div id="mgPick" style="max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px">' +
     ps.map(function (p) { return '<label class="f inl mgRow" style="display:flex;margin:2px 0" data-n="' + esc(p.name.toLowerCase()) + '"><input type="checkbox" class="mgC" value="' + p.id + '"> ' + esc(p.name) + ' <span class="mu">· ' + esc(fmtQty(p, nz(p.stock))) + '</span></label>'; }).join('') +
@@ -76,6 +78,7 @@ ACT.mgOpen = function (el) {
         '<td style="text-align:center"><input type="checkbox" class="mgO" data-i="' + i + '"' + (r.off ? '' : ' checked') + '></td></tr>';
     }).join('') + '</table></div>' +
     '<p class="mu">Produk yang berisi 1 (atau yang pertama) dipakai sebagai produk gabungan; produk lain dihapus setelah datanya dipindah. Nama lama disimpan supaya impor penjualan berikutnya otomatis masuk ke produk gabungan. Proses ini tidak bisa dibatalkan: kalau ragu, unduh <b>backup</b> dulu di Pengaturan.</p>' +
+    '<label class="f inl"><input type="checkbox" id="mgBk" checked> Unduh backup dulu sebelum menggabung</label>' +
     '<div class="row end"><button class="btn o" data-act="mgList">Kembali</button><button class="btn" data-act="mgGo">Gabungkan</button></div>';
   modal('Gabungkan jadi satu produk', h, true);
 };
@@ -98,6 +101,7 @@ ACT.mgGo = function (el) {
   units.sort(function (a, b) { return a.f - b.f; });
   if (!units.some(function (u) { return !u.off; })) return toast('Minimal satu satuan dijual di kasir', true);
   var tgt = (rows.filter(function (r) { return Math.abs(r.f - 1) < 1e-9; })[0] || rows[0]).p;
+  if ($('mgBk') && $('mgBk').checked && ACT.bkDown) ACT.bkDown();
   el.disabled = true;
   var res = mgApply(tgt, name, units, rows);
   DB.commit(res.ops).then(function () {
@@ -154,4 +158,110 @@ function mgApply(tgt, name, units, rows) {
   if (add.length && isBoss()) ops.push({ t: 'upd', c: 'settings', id: 'main', d: { units: su.concat(add) } });
   L.audit(ops, 'Gabungkan produk', name, rows.map(function (r) { return r.p.name + ' → ' + r.n; }).join(', '));
   return { ops: ops, n: n };
+}
+
+/* ---------- pisahkan produk (kebalikan gabungkan) ---------- */
+// Setiap satuan yang dipilih menjadi produk sendiri lagi. Riwayat penjualan/retur/pembelian dibagi menurut satuannya.
+// Stok tidak bisa dipastikan dari riwayat (stok gabungan sudah tercampur), jadi diisi dari hitungan fisik.
+ACT.mgSplitOpen = function (el) {
+  if (ME.role !== 'owner') return toast('Hanya owner yang bisa memisahkan produk', true);
+  var p = prod(el.dataset.id), us = unitsOf(p), al = p.aliases || [];
+  if (us.length < 2) return toast('Produk ini hanya punya satu satuan', true);
+  var stock = nz(p.stock), rest = stock;
+  var est = {}; us.slice().sort(function (a, b) { return b.f - a.f; }).forEach(function (u) { var q = Math.floor(rest / u.f + 1e-9); est[u.n] = q; rest = rq(rest - q * u.f); });
+  var h = '<p class="mu">Setiap satuan yang dicentang menjadi <b>produk sendiri</b> lagi. Riwayat penjualan, retur, dan pembelian dipindah sesuai satuannya (misalnya semua penjualan "rak" pindah ke produk rak). Satuan yang tidak dicentang tetap di produk ini.</p>' +
+    '<p class="mu"><b>Stok:</b> stok gabungan sekarang <b>' + esc(fmtQty(p, stock)) + '</b>. Stok setiap produk tidak bisa dihitung ulang dari riwayat, jadi isi dari <b>hitungan fisik</b>. Angka awal hanya perkiraan.</p>' +
+    '<div class="tw"><table><tr><th>Pisahkan</th><th>Satuan</th><th>Nama produk</th><th>Stok fisik (dalam satuan ini)</th><th>Eceran</th></tr>' +
+    us.map(function (u, i) {
+      var a = al.filter(function (x) { return x.u === u.n; })[0];
+      return '<tr><td style="text-align:center"><input type="checkbox" class="spC" data-i="' + i + '" data-in="spSum"' + (a || !al.length ? ' checked' : '') + '></td><td>' + esc(u.n) + ' <span class="mu">(isi ' + num(u.f, 4) + ')</span></td>' +
+        '<td><input class="spN" data-i="' + i + '" value="' + esc(a ? a.n : p.name + ' ' + u.n) + '"></td>' +
+        '<td><input class="spQ" data-i="' + i + '" type="number" step="any" data-in="spSum" value="' + (est[u.n] || 0) + '" style="width:110px"></td><td class="num">' + rp(nz(u.retail) || nz(us[0].retail) * u.f) + '</td></tr>';
+    }).join('') + '</table></div><p class="mu" id="spInfo"></p>' +
+    '<label class="f inl"><input type="checkbox" id="spBk" checked> Unduh backup dulu sebelum memisahkan</label>' +
+    '<div class="row end"><button class="btn o" data-act="closeModal">Batal</button><button class="btn" data-act="spGo" data-id="' + p.id + '">Pisahkan</button></div>';
+  modal('Pisahkan produk: ' + p.name, h, true);
+  ACT.spSum();
+};
+ACT.spSum = function () {
+  var p = prod(document.querySelector('[data-act="spGo"]').dataset.id), us = unitsOf(p), tot = 0;
+  us.forEach(function (u, i) { tot += nz(document.querySelector('.spQ[data-i="' + i + '"]').value) * u.f; });
+  var d = rq(tot - nz(p.stock));
+  $('spInfo').innerHTML = 'Total yang diisi: <b>' + esc(fmtQty(p, tot)) + '</b>' + (Math.abs(d) > 1e-6 ? ' · <span style="color:var(--bad)">selisih ' + (d > 0 ? '+' : '') + esc(num(d, 2)) + ' ' + esc(us[0].n) + ' dari stok tercatat (dicatat sebagai penyesuaian)</span>' : ' · sama dengan stok tercatat');
+};
+ACT.spGo = function (el) {
+  var p = prod(el.dataset.id), us = unitsOf(p), pick = [], keep = [];
+  us.forEach(function (u, i) {
+    var o = { u: u, name: document.querySelector('.spN[data-i="' + i + '"]').value.trim(), q: nz(document.querySelector('.spQ[data-i="' + i + '"]').value) };
+    (document.querySelector('.spC[data-i="' + i + '"]').checked ? pick : keep).push(o);
+  });
+  if (!pick.length) return toast('Centang minimal satu satuan', true);
+  if (!keep.length && pick.length < 2) return toast('Centang minimal dua satuan, atau sisakan satuan di produk ini', true);
+  if (pick.some(function (o) { return !o.name; })) return toast('Isi nama setiap produk', true);
+  if (pick.some(function (o) { return o.q < 0; }) || keep.some(function (o) { return o.q < 0; })) return toast('Stok tidak boleh minus', true);
+  var nms = pick.map(function (o) { return o.name.toLowerCase(); }); if (nms.some(function (n, i) { return nms.indexOf(n) !== i; })) return toast('Nama produk tidak boleh sama', true);
+  if ($('spBk').checked && ACT.bkDown) ACT.bkDown();
+  el.disabled = true;
+  var ops = spApply(p, pick, keep);
+  DB.commit(ops).then(function () { closeModal(); toast('Dipisah menjadi ' + (pick.length + (keep.length ? 1 : 0)) + ' produk'); go(link('products', {})); })
+    .catch(function (e) { el.disabled = false; toast('Gagal: ' + (e.message || e), true); });
+};
+function spApply(p, pick, keep) {
+  var ops = [], ctx = L.ctx(), dest = {}, now = Date.now(), seq = DB.all('products').length;
+  // tujuan per satuan: { id, k } (k = isi lama satuan dasar baru, untuk membagi jumlah)
+  var mainK = keep.length ? Math.min.apply(null, keep.map(function (o) { return o.u.f; })) : 0;
+  keep.forEach(function (o) { dest[o.u.n] = { id: p.id, k: mainK }; });
+  pick.sort(function (a, b) { return a.u.f - b.u.f; });
+  pick.forEach(function (o, i) { o.id = !keep.length && i === 0 ? p.id : newId(); dest[o.u.n] = { id: o.id, k: o.u.f }; });
+  function conv(it, kind) {
+    if (it.pid !== p.id) return null;
+    var d = dest[it.unit] || dest[unitsOf(p)[0].n] || { id: p.id, k: mainK || 1 }, x = Object.assign({}, it), u = unitOf(p, it.unit);
+    if (!dest[it.unit]) { x.unit = Object.keys(dest).filter(function (n) { return dest[n].id === d.id; })[0] || it.unit; x.qty = rq(nz(it.base) / d.k); }
+    x.pid = d.id; x.base = rq(nz(it.base) / d.k);
+    var pn = pick.filter(function (o) { return o.id === d.id; })[0]; if (pn) x.name = pn.name;
+    if (kind === 'sale' && it.lots) x.lots = x.base > 0 ? [{ q: x.base, c: nz(it.cost) / x.base }] : [];
+    if (kind === 'buy') { x.f = rq(nz(u.f) / d.k); if (it.landed != null) x.landed = Math.round(nz(it.landed) * d.k * 10000) / 10000; }
+    return x;
+  }
+  [['sales', 'sale'], ['returns', 'ret'], ['purchases', 'buy']].forEach(function (cc) {
+    DB.all(cc[0]).forEach(function (d) {
+      if (!d.items || !d.items.some(function (it) { return it.pid === p.id; })) return;
+      ops.push({ t: 'upd', c: cc[0], id: d.id, d: { items: d.items.map(function (it) { return conv(it, cc[1]) || it; }) } });
+    });
+  });
+  // jumlah terjual per produk baru
+  var sold = {}, last = {};
+  DB.all('sales').forEach(function (s) { if (s.status === 'batal') return; s.items.forEach(function (it) { if (it.pid !== p.id) return; var d = dest[it.unit] || { id: p.id, k: mainK || 1 }; sold[d.id] = (sold[d.id] || 0) + nz(it.base) / d.k; last[d.id] = Math.max(last[d.id] || 0, s.date); }); });
+  // stok: kosongkan semua lot & stok lama, lalu isi dari hitungan fisik
+  function mv(pid, qty, type, cost, note) { if (Math.abs(qty) > 1e-9) ops.push({ t: 'set', c: 'moves', id: newId(), d: { date: now, pid: pid, qty: rq(qty), type: type, ref: '', refNo: '', cost: r2(cost), note: note, by: ME.email, branch: branch() } }); }
+  var stock = nz(p.stock), sc = keep.length && Math.abs(mainK - 1) > 1e-9 ? mainK : 1;
+  if (stock > 1e-9) { var out = L.lotOut(ops, ctx, p.id, stock); mv(p.id, -stock / sc, 'pisah_keluar', out.cost / stock * sc, 'Pisahkan produk'); }
+  else if (stock < -1e-9) mv(p.id, -stock / sc, 'pisah_keluar', 0, 'Pisahkan produk');
+  var avg = nz(p.cost);
+  // riwayat pergerakan produk utama dikonversi ke satuan dasar barunya supaya jumlahnya tetap cocok
+  if (keep.length && Math.abs(mainK - 1) > 1e-9) DB.all('moves').forEach(function (v) { if (v.pid === p.id) ops.push({ t: 'upd', c: 'moves', id: v.id, d: { qty: rq(nz(v.qty) / mainK), cost: r2(nz(v.cost) * mainK) } }); });
+  var base0 = unitsOf(p)[0];
+  pick.forEach(function (o) {
+    var u = o.u, units = [{ n: u.n, f: 1, retail: nz(u.retail) || nz(base0.retail) * u.f, grosir: nz(u.grosir), reseller: nz(u.reseller), barcode: u.barcode || '' }];
+    var d = { name: o.name, cat: p.cat, brand: p.brand || '', desc: p.desc || '', baseUnit: u.n, units: units, saleUnit: u.n, buyUnit: u.n, minStock: rq(nz(p.minStock) / u.f), location: p.location || '', icon: p.icon || '', photo: p.photo || '',
+      active: true, cost: Math.round(avg * u.f * 10000) / 10000, soldQty: rq(sold[o.id] || 0), lastSold: last[o.id] || 0, aliases: [], updated: now };
+    d.stock = rq(o.q);
+    if (o.id === p.id) ops.push({ t: 'upd', c: 'products', id: o.id, d: d });
+    else { seq++; d.sku = (p.sku ? p.sku + '-' : '') + (u.n.replace(/[^a-z0-9]/gi, '').toUpperCase().slice(0, 4) || 'P' + seq); d.created = now; ops.push({ t: 'set', c: 'products', id: o.id, d: d }); }
+    if (o.q > 0) { L.lotIn(ops, ctx, o.id, o.q, avg * u.f, 'pisah', '', ''); mv(o.id, o.q, 'pisah_masuk', avg * u.f, 'Dipisah dari ' + p.name); }
+  });
+  if (keep.length) {
+    var ku = keep.map(function (o) { var u = Object.assign({}, o.u); u.f = rq(u.f / mainK); return u; }).sort(function (a, b) { return a.f - b.f; });
+    var cnt = sum(keep, function (o) { return o.q * o.u.f; }) / mainK, names = pick.map(function (o) { return o.u.n; });
+    ops.push({ t: 'upd', c: 'products', id: p.id, d: { units: ku, baseUnit: ku[0].n, saleUnit: ku.some(function (u) { return u.n === p.saleUnit; }) ? p.saleUnit : ku[0].n, buyUnit: ku[ku.length - 1].n,
+      stock: rq(cnt), cost: Math.round(avg * mainK * 10000) / 10000, minStock: rq(nz(p.minStock) / mainK), soldQty: rq(sold[p.id] || 0), aliases: (p.aliases || []).filter(function (a) { return names.indexOf(a.u) < 0; }), updated: now } });
+    if (cnt > 0) { L.lotIn(ops, ctx, p.id, cnt, avg * mainK, 'pisah', '', ''); mv(p.id, cnt, 'pisah_masuk', avg * mainK, 'Hitungan saat pisahkan'); }
+  }
+  DB.all('customers').forEach(function (c) {
+    if (!c.special) return; var sp = {}, ch = false;
+    Object.keys(c.special).forEach(function (key) { var pid = key.split('|')[0], un = key.slice(pid.length + 1); if (pid !== p.id) { sp[key] = c.special[key]; return; } ch = true; var d = dest[un]; if (d) sp[d.id + '|' + (d.id === p.id && keep.length ? un : (pick.filter(function (o) { return o.id === d.id; })[0] || { u: { n: un } }).u.n)] = c.special[key]; });
+    if (ch) ops.push({ t: 'rep', c: 'customers', id: c.id, d: { special: sp } });
+  });
+  L.audit(ops, 'Pisahkan produk', p.name, pick.map(function (o) { return o.u.n + ' → ' + o.name + ' (stok ' + num(o.q) + ')'; }).join(', '));
+  return ops;
 }

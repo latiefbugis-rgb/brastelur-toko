@@ -303,4 +303,15 @@ Kalau satu barang terlanjur tercatat sebagai beberapa produk, misalnya **TA Kamp
 
 Yang ikut dipindahkan dan dikonversi ke satuan baru: stok, lot modal (FIFO), riwayat penjualan (termasuk penjualan yang diimpor), retur, pembelian, pergerakan stok, harga khusus pelanggan, dan jumlah terjual. Omzet dan laba tidak berubah. Produk lama dihapus, tetapi namanya disimpan, sehingga impor penjualan berikutnya dengan nama lama (misalnya "TA Kampung Rak") otomatis masuk ke produk gabungan dengan satuan yang benar.
 
-Proses ini tidak bisa dibatalkan. Unduh backup dulu di **Pengaturan** kalau ragu.
+Saat menggabung, aplikasi otomatis mengunduh **backup** (kotak centang di jendela Gabungkan).
+
+### Membatalkan gabungan: Pisahkan produk
+Buka **Produk → 🔗 Gabungkan produk → Produk hasil gabungan → ✂ Pisahkan lagi…** (atau buka produknya lalu tekan **✂ Pisahkan**). Fitur ini khusus owner.
+
+1. Centang satuan yang ingin dijadikan produk sendiri. Nama lama terisi otomatis.
+2. Isi **stok fisik** setiap produk dalam satuannya. Stok gabungan sudah tercampur dan tidak bisa dihitung ulang dari riwayat, jadi hitung barangnya. Angka awal hanya perkiraan, dan selisih dengan stok tercatat dicatat sebagai penyesuaian.
+3. Tekan **Pisahkan**.
+
+Riwayat penjualan, retur, dan pembelian dibagi menurut satuannya: semua penjualan "rak" pindah ke produk rak, "½ rak" ke produk ½ rak, dan seterusnya, termasuk penjualan sesudah digabung. Omzet dan laba tidak berubah. Modal setiap produk diambil dari rata-rata modal gabungan.
+
+Cara lain adalah **Pengaturan → Backup → Pulihkan dari backup** dengan file backup yang diunduh sebelum menggabung. Tetapi transaksi yang dicatat sesudah backup itu bisa tidak cocok lagi, jadi lebih aman memakai Pisahkan.
