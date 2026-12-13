@@ -252,3 +252,20 @@ Buka **Pengaturan → Google Sheets** dan ikuti langkahnya. Aplikasi mengirim sa
 - **Foto produk** disimpan di database dalam ukuran kecil (maks. 600 px) agar hemat kuota.
 - **Data yang dimuat** ke HP/laptop: transaksi 400 hari terakhir (bisa diubah di Pengaturan → Toko). Piutang yang belum lunas selalu dimuat.
 - **Absensi** tetap memakai aplikasi absensi yang terpisah. Isi alamatnya di Pengaturan → Toko agar ada tombol pintas di menu Karyawan.
+
+## Rekap penjualan (harian, mingguan, bulanan, tahunan)
+
+Buka **Laporan → Rekap penjualan** (khusus owner/manager, atau peran yang diberi akses Laporan).
+
+1. **Periode** (pilihan paling atas): Hari ini, 7 hari, 30 hari, Bulan ini, Bulan lalu, Tahun ini, **Tahun lalu**, **Semua waktu**, atau Pilih tanggal.
+2. **Pengelompokan**: Harian, Mingguan (Senin–Minggu), Bulanan, atau Tahunan.
+3. **Saring**: semua produk, satu kategori (misalnya Telur), atau satu produk.
+4. **Tampilan**:
+   - *Per periode*: grafik + tabel berisi jumlah transaksi, produk terlaris, omzet, laba kotor, dan margin setiap hari/minggu/bulan/tahun.
+   - *Produk × periode*: tabel semua produk dengan kolom per minggu (atau hari/bulan/tahun). Isinya bisa diganti: jumlah terjual, omzet, atau laba kotor. Ketuk nama produk untuk melihat rekap produk itu saja.
+5. Kalau memilih satu produk, tabel juga menunjukkan jumlah terjual **per satuan** (misalnya butir, ½ rak, rak, atau kg, liter, karung).
+6. Tombol **⬇ CSV** mengunduh tabel untuk dibuka di Excel/Google Sheets.
+
+**Jalan pintas:** buka **Produk → (pilih produk) → 📈 Riwayat penjualan** untuk langsung melihat penjualan mingguan produk itu selama 30 hari terakhir.
+
+Laporan **Omzet** juga sekarang punya pilihan **Tahunan**. Retur penjualan sudah dikurangkan dari semua angka rekap. Penjualan lama yang diimpor ikut terhitung pada tanggal aslinya.

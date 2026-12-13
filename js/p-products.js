@@ -59,7 +59,7 @@ function prodForm(isNew) {
     '<label class="f inl" style="margin-top:20px"><input type="checkbox" name="active"' + (p.active !== false ? ' checked' : '') + '> Produk aktif (dijual)</label></div>' +
     (p.photo ? '<div class="row"><img src="' + esc(p.photo) + '" style="height:120px;border-radius:8px;border:1px solid var(--line)"><button class="btn o sm" data-act="pfPhotoDel">Hapus foto</button></div>' : '') + '</div>';
   h += '<div class="row end" style="margin-top:12px">';
-  if (!isNew) h += '<button class="btn o" data-act="prodHist" data-id="' + p.id + '">Riwayat harga</button><button class="btn o" data-act="prodOpening" data-id="' + p.id + '">Stok awal</button><span class="sp"></span>';
+  if (!isNew) h += (can('reports') ? '<button class="btn o" data-act="prodSalesHist" data-id="' + p.id + '">📈 Riwayat penjualan</button>' : '') + '<button class="btn o" data-act="prodHist" data-id="' + p.id + '">Riwayat harga</button><button class="btn o" data-act="prodOpening" data-id="' + p.id + '">Stok awal</button><span class="sp"></span>';
   h += '<button class="btn" data-act="prodSave">Simpan</button></div>';
   modal(isNew ? 'Produk baru' : 'Ubah produk', h, true);
   document.querySelectorAll('.pfPh').forEach(function (inpEl) { inpEl.onchange = function () { var f = this.files[0]; if (f) resizeImage(f, 600, function (d) { pfRead(); PF.photo = d; prodForm(isNew); }); }; });
@@ -176,3 +176,5 @@ ACT.prodLabels = function () {
     printHTML(out + '</div>');
   };
 };
+
+ACT.prodSalesHist = function (el) { closeModal(); go(link('reports', { tab: 'rekap', pid: el.dataset.id, p: '30d', g: 'week' })); };

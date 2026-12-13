@@ -3,8 +3,8 @@ page('reports', {
   title: 'Laporan', icon: '📊',
   render: function (q) {
     var t = q.tab || 'omzet';
-    var h = tabs('reports', t, [['omzet', 'Omzet'], ['pl', 'Laba rugi'], ['cf', 'Arus kas'], ['produk', 'Produk'], ['stok', 'Persediaan'], ['kanal', 'Kanal & pelanggan'], ['hutang', 'Utang & piutang'], ['biaya', 'Pengeluaran']], q);
-    return h + periodBar('reports', q) + ({ omzet: rpOmzet, pl: rpPL, cf: rpCF, produk: rpProd, stok: rpStock, kanal: rpChannel, hutang: rpDebt, biaya: rpExp }[t] || rpOmzet)(q, period(q));
+    var h = tabs('reports', t, [['omzet', 'Omzet'], ['rekap', 'Rekap penjualan'], ['pl', 'Laba rugi'], ['cf', 'Arus kas'], ['produk', 'Produk'], ['stok', 'Persediaan'], ['kanal', 'Kanal & pelanggan'], ['hutang', 'Utang & piutang'], ['biaya', 'Pengeluaran']], q);
+    return h + periodBar('reports', q) + ({ omzet: rpOmzet, rekap: rpRekap, pl: rpPL, cf: rpCF, produk: rpProd, stok: rpStock, kanal: rpChannel, hutang: rpDebt, biaya: rpExp }[t] || rpOmzet)(q, period(q));
   }
 });
 function bars(rows, fmt) { // rows: [{l, v, hi}]
@@ -13,9 +13,10 @@ function bars(rows, fmt) { // rows: [{l, v, hi}]
 }
 function shortRp(n) { n = nz(n); return Math.abs(n) >= 1e6 ? num(n / 1e6, 1) + 'jt' : Math.abs(n) >= 1e3 ? num(n / 1e3, 0) + 'rb' : num(n, 0); }
 function rpOmzet(q, pr) {
-  var sm = L.summary(pr), cost = canCost(), g = q.g || (pr.to - pr.from > 62 * DAY ? 'month' : pr.to - pr.from > 21 * DAY ? 'week' : 'day');
+  var sm = L.summary(pr), cost = canCost(), g = q.g || (pr.to - pr.from > 400 * DAY ? 'year' : pr.to - pr.from > 62 * DAY ? 'month' : pr.to - pr.from > 21 * DAY ? 'week' : 'day');
   function key(ts) {
     var d = new Date(ts);
+    if (g === 'year') return String(d.getFullYear());
     if (g === 'month') return d.getFullYear() + '-' + p2(d.getMonth() + 1);
     if (g === 'week') { var m = new Date(dayStart(ts) - ((d.getDay() + 6) % 7) * DAY); return dk(m.getTime()); }
     return dk(ts);
@@ -24,12 +25,12 @@ function rpOmzet(q, pr) {
   for (var t = pr.from; t < pr.to; t += DAY) { var k = key(t); if (!buckets[k]) { buckets[k] = { omzet: 0, gp: 0, n: 0 }; order.push(k); } }
   sm.sales.forEach(function (s) { var b = buckets[key(s.date)]; if (b) { b.omzet += s.total - s.tax; b.gp += s.profit; b.n++; } });
   sm.rets.forEach(function (r) { var b = buckets[key(r.date)]; if (b) { b.omzet -= r.amount; b.gp -= r.amount - (r.restock ? r.costBack : 0); } });
-  function lbl(k) { return g === 'month' ? k.slice(5) + '/' + k.slice(2, 4) : g === 'week' ? 'mg ' + fdate(fromDk(k)).slice(0, 5) : k.slice(8) + '/' + k.slice(5, 7); }
+  function lbl(k) { return g === 'year' ? k : g === 'month' ? k.slice(5) + '/' + k.slice(2, 4) : g === 'week' ? 'mg ' + fdate(fromDk(k)).slice(0, 5) : k.slice(8) + '/' + k.slice(5, 7); }
   var h = '<div class="grid g4" style="margin-bottom:14px"><div class="stat"><div class="k">Omzet bersih</div><div class="v">' + rp(sm.omzet) + '</div><div class="s">' + sm.count + ' transaksi · retur ' + rp(sm.ret) + '</div></div>' +
     '<div class="stat"><div class="k">Rata-rata per transaksi</div><div class="v">' + rp(sm.avg) + '</div></div>' +
     (cost ? '<div class="stat"><div class="k">Laba kotor</div><div class="v">' + rp(sm.gp) + '</div><div class="s">margin ' + pct(sm.margin) + '</div></div><div class="stat"><div class="k">Laba bersih</div><div class="v ' + (sm.net < 0 ? 'bad' : 'ok') + '">' + rp(sm.net) + '</div></div>' :
       '<div class="stat"><div class="k">Total diskon</div><div class="v">' + rp(sm.disc) + '</div></div>') + '</div>';
-  h += '<div class="card"><div class="row"><h3 style="flex:1;margin:0">Omzet per ' + { day: 'hari', week: 'minggu', month: 'bulan' }[g] + '</h3><select data-ch="rpG" style="width:auto">' + opt([{ v: 'day', l: 'Harian' }, { v: 'week', l: 'Mingguan' }, { v: 'month', l: 'Bulanan' }], g) + '</select></div>' +
+  h += '<div class="card"><div class="row"><h3 style="flex:1;margin:0">Omzet per ' + { day: 'hari', week: 'minggu', month: 'bulan', year: 'tahun' }[g] + '</h3><select data-ch="rpG" style="width:auto">' + opt([{ v: 'day', l: 'Harian' }, { v: 'week', l: 'Mingguan' }, { v: 'month', l: 'Bulanan' }, { v: 'year', l: 'Tahunan' }], g) + '</select></div>' +
     bars(order.map(function (k) { return { l: lbl(k), v: buckets[k].omzet, hi: k === key(Date.now()) }; })) + '</div>';
   h += '<div class="card flat"><div class="tw"><table><tr><th>Periode</th><th class="num">Transaksi</th><th class="num">Omzet</th>' + (cost ? '<th class="num">Laba kotor</th><th class="num">Margin</th>' : '') + '</tr>' +
     order.slice().reverse().map(function (k) { var b = buckets[k]; return '<tr><td>' + lbl(k) + '</td><td class="num">' + b.n + '</td><td class="num">' + rp(b.omzet) + '</td>' + (cost ? '<td class="num">' + rp(b.gp) + '</td><td class="num">' + (b.omzet ? pct(b.gp / b.omzet) : '-') + '</td>' : '') + '</tr>'; }).join('') + '</table></div></div>';

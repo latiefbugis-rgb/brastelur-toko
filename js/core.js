@@ -363,13 +363,15 @@ function period(q) {
   else if (p === '30d') from = t0 - 29 * DAY;
   else if (p === 'lastmonth') { from = new Date(d.getFullYear(), d.getMonth() - 1, 1).getTime(); to = new Date(d.getFullYear(), d.getMonth(), 1).getTime(); }
   else if (p === 'year') from = new Date(d.getFullYear(), 0, 1).getTime();
+  else if (p === 'lastyear') { from = new Date(d.getFullYear() - 1, 0, 1).getTime(); to = new Date(d.getFullYear(), 0, 1).getTime(); }
+  else if (p === 'all') { from = t0; (DB.all('sales') || []).forEach(function (s) { if (s.date < from) from = dayStart(s.date); }); }
   else if (p === 'custom') { from = fromDk(q.from) || t0; to = (fromDk(q.to) || t0) + DAY; }
   else { p = 'month'; from = new Date(d.getFullYear(), d.getMonth(), 1).getTime(); }
   return { p: p, from: from, to: to, label: fdate(from) + ' – ' + fdate(to - 1) };
 }
 function periodBar(pg, q) {
   var pr = period(q);
-  var ps = [['today', 'Hari ini'], ['yesterday', 'Kemarin'], ['7d', '7 hari'], ['30d', '30 hari'], ['month', 'Bulan ini'], ['lastmonth', 'Bulan lalu'], ['year', 'Tahun ini'], ['custom', 'Pilih tanggal']];
+  var ps = [['today', 'Hari ini'], ['yesterday', 'Kemarin'], ['7d', '7 hari'], ['30d', '30 hari'], ['month', 'Bulan ini'], ['lastmonth', 'Bulan lalu'], ['year', 'Tahun ini'], ['lastyear', 'Tahun lalu'], ['all', 'Semua waktu'], ['custom', 'Pilih tanggal']];
   return '<div class="row" style="margin-bottom:12px"><select data-ch="periodSel" data-pg="' + pg + '" style="width:auto">' + opt(ps.map(function (x) { return { v: x[0], l: x[1] }; }), pr.p) + '</select>' +
     (pr.p === 'custom' ? '<input type="date" id="pFrom" value="' + dk(pr.from) + '" style="width:auto"> s/d <input type="date" id="pTo" value="' + dk(pr.to - 1) + '" style="width:auto"><button class="btn sm" data-act="periodGo" data-pg="' + pg + '">Tampilkan</button>' : '') +
     '<span class="mu">' + pr.label + '</span></div>';
