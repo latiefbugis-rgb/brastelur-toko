@@ -98,7 +98,7 @@ function puForm(fromPO) {
     h += '<tr><td><select class="piP" data-ch="puChange" style="min-width:160px">' + opt(ps.map(function (x) { return { v: x.id, l: x.name }; }), it.pid, 'Pilih produk') + '</select></td>' +
       '<td><input type="number" step="any" class="piQ" value="' + esc(it.qty) + '" data-ch="puChange" style="width:80px"></td>' +
       '<td><select class="piU" data-ch="puChange">' + (p ? opt(unitsOf(p).map(function (u) { return u.n + (u.f !== 1 ? ' (' + num(u.f) + ' ' + baseUnit(p) + ')' : ''); }).map(function (l, j) { return { v: unitsOf(p)[j].n, l: l }; }), it.unit) : '') + '</select></td>' +
-      '<td><input type="number" step="any" class="piR" value="' + esc(it.price) + '" data-ch="puChange" style="width:110px">' + (last ? '<div class="mu">terakhir ' + rp(last) + '</div>' : '') + '</td>' +
+      '<td><input type="number" step="500" class="piR" value="' + esc(it.price) + '" data-ch="puChange" style="width:110px">' + (last ? '<div class="mu">terakhir ' + rp(last) + '</div>' : '') + '</td>' +
       '<td><input type="date" class="piE" value="' + esc(it.exp) + '" style="width:140px"></td><td class="num">' + rp(nz(it.qty) * nz(it.price)) + '</td><td><button class="icon" data-act="puDel" data-i="' + i + '">✕</button></td></tr>';
   });
   h += '</table></div><button class="btn o sm" data-act="puAdd">+ Barang</button>';

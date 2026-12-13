@@ -47,7 +47,7 @@ function prodForm(isNew) {
   h += '<div class="tw"><table id="pfUnits"><tr><th>Satuan</th><th>Isi (x dasar)</th><th>Eceran</th><th>Grosir</th><th>Reseller</th><th>Kode kasir / barcode</th><th title="Tampil sebagai pilihan di kasir">Dijual di kasir</th><th></th></tr>';
   p.units.forEach(function (u, i) {
     h += '<tr><td><select class="uN" data-ch="pfUnitName" style="min-width:90px">' + opt(unitList, u.n) + '<option value="__new">+ Satuan baru…</option></select></td><td><input type="text" inputmode="decimal" class="uF" data-in="pfUF" value="' + pfFShow(u.f) + '"' + (i === 0 ? ' readonly' : '') + ' style="width:80px"><div class="mu uH" style="font-size:12px;white-space:nowrap">' + (i ? pfHint(u.n, u.f, p.units[0].n) : 'satuan dasar') + '</div></td>' +
-      ['retail', 'grosir', 'reseller'].map(function (k) { return '<td><input type="number" step="any" class="u_' + k + '" value="' + (u[k] || '') + '" style="width:100px"></td>'; }).join('') +
+      ['retail', 'grosir', 'reseller'].map(function (k) { return '<td><input type="number" step="500" class="u_' + k + '" value="' + (u[k] || '') + '" style="width:100px"></td>'; }).join('') +
       '<td><input class="uB" value="' + esc(u.barcode || '') + '" placeholder="misal TRB" style="width:120px"></td><td style="text-align:center"><input type="checkbox" class="uK"' + (u.off ? '' : ' checked') + '></td><td>' + (i ? '<button class="icon" data-act="pfUnitDel" data-i="' + i + '">✕</button>' : '') + '</td></tr>';
   });
   h += '</table></div><button class="btn o sm" data-act="pfUnitAdd">+ Satuan</button> <span class="mu">Satuan belum ada di daftar? Pilih "+ Satuan baru…" lalu ketik namanya (misal: liter, sak, ikat).</span>';
@@ -143,7 +143,7 @@ ACT.prodOpening = function (el) {
   var p = prod(el.dataset.id);
   modal('Stok awal: ' + p.name, '<p class="mu">Untuk barang yang sudah ada di toko sebelum memakai aplikasi. Barang baru dari supplier sebaiknya dicatat lewat menu Pembelian.</p><div class="fr">' +
     fld('Jumlah', '<input type="number" step="any" id="opQ">') + fld('Satuan', '<select id="opU">' + opt(unitsOf(p).map(function (u) { return u.n; }), p.buyUnit) + '</select>') +
-    fld('Harga modal per satuan itu', '<input type="number" step="any" id="opC">') + '</div><div class="row end"><button class="btn o" data-act="closeModal">Lewati</button><button class="btn" id="opGo">Simpan stok awal</button></div>');
+    fld('Harga modal per satuan itu', '<input type="number" step="500" id="opC">') + '</div><div class="row end"><button class="btn o" data-act="closeModal">Lewati</button><button class="btn" id="opGo">Simpan stok awal</button></div>');
   $('opGo').onclick = function () {
     var u = unitOf(p, $('opU').value), q = nz($('opQ').value) * u.f; if (q <= 0) return toast('Isi jumlah', true);
     L.openingStock(p.id, q, nz($('opC').value) / u.f).then(function () { closeModal(); toast('Stok awal tersimpan'); });
@@ -218,7 +218,7 @@ ACT.prodCostSet = function (el) {
     (stock > 0 ? '<p class="mu">Modal baru dipakai untuk <b>seluruh stok yang tersisa (' + esc(fmtQty(p, stock)) + ')</b>' + (lots.length > 1 ? ', menggantikan modal ' + lots.length + ' kiriman yang berbeda' : '') + '. Pakai ini untuk membetulkan modal yang salah atau belum diisi. Kalau barang baru datang dengan harga berbeda, catat lewat <b>Pembelian</b> saja supaya modal lama dan baru tersimpan terpisah.</p>'
       : '<p class="mu">Stok produk ini masih 0. Modal ini dipakai sementara sampai ada pembelian. Kalau barangnya sebenarnya ada di toko, lebih baik isi lewat <b>Stok awal</b> (jumlah + modal sekaligus).</p>') +
     '<div class="fr">' + fld('Satuan', '<select id="pcU">' + opt(us.map(function (u) { return u.n; }), big.n) + '</select>') +
-    fld('Harga modal per satuan itu', '<input type="number" step="any" id="pcC" value="' + Math.round(nz(p.cost) * big.f) + '">') + '</div>' +
+    fld('Harga modal per satuan itu', '<input type="number" step="500" id="pcC" value="' + Math.round(nz(p.cost) * big.f) + '">') + '</div>' +
     '<p class="mu" id="pcInfo"></p><div class="row end"><button class="btn o" data-act="closeModal">Batal</button>' + (stock > 0 ? '' : '<button class="btn o" data-act="prodOpening" data-id="' + p.id + '">Isi stok awal</button>') + '<button class="btn" id="pcGo">Simpan modal</button></div>');
   function info() {
     var u = unitOf(p, $('pcU').value), cb = nz($('pcC').value) / (u.f || 1);

@@ -74,7 +74,7 @@ ACT.mgOpen = function (el) {
     rows.map(function (r, i) {
       return '<tr><td>' + esc(r.p.name) + '</td><td class="num">' + esc(fmtQty(r.p, nz(r.p.stock))) + '</td><td class="num">' + num(nz(r.p.soldQty), 2) + ' ' + esc(unitsOf(r.p)[0].n) + '</td>' +
         '<td><input class="mgU" data-i="' + i + '" value="' + esc(r.unit) + '" style="width:90px"></td><td><input class="mgF" data-i="' + i + '" inputmode="decimal" value="' + (r.f === '' ? '' : String(r.f).replace('.', ',')) + '" style="width:70px"></td>' +
-        '<td><input class="mgR" data-i="' + i + '" type="number" step="any" value="' + (r.retail || '') + '" style="width:100px"></td><td><input class="mgK" data-i="' + i + '" value="' + esc(r.code) + '" style="width:80px"></td>' +
+        '<td><input class="mgR" data-i="' + i + '" type="number" step="500" value="' + (r.retail || '') + '" style="width:100px"></td><td><input class="mgK" data-i="' + i + '" value="' + esc(r.code) + '" style="width:80px"></td>' +
         '<td style="text-align:center"><input type="checkbox" class="mgO" data-i="' + i + '"' + (r.off ? '' : ' checked') + '></td></tr>';
     }).join('') + '</table></div>' +
     '<p class="mu"><b>Dua produk yang sama-sama dijual per rak</b> (misal TRJ dan TRJ super)? Isi <b>Jadi satuan</b> keduanya dengan <b>rak</b> dan isi yang sama: penjualannya digabung ke satu satuan rak. Harga eceran diambil dari baris paling atas.</p>' +

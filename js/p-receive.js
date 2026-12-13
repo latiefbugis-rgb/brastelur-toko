@@ -33,7 +33,7 @@ page('terima', {
       if (p) {
         h += '<div class="fr" style="margin-top:8px">' + fld('Jumlah', '<input type="number" step="any" min="0" inputmode="decimal" data-in="trItem" data-i="' + i + '" data-k="qty" value="' + esc(it.qty) + '">') +
           fld('Satuan', '<select data-ch="trItem" data-i="' + i + '" data-k="unit">' + opt(unitsOf(p).map(function (u) { return { v: u.n, l: u.n + (u.f !== 1 ? ' (' + num(u.f) + ' ' + baseUnit(p) + ')' : '') }; }), it.unit) + '</select>') +
-          fld('Harga per ' + esc(it.unit), '<input type="number" step="any" min="0" inputmode="numeric" data-in="trItem" data-i="' + i + '" data-k="price" value="' + esc(it.price) + '">' + (last ? '<div class="mu">terakhir ' + rp(last) + '</div>' : '')) +
+          fld('Harga per ' + esc(it.unit), '<input type="number" step="500" min="0" inputmode="numeric" data-in="trItem" data-i="' + i + '" data-k="price" value="' + esc(it.price) + '">' + (last ? '<div class="mu">terakhir ' + rp(last) + '</div>' : '')) +
           fld('Kedaluwarsa (opsional)', '<input type="date" data-in="trItem" data-i="' + i + '" data-k="exp" value="' + esc(it.exp) + '">') + '</div>' +
           '<div class="mu" style="text-align:right">Subtotal: <b id="trSub' + i + '">' + rp(nz(it.qty) * nz(it.price)) + '</b></div>';
       }
