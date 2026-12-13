@@ -301,6 +301,8 @@ Kalau satu barang terlanjur tercatat sebagai beberapa produk, misalnya **TA Kamp
    - Kalau tidak ada produk butir (misalnya hanya rak dan ½ rak), isi **Satuan dasar** dengan `butir`. Satuan dasar itu dibuat otomatis dan tidak dijual di kasir.
 4. Tekan **Gabungkan**.
 
+**Dua produk dengan satuan yang sama** (misalnya TRJ dan TRJ super, keduanya per rak) juga bisa digabung. Pilih keduanya di **Pilih sendiri**, lalu isi **Jadi satuan** keduanya dengan `rak` dan **Isi** yang sama (30, dengan butir sebagai satuan dasar). Penjualan, stok, dan modal keduanya digabung ke satuan rak. Harga eceran diambil dari baris paling atas, dan kode kasir keduanya tetap berlaku (misalnya TRJ dan TRJS).
+
 Yang ikut dipindahkan dan dikonversi ke satuan baru: stok, lot modal (FIFO), riwayat penjualan (termasuk penjualan yang diimpor), retur, pembelian, pergerakan stok, harga khusus pelanggan, dan jumlah terjual. Omzet dan laba tidak berubah. Produk lama dihapus, tetapi namanya disimpan, sehingga impor penjualan berikutnya dengan nama lama (misalnya "TA Kampung Rak") otomatis masuk ke produk gabungan dengan satuan yang benar.
 
 Saat menggabung, aplikasi otomatis mengunduh **backup** (kotak centang di jendela Gabungkan).

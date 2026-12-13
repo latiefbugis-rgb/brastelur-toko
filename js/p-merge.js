@@ -77,6 +77,7 @@ ACT.mgOpen = function (el) {
         '<td><input class="mgR" data-i="' + i + '" type="number" step="any" value="' + (r.retail || '') + '" style="width:100px"></td><td><input class="mgK" data-i="' + i + '" value="' + esc(r.code) + '" style="width:80px"></td>' +
         '<td style="text-align:center"><input type="checkbox" class="mgO" data-i="' + i + '"' + (r.off ? '' : ' checked') + '></td></tr>';
     }).join('') + '</table></div>' +
+    '<p class="mu"><b>Dua produk yang sama-sama dijual per rak</b> (misal TRJ dan TRJ super)? Isi <b>Jadi satuan</b> keduanya dengan <b>rak</b> dan isi yang sama: penjualannya digabung ke satu satuan rak. Harga eceran diambil dari baris paling atas.</p>' +
     '<p class="mu">Produk yang berisi 1 (atau yang pertama) dipakai sebagai produk gabungan; produk lain dihapus setelah datanya dipindah. Nama lama disimpan supaya impor penjualan berikutnya otomatis masuk ke produk gabungan. Proses ini tidak bisa dibatalkan: kalau ragu, unduh <b>backup</b> dulu di Pengaturan.</p>' +
     '<label class="f inl"><input type="checkbox" id="mgBk" checked> Unduh backup dulu sebelum menggabung</label>' +
     '<div class="row end"><button class="btn o" data-act="mgList">Kembali</button><button class="btn" data-act="mgGo">Gabungkan</button></div>';
@@ -91,8 +92,16 @@ ACT.mgGo = function (el) {
   if (rows.some(function (r) { return !r.p; })) return toast('Ada produk yang sudah tidak ada. Buka ulang jendela ini.', true);
   if (rows.some(function (r) { return !r.n; })) return toast('Isi nama satuan setiap baris', true);
   if (rows.some(function (r) { return !(r.f > 0); })) return toast('Isi kolom Isi setiap baris (misal 1, 15, 30)', true);
-  var ns = rows.map(function (r) { return r.n; }); if (ns.some(function (n, i) { return ns.indexOf(n) !== i; })) return toast('Nama satuan tidak boleh sama', true);
-  var units = rows.map(function (r) { var u = { n: r.n, f: r.f, retail: r.retail, grosir: r.grosir || 0, reseller: r.reseller || 0, barcode: r.code }; if (r.off) u.off = true; return u; });
+  // satuan yang sama (misal dua produk sama-sama "rak") digabung jadi satu satuan; isinya harus sama
+  var clash = rows.filter(function (r) { return rows.some(function (x) { return x.n === r.n && Math.abs(x.f - r.f) > 1e-9; }); })[0];
+  if (clash) return toast('Satuan "' + clash.n + '" dipakai lebih dari sekali dengan isi berbeda. Samakan isinya, atau beri nama satuan lain.', true);
+  var units = [];
+  rows.forEach(function (r) {
+    var u = units.filter(function (x) { return x.n === r.n; })[0];
+    if (u) { if (r.code && String(u.barcode || '').toLowerCase().split(/\s*,\s*/).indexOf(r.code.toLowerCase()) < 0) u.barcode = u.barcode ? u.barcode + ', ' + r.code : r.code; if (!r.off) delete u.off; return; } // harga dari baris paling atas
+    u = { n: r.n, f: r.f, retail: r.retail, grosir: r.grosir || 0, reseller: r.reseller || 0, barcode: r.code }; if (r.off) u.off = true; units.push(u);
+  });
+  var ns = units.map(function (u) { return u.n; });
   if (!units.some(function (u) { return Math.abs(u.f - 1) < 1e-9; })) {
     var bu = $('mgBaseU').value.trim().toLowerCase(); if (!bu) return toast('Tidak ada baris berisi 1. Isi nama satuan dasar (misal butir).', true);
     if (ns.indexOf(bu) >= 0) return toast('Satuan dasar "' + bu + '" sudah dipakai baris lain dengan isi bukan 1', true);

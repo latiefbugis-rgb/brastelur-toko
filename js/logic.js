@@ -128,7 +128,7 @@ function findByCode(code) {
     var p = ps[i];
     if ((p.sku || '').toLowerCase() === code) return { p: p, u: unitsOf(p)[0].n };
     var us = unitsOf(p);
-    for (var j = 0; j < us.length; j++) if (us[j].barcode && String(us[j].barcode).toLowerCase() === code) return { p: p, u: us[j].n };
+    for (var j = 0; j < us.length; j++) if (us[j].barcode && String(us[j].barcode).toLowerCase().split(/\s*,\s*/).indexOf(code) >= 0) return { p: p, u: us[j].n }; // boleh beberapa kode dipisah koma
   }
   return null;
 }
