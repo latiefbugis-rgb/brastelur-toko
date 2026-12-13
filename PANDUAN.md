@@ -257,7 +257,7 @@ Buka **Pengaturan → Google Sheets** dan ikuti langkahnya. Aplikasi mengirim sa
 
 Buka **Laporan → Rekap penjualan** (khusus owner/manager, atau peran yang diberi akses Laporan).
 
-1. **Periode** (pilihan paling atas): Hari ini, 7 hari, 30 hari, Bulan ini, Bulan lalu, Tahun ini, **Tahun lalu**, **Semua waktu**, atau Pilih tanggal.
+1. **Periode** (paling atas): pilih cepat (Hari ini, Minggu ini, Minggu lalu, 7 hari, 30 hari, Bulan ini, Bulan lalu, Tahun ini, Tahun lalu, Semua waktu), **atau langsung ubah tanggal _dari_ dan _sampai_** di sebelahnya. Rekap langsung menyesuaikan begitu tanggal diganti. Kotak tanggal ini ada di semua laporan dan riwayat yang punya periode.
 2. **Pengelompokan**: Harian, Mingguan (Senin–Minggu), Bulanan, atau Tahunan.
 3. **Saring**: semua produk, satu kategori (misalnya Telur), atau satu produk.
 4. **Tampilan**:

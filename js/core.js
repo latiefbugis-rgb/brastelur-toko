@@ -360,6 +360,8 @@ function period(q) {
   if (p === 'today') from = t0;
   else if (p === 'yesterday') { from = t0 - DAY; to = t0; }
   else if (p === '7d') from = t0 - 6 * DAY;
+  else if (p === 'week') from = t0 - ((d.getDay() + 6) % 7) * DAY;
+  else if (p === 'lastweek') { to = t0 - ((d.getDay() + 6) % 7) * DAY; from = to - 7 * DAY; }
   else if (p === '30d') from = t0 - 29 * DAY;
   else if (p === 'lastmonth') { from = new Date(d.getFullYear(), d.getMonth() - 1, 1).getTime(); to = new Date(d.getFullYear(), d.getMonth(), 1).getTime(); }
   else if (p === 'year') from = new Date(d.getFullYear(), 0, 1).getTime();
@@ -371,11 +373,17 @@ function period(q) {
 }
 function periodBar(pg, q) {
   var pr = period(q);
-  var ps = [['today', 'Hari ini'], ['yesterday', 'Kemarin'], ['7d', '7 hari'], ['30d', '30 hari'], ['month', 'Bulan ini'], ['lastmonth', 'Bulan lalu'], ['year', 'Tahun ini'], ['lastyear', 'Tahun lalu'], ['all', 'Semua waktu'], ['custom', 'Pilih tanggal']];
-  return '<div class="row" style="margin-bottom:12px"><select data-ch="periodSel" data-pg="' + pg + '" style="width:auto">' + opt(ps.map(function (x) { return { v: x[0], l: x[1] }; }), pr.p) + '</select>' +
-    (pr.p === 'custom' ? '<input type="date" id="pFrom" value="' + dk(pr.from) + '" style="width:auto"> s/d <input type="date" id="pTo" value="' + dk(pr.to - 1) + '" style="width:auto"><button class="btn sm" data-act="periodGo" data-pg="' + pg + '">Tampilkan</button>' : '') +
-    '<span class="mu">' + pr.label + '</span></div>';
+  var ps = [['today', 'Hari ini'], ['yesterday', 'Kemarin'], ['week', 'Minggu ini'], ['lastweek', 'Minggu lalu'], ['7d', '7 hari'], ['30d', '30 hari'], ['month', 'Bulan ini'], ['lastmonth', 'Bulan lalu'], ['year', 'Tahun ini'], ['lastyear', 'Tahun lalu'], ['all', 'Semua waktu'], ['custom', 'Rentang tanggal']];
+  return '<div class="row pbar" style="margin-bottom:12px"><select data-ch="periodSel" data-pg="' + pg + '" style="width:auto">' + opt(ps.map(function (x) { return { v: x[0], l: x[1] }; }), pr.p) + '</select>' +
+    '<span class="row" style="gap:6px;flex-wrap:nowrap"><input type="date" id="pFrom" data-ch="periodDate" data-pg="' + pg + '" value="' + dk(pr.from) + '" max="' + dk(Date.now()) + '" style="width:auto" aria-label="Dari tanggal"><span class="mu">s/d</span>' +
+    '<input type="date" id="pTo" data-ch="periodDate" data-pg="' + pg + '" value="' + dk(pr.to - 1) + '" style="width:auto" aria-label="Sampai tanggal"></span>' +
+    '<span class="mu">' + Math.round((pr.to - pr.from) / DAY) + ' hari</span></div>';
 }
-ACT.periodSel = function (el) { go(link(el.dataset.pg, Object.assign({}, CUR.q, { p: el.value }))); };
+ACT.periodDate = function (el) {
+  var a = $('pFrom').value, b = $('pTo').value; if (!a || !b) return;
+  if (a > b) { var t = a; a = b; b = t; }
+  go(link(el.dataset.pg, Object.assign({}, CUR.q, { p: 'custom', from: a, to: b })));
+};
+ACT.periodSel = function (el) { go(link(el.dataset.pg, Object.assign({}, CUR.q, { p: el.value }, el.value === 'custom' ? { from: $('pFrom').value, to: $('pTo').value } : {}))); };
 ACT.periodGo = function (el) { go(link(el.dataset.pg, Object.assign({}, CUR.q, { p: 'custom', from: $('pFrom').value, to: $('pTo').value }))); };
 function inPeriod(ts, pr) { return ts >= pr.from && ts < pr.to; }

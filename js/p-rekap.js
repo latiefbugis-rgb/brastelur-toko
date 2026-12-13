@@ -1,5 +1,6 @@
 /* p-rekap.js: rekap penjualan harian / mingguan / bulanan / tahunan, untuk semua produk, satu kategori, atau satu produk */
 var RK_G = [{ v: 'day', l: 'Harian' }, { v: 'week', l: 'Mingguan' }, { v: 'month', l: 'Bulanan' }, { v: 'year', l: 'Tahunan' }];
+var RK_R = null; // rentang aktif, untuk memotong label minggu/bulan/tahun pertama & terakhir
 var RK_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 function rkKey(ts, g) {
   var d = new Date(ts);
@@ -9,9 +10,14 @@ function rkKey(ts, g) {
   return dk(ts);
 }
 function rkLabel(k, g) {
-  if (g === 'year') return k;
-  if (g === 'month') return RK_MON[+k.slice(5, 7) - 1] + ' ' + k.slice(0, 4);
-  if (g === 'week') { var a = fromDk(k), b = a + 6 * DAY; return fdate(a).slice(0, 5) + ' – ' + fdate(b); }
+  if (g === 'month' || g === 'year') {
+    var s0 = g === 'year' ? new Date(+k, 0, 1).getTime() : new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, 1).getTime();
+    var e0 = g === 'year' ? new Date(+k + 1, 0, 1).getTime() : new Date(+k.slice(0, 4), +k.slice(5, 7), 1).getTime();
+    var nm = g === 'year' ? k : RK_MON[+k.slice(5, 7) - 1] + ' ' + k.slice(0, 4);
+    if (RK_R && (RK_R.from > s0 || RK_R.to < e0)) return nm + ' <span class="mu">(' + fdate(Math.max(s0, RK_R.from)).slice(0, 5) + '–' + fdate(Math.min(e0, RK_R.to) - DAY).slice(0, 5) + ')</span>';
+    return nm;
+  }
+  if (g === 'week') { var a = fromDk(k), b = a + 6 * DAY; if (RK_R) { a = Math.max(a, RK_R.from); b = Math.min(b, RK_R.to - DAY); } return a === b ? fdate(a) : fdate(a).slice(0, 5) + ' – ' + fdate(b); }
   var dd = new Date(fromDk(k)); return ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'][dd.getDay()] + ' ' + fdate(fromDk(k));
 }
 function rkFilter(q) {
@@ -24,7 +30,7 @@ function rkData(q, pr, g) {
   var from = pr.from;
   if (pr.p === 'all') { var first = Infinity; DB.all('sales').forEach(function (s) { if (s.status !== 'batal' && s.date < first) first = s.date; }); from = isFinite(first) ? dayStart(first) : dayStart(Date.now()); }
   for (var t = from; t < pr.to; t += DAY) { var k = rkKey(t, g); if (!B[k]) { B[k] = { k: k, n: 0, omzet: 0, hpp: 0, qty: 0, units: {}, prods: {} }; order.push(k); } }
-  var range = { from: from, to: pr.to };
+  var range = { from: from, to: pr.to }; RK_R = range;
   DB.all('sales').forEach(function (s) {
     if (s.status === 'batal' || !inPeriod(s.date, range)) return;
     var b = B[rkKey(s.date, g)]; if (!b) return;
@@ -115,5 +121,6 @@ ACT.rkCSV = function () {
     rows = [['Periode', 'Transaksi', 'Terjual (satuan stok)', 'Omzet'].concat(cost ? ['HPP', 'Laba kotor'] : [])];
     D.order.forEach(function (k) { var b = D.B[k]; rows.push([rkLabel(k, g), b.n, rq(b.qty), Math.round(b.omzet)].concat(cost ? [Math.round(b.hpp), Math.round(b.omzet - b.hpp)] : [])); });
   }
+  rows = rows.map(function (r) { return r.map(function (c) { return typeof c === 'string' ? c.replace(/<[^>]+>/g, '') : c; }); });
   downloadFile('rekap-penjualan-' + g + '-' + dk(D.from) + '.csv', toCSV(rows), 'text/csv');
 };
