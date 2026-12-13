@@ -24,51 +24,92 @@ function rkFilter(q) {
   var pid = q.pid || '', cat = q.cat || '';
   return function (it) { if (pid) return it.pid === pid; if (cat) { var p = prod(it.pid); return p ? p.cat === cat : false; } return true; };
 }
-// kumpulkan penjualan per periode & per produk
+// Supplier asal setiap barang: dari lot pembelian (FIFO) bila ada; selain itu supplier pembelian terakhir produk itu
+// (atau produk bahannya untuk hasil kemas ulang). Tanpa riwayat pembelian = '' (stok awal / impor).
+function rkSupMaps() {
+  var pu = {}, last = {}, bsup = {};
+  DB.all('purchases').forEach(function (x) {
+    if (x.status !== 'diterima') return; pu[x.id] = x.supId || '';
+    var t = x.recvDate || x.date;
+    (x.items || []).forEach(function (it) { var o = last[it.pid]; if (!o || t >= o.t) last[it.pid] = { t: t, sup: x.supId || '' }; });
+  });
+  DB.all('batches').forEach(function (b) { if (b.src === 'beli' && pu[b.ref] != null) bsup[b.id] = pu[b.ref]; });
+  function ofProd(pid, depth) {
+    if (last[pid]) return last[pid].sup;
+    var p = prod(pid); if (p && p.repackOf && p.repackOf.pid && (depth || 0) < 3) return ofProd(p.repackOf.pid, (depth || 0) + 1);
+    return '';
+  }
+  return {
+    ofProd: ofProd,
+    split: function (it) { // { supId: bagian 0..1 }
+      var out = {}, tot = nz(it.base), done = 0;
+      if (tot > 0 && it.lots && it.lots.length) it.lots.forEach(function (l) { if (l.b && bsup[l.b] != null) { out[bsup[l.b]] = (out[bsup[l.b]] || 0) + nz(l.q) / tot; done += nz(l.q); } });
+      var rest = tot > 0 ? 1 - done / tot : 1;
+      if (rest > 1e-6) { var sp = ofProd(it.pid); out[sp] = (out[sp] || 0) + rest; }
+      return out;
+    }
+  };
+}
+function rkSupName(id) { if (!id) return 'Tanpa supplier (stok awal / impor)'; var x = DB.get('suppliers', id); return x ? x.name : '(supplier terhapus)'; }
+// kumpulkan penjualan per periode, per produk & per supplier
 function rkData(q, pr, g) {
-  var ok = rkFilter(q), B = {}, order = [], P = {};
+  var ok = rkFilter(q), SM = rkSupMaps(), fs = q.sup ? (q.sup === '-' ? '' : q.sup) : null, B = {}, order = [], P = {}, S = {};
   var from = pr.from;
   if (pr.p === 'all') { var first = Infinity; DB.all('sales').forEach(function (s) { if (s.status !== 'batal' && s.date < first) first = s.date; }); from = isFinite(first) ? dayStart(first) : dayStart(Date.now()); }
-  for (var t = from; t < pr.to; t += DAY) { var k = rkKey(t, g); if (!B[k]) { B[k] = { k: k, n: 0, omzet: 0, hpp: 0, qty: 0, units: {}, prods: {} }; order.push(k); } }
+  for (var t = from; t < pr.to; t += DAY) { var k = rkKey(t, g); if (!B[k]) { B[k] = { k: k, n: 0, omzet: 0, hpp: 0, qty: 0, units: {}, prods: {}, sups: {} }; order.push(k); } }
   var range = { from: from, to: pr.to }; RK_R = range;
+  function add(b, it, w, om, hpp, qty, uq, split, sign) {
+    b.omzet += om * w; b.hpp += hpp * w; b.qty += qty * w;
+    if (uq != null) b.units[it.unit] = (b.units[it.unit] || 0) + uq * w;
+    var bp = b.prods[it.pid] = b.prods[it.pid] || { qty: 0, omzet: 0, hpp: 0 }; bp.qty += qty * w; bp.omzet += om * w; bp.hpp += hpp * w;
+    var o = P[it.pid] = P[it.pid] || { pid: it.pid, name: it.name, qty: 0, omzet: 0, hpp: 0, units: {} }; o.qty += qty * w; o.omzet += om * w; o.hpp += hpp * w;
+    if (uq != null) o.units[it.unit] = (o.units[it.unit] || 0) + uq * w;
+    Object.keys(split).forEach(function (sid) {
+      if (fs != null && sid !== fs) return; var f = split[sid];
+      var bs = b.sups[sid] = b.sups[sid] || { omzet: 0, hpp: 0 }; bs.omzet += om * f; bs.hpp += hpp * f;
+      var so = S[sid] = S[sid] || { id: sid, omzet: 0, hpp: 0, prods: {}, n: 0 }; so.omzet += om * f; so.hpp += hpp * f; if (sign > 0) so.prods[it.pid] = 1;
+    });
+  }
   DB.all('sales').forEach(function (s) {
     if (s.status === 'batal' || !inPeriod(s.date, range)) return;
     var b = B[rkKey(s.date, g)]; if (!b) return;
-    var ratio = s.subtotal ? (s.total - s.tax) / s.subtotal : 1, hit = false;
+    var ratio = s.subtotal ? (s.total - s.tax) / s.subtotal : 1, hit = false, sHit = {};
     s.items.forEach(function (it) {
-      if (!ok(it)) return; hit = true;
-      var om = it.sub * ratio;
-      b.omzet += om; b.hpp += nz(it.cost); b.qty += it.base;
-      b.units[it.unit] = (b.units[it.unit] || 0) + it.qty;
-      var bp = b.prods[it.pid] = b.prods[it.pid] || { qty: 0, omzet: 0, hpp: 0 }; bp.qty += it.base; bp.omzet += om; bp.hpp += nz(it.cost);
-      var o = P[it.pid] = P[it.pid] || { pid: it.pid, name: it.name, qty: 0, omzet: 0, hpp: 0, units: {} }; o.qty += it.base; o.omzet += om; o.hpp += nz(it.cost); o.units[it.unit] = (o.units[it.unit] || 0) + it.qty;
+      if (!ok(it)) return;
+      var split = SM.split(it), w = fs == null ? 1 : (split[fs] || 0); if (w <= 1e-9) return;
+      hit = true; Object.keys(split).forEach(function (k) { sHit[k] = 1; });
+      add(b, it, w, it.sub * ratio, nz(it.cost), it.base, it.qty, split, 1);
     });
-    if (hit) b.n++;
+    if (hit) { b.n++; Object.keys(sHit).forEach(function (k) { if (S[k]) S[k].n++; }); }
   });
   DB.all('returns').forEach(function (r) {
     if (!r.saleId || !inPeriod(r.date, range)) return;
     var b = B[rkKey(r.date, g)]; if (!b) return;
     r.items.forEach(function (it) {
       if (!ok(it)) return;
-      var c = r.restock ? nz(it.cost) : 0;
-      b.omzet -= it.value; b.hpp -= c; b.qty -= it.base;
-      if (b.prods[it.pid]) { b.prods[it.pid].qty -= it.base; b.prods[it.pid].omzet -= it.value; b.prods[it.pid].hpp -= c; }
-      if (P[it.pid]) { P[it.pid].qty -= it.base; P[it.pid].omzet -= it.value; P[it.pid].hpp -= c; }
+      var sp = SM.ofProd(it.pid), split = {}; split[sp] = 1;
+      var w = fs == null ? 1 : (sp === fs ? 1 : 0); if (!w) return;
+      add(b, it, w, -it.value, -(r.restock ? nz(it.cost) : 0), -it.base, null, split, -1);
     });
   });
-  return { B: B, order: order, P: sortBy(Object.keys(P).map(function (k) { return P[k]; }), function (o) { return -o.omzet; }), from: from };
+  return { B: B, order: order, P: sortBy(Object.keys(P).map(function (k) { return P[k]; }), function (o) { return -o.omzet; }), S: sortBy(Object.keys(S).map(function (k) { return S[k]; }), function (o) { return -o.omzet; }), from: from, SM: SM };
 }
 function rkDefaultG(pr) { var d = (pr.to - pr.from) / DAY; return pr.p === 'all' ? 'month' : d > 400 ? 'year' : d > 62 ? 'month' : d > 21 ? 'week' : 'day'; }
 function rpRekap(q, pr) {
   var g = q.g || rkDefaultG(pr), v = q.v || 'periode', cost = canCost(), D = rkData(q, pr, g), p1 = q.pid ? prod(q.pid) : null;
   var cats = sortBy(Object.keys(DB.all('products').reduce(function (m, p) { if (p.cat) m[p.cat] = 1; return m; }, {})), function (c) { return c; });
-  var prods = sortBy(DB.all('products').filter(function (p) { return !q.cat || p.cat === q.cat; }), function (p) { return p.name; });
+  var fs = q.sup ? (q.sup === '-' ? '' : q.sup) : null, supP = null;
+  if (fs != null) { supP = {}; DB.all('products').forEach(function (p) { if (D.SM.ofProd(p.id) === fs) supP[p.id] = 1; }); DB.all('purchases').forEach(function (x) { if (x.status === 'diterima' && (x.supId || '') === fs) (x.items || []).forEach(function (it) { supP[it.pid] = 1; }); }); D.P.forEach(function (o) { supP[o.pid] = 1; }); }
+  var prods = sortBy(DB.all('products').filter(function (p) { return (!q.cat || p.cat === q.cat) && (!supP || supP[p.id]); }), function (p) { return p.name; });
+  var sups = sortBy(DB.all('suppliers'), function (x) { return (x.type === 'warga' ? '1' : '0') + x.name.toLowerCase(); }).map(function (x) { return { v: x.id, l: x.name + (x.type === 'warga' ? ' (warga)' : '') }; }).concat([{ v: '-', l: 'Tanpa supplier (stok awal / impor)' }]);
   var h = '<div class="card row">' +
     '<select data-ch="rkSet" data-k="g" style="width:auto">' + opt(RK_G, g) + '</select>' +
+    '<select data-ch="rkSet" data-k="sup" style="width:auto;max-width:230px">' + opt(sups, q.sup || '', 'Semua supplier') + '</select>' +
     '<select data-ch="rkSet" data-k="cat" style="width:auto">' + opt(cats, q.cat || '', 'Semua kategori') + '</select>' +
     '<select data-ch="rkSet" data-k="pid" style="width:auto;max-width:240px">' + opt(prods.map(function (p) { return { v: p.id, l: p.name }; }), q.pid || '', 'Semua produk') + '</select>' +
-    (p1 ? '' : '<select data-ch="rkSet" data-k="v" style="width:auto">' + opt([{ v: 'periode', l: 'Tampilan: per periode' }, { v: 'produk', l: 'Tampilan: produk × periode' }], v) + '</select>') +
-    '<span class="sp"></span><button class="btn o" data-act="rkCSV">⬇ CSV</button></div>';
+    (p1 ? '' : '<select data-ch="rkSet" data-k="v" style="width:auto">' + opt([{ v: 'periode', l: 'Tampilan: per periode' }, { v: 'produk', l: 'Tampilan: produk × periode' }, { v: 'supplier', l: 'Tampilan: per supplier' }], v) + '</select>') +
+    '<span class="sp"></span><button class="btn o" data-act="rkCSV">⬇ CSV</button></div>' +
+    (fs != null ? '<p class="mu" style="margin:-4px 0 12px">Hanya penjualan barang dari <b>' + esc(rkSupName(fs)) + '</b>. Barang yang dibeli dari beberapa supplier dihitung sesuai kiriman asalnya (FIFO).</p>' : '');
   var tot = { n: 0, omzet: 0, hpp: 0, qty: 0 };
   D.order.forEach(function (k) { var b = D.B[k]; tot.n += b.n; tot.omzet += b.omzet; tot.hpp += b.hpp; tot.qty += b.qty; });
   var nb = D.order.length || 1, gl = { day: 'hari', week: 'minggu', month: 'bulan', year: 'tahun' }[g];
@@ -78,6 +119,7 @@ function rpRekap(q, pr) {
     (cost ? '<div class="stat"><div class="k">Laba kotor</div><div class="v">' + rp(tot.omzet - tot.hpp) + '</div><div class="s">margin ' + pct(tot.omzet ? (tot.omzet - tot.hpp) / tot.omzet : 0) + '</div></div>' : '') +
     '<div class="stat"><div class="k">' + { day: 'Hari', week: 'Minggu', month: 'Bulan', year: 'Tahun' }[g] + ' terbaik</div><div class="v" style="font-size:16px">' + (best && D.B[best].omzet ? rkLabel(best, g) : '-') + '</div><div class="s">' + (best ? rp(D.B[best].omzet) : '') + '</div></div></div>';
   if (v === 'produk' && !p1) return h + rkMatrix(q, D, g, cost);
+  if (v === 'supplier' && !p1) return h + rkSupView(q, D, g, cost, tot);
   // grafik + tabel per periode
   var show = D.order.slice(-60);
   h += '<div class="card"><h3>' + (p1 ? 'Penjualan ' + esc(p1.name) : 'Omzet') + ' per ' + gl + (p1 ? ' <span class="mu">(dalam ' + esc(baseUnit(p1)) + ')</span>' : '') + '</h3>' + bars(show.map(function (k) { return { l: g === 'day' ? k.slice(8) + '/' + k.slice(5, 7) : g === 'week' ? fdate(fromDk(k)).slice(0, 5) : g === 'month' ? RK_MON[+k.slice(5, 7) - 1] : k, v: p1 ? D.B[k].qty : D.B[k].omzet, hi: k === rkKey(Date.now(), g) }; }), p1 ? function (x) { return num(x, 1); } : null) +
@@ -111,10 +153,29 @@ function rkMatrix(q, D, g, cost) {
   });
   return h + '</table>' + (list.length ? '' : empty('Belum ada penjualan')) + '</div><p class="mu">Ketuk nama produk untuk melihat rekap produk itu saja.</p></div>';
 }
-ACT.rkSet = function (el) { var o = {}; o[el.dataset.k] = el.value; if (el.dataset.k === 'cat') o.pid = ''; go(link('reports', Object.assign({}, CUR.q, { tab: 'rekap' }, o))); };
+function rkSupView(q, D, g, cost, tot) {
+  var m = q.m === 'laba' && cost ? 'laba' : 'omzet', cols = D.order.slice(-12), gl = { day: 'hari', week: 'minggu', month: 'bulan', year: 'tahun' }[g];
+  var val = function (x) { return x ? (m === 'laba' ? x.omzet - x.hpp : x.omzet) : 0; };
+  var h = '<div class="card"><div class="row"><h3 style="flex:1;margin:0">Penjualan per supplier</h3>' + (cost ? '<select data-ch="rkSet" data-k="m" style="width:auto">' + opt([{ v: 'omzet', l: 'Kolom periode: omzet' }, { v: 'laba', l: 'Kolom periode: laba kotor' }], m) + '</select>' : '') + '</div>' +
+    (D.order.length > 12 ? '<p class="mu">Kolom periode menampilkan 12 ' + gl + ' terakhir. Kolom total menghitung seluruh rentang.</p>' : '') +
+    '<div class="tw"><table><tr><th>Supplier</th>' + cols.map(function (k) { return '<th class="num" style="white-space:nowrap">' + (g === 'week' ? 'mg ' + fdate(fromDk(k)).slice(0, 5) : g === 'day' ? k.slice(8) + '/' + k.slice(5, 7) : g === 'month' ? RK_MON[+k.slice(5, 7) - 1] + ' ' + k.slice(2, 4) : k) + '</th>'; }).join('') +
+    '<th class="num">Produk</th><th class="num">Transaksi</th><th class="num">Omzet</th>' + (cost ? '<th class="num">Laba kotor</th><th class="num">Margin</th>' : '') + '<th class="num">Porsi</th></tr>';
+  D.S.forEach(function (o) {
+    h += '<tr><td><a href="' + link('reports', Object.assign({}, CUR.q, { tab: 'rekap', sup: o.id || '-', v: 'produk' })) + '">' + esc(rkSupName(o.id)) + '</a></td>' +
+      cols.map(function (k) { var x = D.B[k].sups[o.id]; return '<td class="num" style="white-space:nowrap">' + (x && Math.abs(val(x)) > 0.5 ? shortRp(val(x)) : '-') + '</td>'; }).join('') +
+      '<td class="num">' + Object.keys(o.prods).length + '</td><td class="num">' + o.n + '</td><td class="num">' + rp(o.omzet) + '</td>' +
+      (cost ? '<td class="num">' + rp(o.omzet - o.hpp) + '</td><td class="num">' + (o.omzet ? pct((o.omzet - o.hpp) / o.omzet) : '-') + '</td>' : '') +
+      '<td class="num">' + (tot.omzet ? pct(o.omzet / tot.omzet) : '-') + '</td></tr>';
+  });
+  return h + '</table>' + (D.S.length ? '' : empty('Belum ada penjualan')) + '</div><p class="mu">Ketuk nama supplier untuk melihat produk-produknya per ' + gl + '. Penjualan barang dihitung ke supplier asal kirimannya (FIFO); barang dari stok awal atau penjualan impor dihitung ke supplier pembelian terakhir produk itu, atau "Tanpa supplier" bila belum pernah dibeli lewat aplikasi.</p></div>';
+}
+ACT.rkSet = function (el) { var o = {}; o[el.dataset.k] = el.value; if (el.dataset.k === 'cat' || el.dataset.k === 'sup') o.pid = ''; go(link('reports', Object.assign({}, CUR.q, { tab: 'rekap' }, o))); };
 ACT.rkCSV = function () {
   var q = CUR.q, pr = period(q), g = q.g || rkDefaultG(pr), D = rkData(q, pr, g), cost = canCost(), rows;
-  if ((q.v || 'periode') === 'produk' && !q.pid) {
+  if (q.v === 'supplier' && !q.pid) {
+    rows = [['Supplier'].concat(D.order.map(function (k) { return rkLabel(k, g) + ' (omzet)'; })).concat(['Produk', 'Transaksi', 'Total omzet'].concat(cost ? ['HPP', 'Laba kotor'] : []))];
+    D.S.forEach(function (o) { rows.push([rkSupName(o.id)].concat(D.order.map(function (k) { var x = D.B[k].sups[o.id]; return x ? Math.round(x.omzet) : 0; })).concat([Object.keys(o.prods).length, o.n, Math.round(o.omzet)].concat(cost ? [Math.round(o.hpp), Math.round(o.omzet - o.hpp)] : []))); });
+  } else if ((q.v || 'periode') === 'produk' && !q.pid) {
     rows = [['Produk', 'Satuan stok'].concat(D.order.map(function (k) { return rkLabel(k, g); })).concat(['Total terjual', 'Total omzet'].concat(cost ? ['Total laba'] : []))];
     D.P.forEach(function (o) { var p = prod(o.pid); rows.push([p ? p.name : o.name, p ? baseUnit(p) : ''].concat(D.order.map(function (k) { var x = D.B[k].prods[o.pid]; return x ? rq(x.qty) : 0; })).concat([rq(o.qty), Math.round(o.omzet)].concat(cost ? [Math.round(o.omzet - o.hpp)] : []))); });
   } else {
@@ -122,5 +183,5 @@ ACT.rkCSV = function () {
     D.order.forEach(function (k) { var b = D.B[k]; rows.push([rkLabel(k, g), b.n, rq(b.qty), Math.round(b.omzet)].concat(cost ? [Math.round(b.hpp), Math.round(b.omzet - b.hpp)] : [])); });
   }
   rows = rows.map(function (r) { return r.map(function (c) { return typeof c === 'string' ? c.replace(/<[^>]+>/g, '') : c; }); });
-  downloadFile('rekap-penjualan-' + g + '-' + dk(D.from) + '.csv', toCSV(rows), 'text/csv');
+  downloadFile('rekap-penjualan-' + (q.sup ? rkSupName(q.sup === '-' ? '' : q.sup).replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '-' : '') + g + '-' + dk(D.from) + '.csv', toCSV(rows), 'text/csv');
 };

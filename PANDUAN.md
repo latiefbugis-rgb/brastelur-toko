@@ -259,9 +259,12 @@ Buka **Laporan → Rekap penjualan** (khusus owner/manager, atau peran yang dibe
 
 1. **Periode** (paling atas): pilih cepat (Hari ini, Minggu ini, Minggu lalu, 7 hari, 30 hari, Bulan ini, Bulan lalu, Tahun ini, Tahun lalu, Semua waktu), **atau langsung ubah tanggal _dari_ dan _sampai_** di sebelahnya. Rekap langsung menyesuaikan begitu tanggal diganti. Kotak tanggal ini ada di semua laporan dan riwayat yang punya periode.
 2. **Pengelompokan**: Harian, Mingguan (Senin–Minggu), Bulanan, atau Tahunan.
-3. **Saring**: semua produk, satu kategori (misalnya Telur), atau satu produk.
+3. **Saring**: semua supplier atau **satu supplier**, semua produk, satu kategori (misalnya Telur), atau satu produk. Saat satu supplier dipilih, daftar produk hanya berisi barang dari supplier itu.
+   - Penjualan dihitung ke supplier asal kiriman barangnya (FIFO). Contoh: 5 kg gula sisa kiriman Supplier A dan 3 kg dari kiriman baru Supplier B terjual dalam satu transaksi, maka 5 kg masuk rekap A dan 3 kg masuk rekap B.
+   - Barang dari stok awal atau penjualan yang diimpor dihitung ke supplier pembelian terakhir produk itu. Kalau produk belum pernah dibeli lewat aplikasi, masuk ke **Tanpa supplier**.
 4. **Tampilan**:
    - *Per periode*: grafik + tabel berisi jumlah transaksi, produk terlaris, omzet, laba kotor, dan margin setiap hari/minggu/bulan/tahun.
+   - *Per supplier*: semua supplier dengan omzet per minggu (atau hari/bulan/tahun), jumlah produk, transaksi, omzet, laba kotor, margin, dan porsinya dari total penjualan. Ketuk nama supplier untuk melihat produk-produknya.
    - *Produk × periode*: tabel semua produk dengan kolom per minggu (atau hari/bulan/tahun). Isinya bisa diganti: jumlah terjual, omzet, atau laba kotor. Ketuk nama produk untuk melihat rekap produk itu saja.
 5. Kalau memilih satu produk, tabel juga menunjukkan jumlah terjual **per satuan** (misalnya butir, ½ rak, rak, atau kg, liter, karung).
 6. Tombol **⬇ CSV** mengunduh tabel untuk dibuka di Excel/Google Sheets.
