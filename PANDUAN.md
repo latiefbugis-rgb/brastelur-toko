@@ -280,3 +280,10 @@ Di formulir **Produk → (pilih produk)**, tepat di bawah tabel **Satuan & harga
 - **Barang baru dari supplier:** modal tercatat otomatis dari menu **Pembelian**. Setiap kiriman menyimpan modalnya sendiri (FIFO), dan kotak ini menampilkan rata-ratanya.
 - **Barang yang sudah ada sebelum memakai aplikasi:** isi lewat **Stok awal** (jumlah dan modal sekaligus).
 - **Membetulkan modal yang salah atau belum diisi:** tekan **✎ Atur modal**, pilih satuannya (misalnya karung), lalu isi harga modal per satuan itu. Modal satuan lain dihitung otomatis. Modal baru dipakai untuk seluruh stok yang tersisa, dan perubahannya tercatat di Riwayat aktivitas.
+
+### Satuan dasar karung: isi kg dan liter berupa pecahan
+Kalau baris pertama (satuan dasar) adalah **karung**, satuan yang lebih kecil diisi dengan pecahan karung:
+- kg = **1/25** (1 karung = 25 kg)
+- liter = **0,82/25** (kalau 1 liter beras = 0,82 kg)
+
+Pecahan boleh diketik dengan garis miring. Di bawah setiap kotak isi muncul keterangan, misalnya "1 karung = 25 kg", untuk memastikan isinya benar. Isi **1** pada kg atau liter ditolak, karena artinya 1 kg sama dengan 1 karung. Kalau satuan kg/liter ditambahkan dan nama produk diakhiri angka (misalnya "MMS 25"), isinya otomatis disarankan.

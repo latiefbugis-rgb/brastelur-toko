@@ -43,10 +43,10 @@ function prodForm(isNew) {
   var h = '<div id="pfF"><div class="fr">' + fld('Nama produk', inp('name', p.name)) + fld('Kode SKU', inp('sku', p.sku || '', 'text', 'placeholder="otomatis jika kosong"')) +
     fld('Kategori', '<select name="cat" data-ch="pfCatNew">' + opt(cats, p.cat) + '<option value="__new">+ Kategori baru…</option></select>') + fld('Merek', inp('brand', p.brand || '')) + '</div>' +
     fld('Deskripsi', '<textarea name="desc" rows="2">' + esc(p.desc || '') + '</textarea>');
-  h += '<h3 style="margin-top:6px">Satuan & harga</h3><p class="mu" style="margin-top:-4px">Baris pertama = <b>satuan dasar</b> (stok dihitung dalam satuan ini). Satuan lain = kelipatan satuan dasar. Contoh telur: butir=1, ½ rak=15, rak=30 (hapus centang <b>Dijual di kasir</b> pada butir untuk ukuran yang tidak dijual per butir). Isi <b>kode kasir</b> (misal TRB) agar kasir cukup mengetik kode lalu Enter. Beras: kg=1, liter=0,8 (1 liter beras ± 0,8 kg), karung=25. Harga kosong = dihitung otomatis dari harga satuan dasar.</p>';
+  h += '<h3 style="margin-top:6px">Satuan & harga</h3><p class="mu" style="margin-top:-4px">Baris pertama = <b>satuan dasar</b> (stok dihitung dalam satuan ini). Satuan lain = kelipatan satuan dasar. Contoh telur: butir=1, ½ rak=15, rak=30 (hapus centang <b>Dijual di kasir</b> pada butir untuk ukuran yang tidak dijual per butir). Isi <b>kode kasir</b> (misal TRB) agar kasir cukup mengetik kode lalu Enter. Beras dengan satuan dasar kg: kg=1, liter=0,8, karung=25. Kalau satuan dasarnya <b>karung</b>, satuan yang lebih kecil diisi pecahan: kg=<b>1/25</b>, liter=<b>0,8/25</b> (boleh diketik dengan garis miring). Harga kosong = dihitung otomatis dari harga satuan dasar.</p>';
   h += '<div class="tw"><table id="pfUnits"><tr><th>Satuan</th><th>Isi (x dasar)</th><th>Eceran</th><th>Grosir</th><th>Reseller</th><th>Kode kasir / barcode</th><th title="Tampil sebagai pilihan di kasir">Dijual di kasir</th><th></th></tr>';
   p.units.forEach(function (u, i) {
-    h += '<tr><td><select class="uN" data-ch="pfUnitName" style="min-width:90px">' + opt(unitList, u.n) + '<option value="__new">+ Satuan baru…</option></select></td><td><input type="number" step="any" class="uF" value="' + u.f + '"' + (i === 0 ? ' readonly' : '') + ' style="width:80px"></td>' +
+    h += '<tr><td><select class="uN" data-ch="pfUnitName" style="min-width:90px">' + opt(unitList, u.n) + '<option value="__new">+ Satuan baru…</option></select></td><td><input type="text" inputmode="decimal" class="uF" data-in="pfUF" value="' + pfFShow(u.f) + '"' + (i === 0 ? ' readonly' : '') + ' style="width:80px"><div class="mu uH" style="font-size:12px;white-space:nowrap">' + (i ? pfHint(u.n, u.f, p.units[0].n) : 'satuan dasar') + '</div></td>' +
       ['retail', 'grosir', 'reseller'].map(function (k) { return '<td><input type="number" step="any" class="u_' + k + '" value="' + (u[k] || '') + '" style="width:100px"></td>'; }).join('') +
       '<td><input class="uB" value="' + esc(u.barcode || '') + '" placeholder="misal TRB" style="width:120px"></td><td style="text-align:center"><input type="checkbox" class="uK"' + (u.off ? '' : ' checked') + '></td><td>' + (i ? '<button class="icon" data-act="pfUnitDel" data-i="' + i + '">✕</button>' : '') + '</td></tr>';
   });
@@ -69,7 +69,7 @@ function pfRead() {
   var rows = document.querySelectorAll('#pfUnits tr');
   PF.units = [];
   for (var i = 1; i < rows.length; i++) {
-    var r = rows[i], u = { n: String(r.querySelector('.uN').value).trim().toLowerCase(), f: i === 1 ? 1 : nz(r.querySelector('.uF').value) || 1, barcode: r.querySelector('.uB').value.trim() };
+    var r = rows[i], u = { n: String(r.querySelector('.uN').value).trim().toLowerCase(), f: i === 1 ? 1 : pfParseF(r.querySelector('.uF').value), barcode: r.querySelector('.uB').value.trim() };
     if (r.querySelector('.uK') && !r.querySelector('.uK').checked) u.off = true;
     ['retail', 'grosir', 'reseller'].forEach(function (k) { u[k] = nz(r.querySelector('.u_' + k).value); });
     PF.units.push(u);
@@ -85,7 +85,7 @@ ACT.pfCatNew = function (el) {
   var i = document.createElement('input'); i.name = 'cat'; i.placeholder = 'nama kategori, misal: Beras Premium'; el.replaceWith(i); i.focus();
 };
 ACT.pfUnitName = function (el) {
-  if (el.value !== '__new') return;
+  if (el.value !== '__new') { var tr = el.closest('tr'); pfSuggestF(tr); pfRowHint(); return; }
   var i = document.createElement('input'); i.className = 'uN'; i.placeholder = 'nama satuan'; i.style.minWidth = '90px';
   el.replaceWith(i); i.focus();
 };
@@ -97,6 +97,10 @@ ACT.prodSave = function () {
   var names = p.units.map(function (u) { return u.n; });
   if (names.some(function (n) { return !n || n === '__new'; })) return toast('Isi nama satuan', true);
   if (names.some(function (n, i) { return names.indexOf(n) !== i; })) return toast('Nama satuan tidak boleh dobel', true);
+  var badF = p.units.filter(function (u, i) { return i > 0 && !(u.f > 0); })[0];
+  if (badF) return toast('Isi satuan ' + badF.n + ' belum benar. Contoh: 25, 0,5, atau 1/25', true);
+  var sameF = p.units.filter(function (u, i) { return i > 0 && Math.abs(u.f - 1) < 1e-9; })[0];
+  if (sameF) return toast('Isi ' + sameF.n + ' = 1 berarti 1 ' + sameF.n + ' sama dengan 1 ' + p.units[0].n + ', sehingga stok dan modalnya ikut sama. ' + (/^(kg|liter|l)$/.test(sameF.n) ? 'Untuk karung 25 kg, isi kg = 1/25 dan liter = 0,8/25.' : 'Isi berapa ' + p.units[0].n + ' dalam 1 ' + sameF.n + '.'), true);
   p.cat = String(p.cat || '').trim(); if (!p.cat || p.cat === '__new') return toast('Isi nama kategori', true);
   var same = S().categories.filter(function (c) { return c.toLowerCase() === p.cat.toLowerCase(); })[0]; if (same) p.cat = same; // hindari kategori dobel beda huruf besar/kecil
   var newU = names.filter(function (n) { return S().units.indexOf(n) < 0; }), setUpd = {};
@@ -211,3 +215,36 @@ ACT.prodCostSet = function (el) {
     DB.commit(ops).then(function () { closeModal(); toast('Modal ' + p.name + ' tersimpan'); });
   };
 };
+
+// isi satuan: terima "25", "0,5", "1/25", "0,82/25"
+function pfParseF(v) {
+  v = String(v == null ? '' : v).trim().replace(/\s/g, '').replace(/,/g, '.'); if (!v) return 0;
+  var m = v.match(/^([0-9.]+)\/([0-9.]+)$/); if (m) { var b = parseFloat(m[2]); return b > 0 ? parseFloat(m[1]) / b : 0; }
+  var x = parseFloat(v); return isFinite(x) && x > 0 ? x : 0;
+}
+function pfFShow(f) {
+  f = nz(f); if (!f) return '';
+  if (f < 1) { var inv = 1 / f, r = Math.round(inv); if (r > 1 && Math.abs(inv - r) < 1e-6) return '1/' + r; return String(Math.round(f * 1e6) / 1e6).replace('.', ','); }
+  return String(Math.round(f * 1e6) / 1e6).replace('.', ',');
+}
+function pfHint(n, f, base) {
+  if (!(f > 0) || !n || n === '__new') return '';
+  if (Math.abs(f - 1) < 1e-9) return '<span style="color:var(--bad)">⚠ sama dengan 1 ' + esc(base) + '</span>';
+  return f > 1 ? '1 ' + esc(n) + ' = ' + num(f, 4) + ' ' + esc(base) : '1 ' + esc(base) + ' = ' + num(1 / f, 2) + ' ' + esc(n);
+}
+function pfRowHint(tr) {
+  var rows = document.querySelectorAll('#pfUnits tr'), base = rows[1] ? String(rows[1].querySelector('.uN').value) : '';
+  for (var i = 2; i < rows.length; i++) { var r = rows[i], h = r.querySelector('.uH'); if (h) h.innerHTML = pfHint(String(r.querySelector('.uN').value), pfParseF(r.querySelector('.uF').value), base); }
+}
+ACT.pfUF = function () { pfRowHint(); };
+// saran isi otomatis: satuan dasar karung/sak berisi N kg (dari nama produk, misal "Beras MMS 25") → kg = 1/N, liter = 0,8/N
+function pfSuggestF(tr) {
+  var rows = [].slice.call(document.querySelectorAll('#pfUnits tr')), idx = rows.indexOf(tr); if (idx < 2) return;
+  var base = String(rows[1].querySelector('.uN').value), n = String(tr.querySelector('.uN').value), fi = tr.querySelector('.uF');
+  if (fi.value && pfParseF(fi.value) !== 1) return;
+  if (!/^(karung|sak|zak|bal|dus|peti|ball)$/i.test(base)) return;
+  var ne = document.querySelector('#pfF [name=name]'), nm = ne ? ne.value : '', m = nm.match(/(\d+(?:[.,]\d+)?)\s*(kg)?\s*$/i) || nm.match(/(\d+(?:[.,]\d+)?)\s*kg/i);
+  var N = m ? parseFloat(m[1].replace(',', '.')) : 0; if (!(N >= 2)) return;
+  if (n === 'kg') fi.value = '1/' + N; else if (n === 'liter' || n === 'l') fi.value = '0,8/' + N; else if (n === 'ons') fi.value = '0,1/' + N; else return;
+  pfRowHint();
+}
