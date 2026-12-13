@@ -556,7 +556,8 @@ L.payables = function () { return DB.all('purchases').filter(function (p) { retu
 L.capital = function () {
   var cash = sum(liquidAccs(), function (a) { return a.balance; }), pending = sum(accs().filter(isPending), function (a) { return a.balance; }), inv = stockValue(), ar = sum(L.receivables(), function (s) { return s.due; }), ap = sum(L.payables(), function (p) { return p.due; });
   var comm = sum(DB.all('customers'), function (c) { return Math.max(0, nz(c.comm)); });
-  return { cash: cash, pending: pending, inv: inv, ar: ar, ap: ap, comm: comm, total: cash + pending + inv + ar - ap - comm };
+  var loan = L.loans ? sum(L.loans(), function (l) { return l.rest; }) : 0;
+  return { cash: cash, pending: pending, inv: inv, ar: ar, ap: ap, comm: comm, loan: loan, total: cash + pending + inv + ar - ap - comm - loan };
 };
 
 /* setelah setiap transaksi: kirim ke Google Sheets kalau diaktifkan */

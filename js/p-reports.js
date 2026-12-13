@@ -58,8 +58,8 @@ ACT.plCSV = function () {
   downloadFile('laba-rugi-' + dk(pr.from) + '.csv', toCSV(rows), 'text/csv');
 };
 function rpCF(q, pr) {
-  var cash = DB.all('cash').filter(function (c) { return inPeriod(c.date, pr) && c.kind !== 'transfer'; });
-  var groups = { 'Operasional': ['jual', 'piutang', 'retur_jual', 'beli', 'utang', 'retur_beli', 'biaya', 'kemas', 'lain', 'koreksi'], 'Pendanaan (modal & prive)': ['modal', 'prive'] };
+  var cash = DB.all('cash').filter(function (c) { return inPeriod(c.date, pr) && c.kind !== 'transfer' && !c.old; });
+  var groups = { 'Operasional': ['jual', 'piutang', 'retur_jual', 'beli', 'utang', 'retur_beli', 'biaya', 'kemas', 'lain', 'koreksi'], 'Pendanaan (modal, prive, pinjaman)': ['modal', 'prive', 'pinjam', 'bayar_pinjam'] };
   var h = '<div class="card" style="max-width:720px"><h3>Arus kas ' + pr.label + '</h3><table>', total = 0;
   Object.keys(groups).forEach(function (g) {
     var sub = 0; h += '<tr><th colspan="2">' + g + '</th></tr>';
@@ -144,7 +144,9 @@ function rpDebt() {
     return '<table>' + Object.keys(b).map(function (k) { return '<tr><td>' + k + '</td><td class="num">' + rp(b[k]) + '</td></tr>'; }).join('') + '</table>';
   }
   return '<div class="grid g2"><div class="card"><h3>Piutang pelanggan: ' + rp(sum(ar, function (s) { return s.due; })) + '</h3>' + aging(ar, function (s) { return s.due; }) + '<p><a href="' + link('pos', { tab: 'piutang' }) + '">Detail piutang →</a></p></div>' +
-    '<div class="card"><h3>Utang ke supplier: ' + rp(sum(ap, function (p) { return p.due; })) + '</h3>' + aging(ap, function (p) { return p.due; }) + '<p><a href="' + link('purchases', { tab: 'utang' }) + '">Detail utang →</a></p></div></div><p class="mu">Umur dihitung dari tanggal jatuh tempo (berlaku untuk saat ini, tidak tergantung periode).</p>';
+    '<div class="card"><h3>Utang ke supplier: ' + rp(sum(ap, function (p) { return p.due; })) + '</h3>' + aging(ap, function (p) { var lo = L.loans(), los = sum(lo, function (l) { return l.rest; });
+  var loanCard = lo.length ? '<div class="card"><h3>Pinjaman toko: ' + rp(los) + '</h3>' + aging(lo, function (l) { return l.rest; }) + '<p><a href="' + link('finance', { tab: 'pinjaman' }) + '">Detail pinjaman →</a></p></div>' : '';
+  return loanCard + p.due; }) + '<p><a href="' + link('purchases', { tab: 'utang' }) + '">Detail utang →</a></p></div></div><p class="mu">Umur dihitung dari tanggal jatuh tempo (berlaku untuk saat ini, tidak tergantung periode).</p>';
 }
 function rpExp(q, pr) {
   var sm = L.summary(pr), list = sortBy(sm.cash.filter(function (c) { return c.kind === 'biaya'; }), function (c) { return c.date; }, true), tot = sum(Object.keys(sm.expCats), function (k) { return sm.expCats[k]; });

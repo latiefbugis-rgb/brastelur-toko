@@ -339,3 +339,11 @@ Yang dikembalikan: data produk (nama, satuan, harga, kode), serta riwayat penjua
 Setelah itu, cek stok **produk gabungannya**, karena stok produk yang dipulihkan tadinya ikut di sana. Sesuaikan lewat **Stock opname** dengan hitungan fisik.
 
 Dua produk yang digabung dengan **satuan yang sama** (misalnya keduanya rak) tidak bisa dipisah lewat **Pisahkan**, karena penjualannya sudah tercatat dalam satuan yang sama. Pakai **Pulihkan produk dari backup**.
+
+## Pinjaman toko (utang ke perorangan / pihak lain)
+Buka **Keuangan → Pinjaman**.
+- **+ Terima pinjaman**: isi nama pemberi pinjaman, no. WA, jumlah, akun tempat uang masuk, dan jatuh tempo. Saldo akun bertambah, tetapi **tidak dihitung omzet atau laba**.
+- **+ Pinjaman lama**: untuk pinjaman sebelum memakai aplikasi yang uangnya sudah termasuk saldo awal. Isi tanggal pinjam dan yang sudah dibayar. Saldo akun **tidak berubah**; hanya sisa utangnya yang dicatat.
+- **Bayar**: isi pokok yang dibayar dan akun asal uang. Pokok mengurangi sisa pinjaman (bukan biaya). **Bunga/biaya tambahan** diisi terpisah dan masuk pengeluaran operasional (kategori "Bunga / biaya pinjaman"). Setelah bayar, bisa langsung kirim bukti lewat WA.
+- Sisa pinjaman ikut dihitung di **Modal yang sedang berputar** (sebagai pengurang), di **Laporan → Utang & piutang**, di **Arus kas** (bagian Pendanaan), dan dashboard mengingatkan saat jatuh tempo mendekat.
+- Salah input dan belum ada pembayaran: buka **Riwayat → Batalkan pinjaman ini** (khusus owner).

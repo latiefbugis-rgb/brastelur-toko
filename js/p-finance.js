@@ -6,8 +6,8 @@ page('finance', {
   top: function () { return '<button class="btn a" data-act="cashNew" data-k="biaya">+ Pengeluaran</button>'; },
   render: function (q) {
     var t = q.tab || 'ringkas';
-    var h = tabs('finance', t, [['ringkas', 'Ringkasan'], ['kas', 'Kas masuk & keluar'], ['laci', 'Laci kasir'], ['simulasi', 'Simulasi saldo'], ['akun', 'Akun & rekonsiliasi'], ['mutasi', 'Cocokkan mutasi bank']]);
-    return h + ({ ringkas: finSummary, kas: finCash, laci: finDrawer, simulasi: finSim, akun: finAccounts, mutasi: finMutasi }[t] || finSummary)(q);
+    var h = tabs('finance', t, [['ringkas', 'Ringkasan'], ['kas', 'Kas masuk & keluar'], ['laci', 'Laci kasir'], ['simulasi', 'Simulasi saldo'], ['akun', 'Akun & rekonsiliasi'], ['pinjaman', 'Pinjaman'], ['mutasi', 'Cocokkan mutasi bank']]);
+    return h + ({ ringkas: finSummary, kas: finCash, laci: finDrawer, simulasi: finSim, akun: finAccounts, pinjaman: finLoans, mutasi: finMutasi }[t] || finSummary)(q);
   }
 });
 function finSummary() {
@@ -22,12 +22,13 @@ function finSummary() {
     h += '<div class="card"><h3>Modal yang sedang berputar</h3><table>' +
       '<tr><td>Uang di semua akun (siap pakai)</td><td class="num">' + rp(cap.cash) + '</td></tr>' + (cap.pending ? '<tr><td>Dana QRIS/marketplace belum cair</td><td class="num">' + rp(cap.pending) + '</td></tr>' : '') + '<tr><td>Nilai persediaan (HPP)</td><td class="num">' + rp(cap.inv) + '</td></tr>' +
       '<tr><td>Piutang pelanggan</td><td class="num">' + rp(cap.ar) + '</td></tr><tr><td>Utang ke supplier</td><td class="num bad">-' + rp(cap.ap) + '</td></tr>' +
+      (cap.loan ? '<tr><td>Sisa pinjaman toko (<a href="' + link('finance', { tab: 'pinjaman' }) + '">detail</a>)</td><td class="num bad">-' + rp(cap.loan) + '</td></tr>' : '') +
       (cap.comm ? '<tr><td>Komisi reseller belum dibayar</td><td class="num bad">-' + rp(cap.comm) + '</td></tr>' : '') +
       '<tr><td><b>Modal bersih berputar</b></td><td class="num"><b>' + rp(cap.total) + '</b></td></tr></table>' +
       '<div class="mu">Modal disetor tercatat: ' + rp(sum(DB.all('cash').filter(function (c) { return c.kind === 'modal'; }), function (c) { return c.amt; })) + ' · diambil (prive): ' + rp(-sum(DB.all('cash').filter(function (c) { return c.kind === 'prive'; }), function (c) { return c.amt; })) + ' (dalam rentang data yang dimuat)</div></div>';
   }
   h += '<div class="card row"><button class="btn o" data-act="cashNew" data-k="biaya">− Pengeluaran operasional</button><button class="btn o" data-act="cashNew" data-k="modal">+ Setor modal</button><button class="btn o" data-act="cashNew" data-k="lain">+ Pemasukan lain</button>' +
-    '<button class="btn o" data-act="cashNew" data-k="prive">− Ambil pribadi</button><button class="btn o" data-act="cashTransfer">⇄ Pindah dana</button><a class="btn o" href="' + link('reports', { tab: 'pl' }) + '">Laba rugi</a><a class="btn o" href="' + link('reports', { tab: 'cf' }) + '">Arus kas</a></div>';
+    '<button class="btn o" data-act="cashNew" data-k="prive">− Ambil pribadi</button><button class="btn o" data-act="cashTransfer">⇄ Pindah dana</button><a class="btn o" href="' + link('finance', { tab: 'pinjaman' }) + '">🤝 Pinjaman</a><a class="btn o" href="' + link('reports', { tab: 'pl' }) + '">Laba rugi</a><a class="btn o" href="' + link('reports', { tab: 'cf' }) + '">Arus kas</a></div>';
   var pr = period({ p: 'month' }), sm = L.summary(pr);
   h += '<div class="card"><h3>Pengeluaran bulan ini per kategori</h3>' + (Object.keys(sm.expCats).length ? '<table>' + sortBy(Object.keys(sm.expCats), function (k) { return -sm.expCats[k]; }).map(function (k) { return '<tr><td>' + esc(k) + '</td><td class="num">' + rp(sm.expCats[k]) + '</td></tr>'; }).join('') + '</table>' : '<p class="mu">Belum ada pengeluaran.</p>') + '</div>';
   return h;
@@ -87,7 +88,7 @@ function shiftSummary(sh, end) {
   return {
     open: nz(sh.openCount), cashSales: f('jual') + f('retur_jual'), arIn: f('piutang'), exps: exps, expTotal: -sum(exps, function (c) { return c.amt; }),
     outs: outs, outTotal: -sum(outs, function (c) { return c.amt; }),
-    transfers: f('transfer') - sum(outs, function (c) { return c.amt; }), other: f('lain') + f('modal'), salesCount: sales.length, salesTotal: sum(sales, function (x) { return x.total; }), byMethod: by
+    transfers: f('transfer') - sum(outs, function (c) { return c.amt; }), other: f('lain') + f('modal') + f('pinjam'), salesCount: sales.length, salesTotal: sum(sales, function (x) { return x.total; }), byMethod: by
   };
 }
 function finDrawer() {
