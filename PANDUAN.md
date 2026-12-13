@@ -315,3 +315,12 @@ Buka **Produk → 🔗 Gabungkan produk → Produk hasil gabungan → ✂ Pisahk
 Riwayat penjualan, retur, dan pembelian dibagi menurut satuannya: semua penjualan "rak" pindah ke produk rak, "½ rak" ke produk ½ rak, dan seterusnya, termasuk penjualan sesudah digabung. Omzet dan laba tidak berubah. Modal setiap produk diambil dari rata-rata modal gabungan.
 
 Cara lain adalah **Pengaturan → Backup → Pulihkan dari backup** dengan file backup yang diunduh sebelum menggabung. Tetapi transaksi yang dicatat sesudah backup itu bisa tidak cocok lagi, jadi lebih aman memakai Pisahkan.
+
+### Urutan satuan: satuan terkecil di baris pertama
+Baris pertama di **Satuan & harga** adalah **satuan dasar**, yaitu satuan yang dipakai untuk menghitung stok. Isi baris ini dengan **satuan terkecil**:
+- Telur: **butir = 1**, lalu ½ rak = 15, rak = 30. Kalau tidak dijual per butir, hapus centang *Dijual di kasir* pada butir.
+- Beras curah: **kg = 1**, liter = 0,8, karung = 25.
+
+Satuan yang paling sering dipakai kasir diatur lewat **Satuan default di kasir** (misalnya rak), jadi tidak perlu ditaruh di baris pertama.
+
+**Mengganti satuan dasar produk yang sudah punya stok** (misalnya dari rak ke butir): susun ulang barisnya (butir = 1, ½ rak = 15, rak = 30), lalu tekan Simpan. Satuan dasar lama (rak) harus tetap ada di daftar dengan isinya. Aplikasi meminta konfirmasi, lalu mengonversi stok, modal, dan riwayat penjualan/pembelian secara otomatis (khusus owner).

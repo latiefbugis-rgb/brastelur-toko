@@ -43,7 +43,7 @@ function prodForm(isNew) {
   var h = '<div id="pfF"><div class="fr">' + fld('Nama produk', inp('name', p.name)) + fld('Kode SKU', inp('sku', p.sku || '', 'text', 'placeholder="otomatis jika kosong"')) +
     fld('Kategori', '<select name="cat" data-ch="pfCatNew">' + opt(cats, p.cat) + '<option value="__new">+ Kategori baru…</option></select>') + fld('Merek', inp('brand', p.brand || '')) + '</div>' +
     fld('Deskripsi', '<textarea name="desc" rows="2">' + esc(p.desc || '') + '</textarea>');
-  h += '<h3 style="margin-top:6px">Satuan & harga</h3><p class="mu" style="margin-top:-4px">Baris pertama = <b>satuan dasar</b> (stok dihitung dalam satuan ini). Satuan lain = kelipatan satuan dasar. Contoh telur: butir=1, ½ rak=15, rak=30 (hapus centang <b>Dijual di kasir</b> pada butir untuk ukuran yang tidak dijual per butir). Isi <b>kode kasir</b> (misal TRB) agar kasir cukup mengetik kode lalu Enter. Beras dengan satuan dasar kg: kg=1, liter=0,8, karung=25. Kalau satuan dasarnya <b>karung</b>, satuan yang lebih kecil diisi pecahan: kg=<b>1/25</b>, liter=<b>0,8/25</b> (boleh diketik dengan garis miring). Harga kosong = dihitung otomatis dari harga satuan dasar.</p>';
+  h += '<h3 style="margin-top:6px">Satuan & harga</h3><p class="mu" style="margin-top:-4px">Baris pertama = <b>satuan dasar</b>: pakai <b>satuan terkecil</b> (butir untuk telur, kg untuk beras curah), karena stok dihitung dalam satuan ini. Satuan lain = kelipatan satuan dasar. Contoh telur: butir=1, ½ rak=15, rak=30 (hapus centang <b>Dijual di kasir</b> pada butir untuk ukuran yang tidak dijual per butir). Isi <b>kode kasir</b> (misal TRB) agar kasir cukup mengetik kode lalu Enter. Beras dengan satuan dasar kg: kg=1, liter=0,8, karung=25. Kalau satuan dasarnya <b>karung</b>, satuan yang lebih kecil diisi pecahan: kg=<b>1/25</b>, liter=<b>0,8/25</b> (boleh diketik dengan garis miring). Harga kosong = dihitung otomatis dari harga satuan dasar.</p>';
   h += '<div class="tw"><table id="pfUnits"><tr><th>Satuan</th><th>Isi (x dasar)</th><th>Eceran</th><th>Grosir</th><th>Reseller</th><th>Kode kasir / barcode</th><th title="Tampil sebagai pilihan di kasir">Dijual di kasir</th><th></th></tr>';
   p.units.forEach(function (u, i) {
     h += '<tr><td><select class="uN" data-ch="pfUnitName" style="min-width:90px">' + opt(unitList, u.n) + '<option value="__new">+ Satuan baru…</option></select></td><td><input type="text" inputmode="decimal" class="uF" data-in="pfUF" value="' + pfFShow(u.f) + '"' + (i === 0 ? ' readonly' : '') + ' style="width:80px"><div class="mu uH" style="font-size:12px;white-space:nowrap">' + (i ? pfHint(u.n, u.f, p.units[0].n) : 'satuan dasar') + '</div></td>' +
@@ -116,6 +116,25 @@ ACT.prodSave = function () {
   var d = { sku: p.sku, name: p.name, cat: p.cat, brand: p.brand || '', desc: p.desc || '', baseUnit: p.baseUnit, units: p.units, saleUnit: p.saleUnit, buyUnit: p.buyUnit, minStock: nz(p.minStock),
     location: p.location || '', icon: p.icon || '', photo: p.photo || '', active: !!p.active, updated: Date.now() };
   if (isNew) Object.assign(d, { stock: 0, cost: 0, soldQty: 0, created: Date.now() });
+  if (!isNew) { // satuan dasar diganti (misal rak → butir): stok & riwayat ikut dikonversi
+    var old = prod(id), ob = unitsOf(old)[0].n;
+    if (ob !== p.units[0].n) {
+      var hasData = Math.abs(nz(old.stock)) > 1e-9 || nz(old.soldQty) > 0 || DB.all('batches').some(function (x) { return x.pid === id; }) || DB.all('moves').some(function (x) { return x.pid === id; }) ||
+        ['sales', 'purchases', 'returns'].some(function (c) { return DB.all(c).some(function (x) { return (x.items || []).some(function (it) { return it.pid === id; }); }); });
+      if (hasData) {
+        var ou = p.units.filter(function (u) { return u.n === ob; })[0];
+        if (!ou) return toast('Satuan dasar lama "' + ob + '" harus tetap ada di daftar satuan dengan isinya (misal ' + ob + ' = 30), supaya stok dan riwayatnya bisa dikonversi.', true);
+        if (ME.role !== 'owner') return toast('Mengganti satuan dasar produk yang sudah punya stok atau riwayat hanya bisa dilakukan owner', true);
+        var k = ou.f; d.minStock = rq(nz(p.minStock) * k);
+        confirmBox('Satuan dasar <b>' + esc(p.name) + '</b> diganti dari <b>' + esc(ob) + '</b> menjadi <b>' + esc(p.units[0].n) + '</b> (1 ' + esc(ob) + ' = ' + num(k, 4) + ' ' + esc(p.units[0].n) + '). Stok ' + esc(fmtQty(old, nz(old.stock))) + ', modal, dan riwayat penjualan/pembelian akan dikonversi otomatis. Lanjutkan?', 'Ganti & konversi', function () {
+          var res = mgApply(old, p.name, p.units, [{ p: old, n: ob, f: k, off: !!ou.off }]), pd = d;
+          res.ops.forEach(function (op) { if (op.c === 'products' && op.id === id && op.t === 'upd') { ['stock', 'cost', 'soldQty', 'lastSold', 'aliases'].forEach(function (f) { if (f in op.d) pd[f] = op.d[f]; }); op.d = Object.assign(op.d, pd); } if (op.c === 'audit') { op.d.act = 'Ganti satuan dasar'; op.d.info = ob + ' → ' + p.units[0].n + ' (×' + num(k, 4) + ')'; } });
+          DB.commit(res.ops).then(function () { toast('Satuan dasar diganti, stok & riwayat dikonversi'); });
+        });
+        return;
+      }
+    }
+  }
   var ops = [{ t: isNew ? 'set' : 'upd', c: 'products', id: id, d: d }];
   L.audit(ops, isNew ? 'Tambah produk' : 'Ubah produk', p.name, p.sku);
   DB.commit(ops).then(function () { closeModal(); toast('Produk tersimpan'); if (isNew) ACT.prodOpening({ dataset: { id: id } }); });

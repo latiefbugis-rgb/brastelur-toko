@@ -117,6 +117,13 @@ function mgApply(tgt, name, units, rows) {
     var m = map[it.pid]; if (!m) return null;
     var x = Object.assign({}, it), b = nz(it.base);
     x.pid = tgt.id; x.name = name; x.unit = m.unit; x.qty = rq(b); x.base = rq(b * m.k);
+    var nu = units.filter(function (u) { return u.n === it.unit; })[0];
+    if (nu && Math.abs(nz(it.qty) * nu.f - b * m.k) <= 1e-6 * Math.max(1, b * m.k)) { // satuan yang sama tetap dipakai (misal ½ rak tetap ½ rak)
+      x.unit = it.unit; x.qty = it.qty; x.base = rq(nz(it.qty) * nu.f);
+      if (kind === 'sale' && it.lots) x.lots = it.lots.map(function (l) { return Object.assign({}, l, { q: rq(nz(l.q) * m.k), c: nz(l.c) / m.k }); });
+      if (kind === 'buy') { x.f = nu.f; if (it.landed != null) x.landed = Math.round(nz(it.landed) / m.k * 10000) / 10000; }
+      return x;
+    }
     if (kind === 'sale') { if (x.qty > 0 && it.sub != null) x.price = r2(nz(it.sub) / x.qty); if (it.lots) x.lots = it.lots.map(function (l) { return Object.assign({}, l, { q: rq(nz(l.q) * m.k), c: nz(l.c) / m.k }); }); }
     if (kind === 'buy') { x.f = m.k; if (x.qty > 0) x.price = r2(nz(it.qty) * nz(it.price) / x.qty); if (it.landed != null) x.landed = Math.round(nz(it.landed) / m.k * 10000) / 10000; }
     return x;
