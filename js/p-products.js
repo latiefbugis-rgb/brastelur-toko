@@ -51,10 +51,10 @@ function prodForm(isNew) {
       '<td><input class="uB" value="' + esc(u.barcode || '') + '" placeholder="misal TRB" style="width:120px"></td><td style="text-align:center"><input type="checkbox" class="uK"' + (u.off ? '' : ' checked') + '></td><td>' + (i ? '<button class="icon" data-act="pfUnitDel" data-i="' + i + '">✕</button>' : '') + '</td></tr>';
   });
   h += '</table></div><button class="btn o sm" data-act="pfUnitAdd">+ Satuan</button> <span class="mu">Satuan belum ada di daftar? Pilih "+ Satuan baru…" lalu ketik namanya (misal: liter, sak, ikat).</span>';
+  if (cost) h += pfCostBox(p, isNew);
   h += '<div class="fr" style="margin-top:10px">' + fld('Satuan default di kasir', '<select name="saleUnit">' + opt(p.units.map(function (u) { return u.n; }), p.saleUnit || p.units[0].n) + '</select>') +
     fld('Satuan default pembelian', '<select name="buyUnit">' + opt(p.units.map(function (u) { return u.n; }), p.buyUnit || p.units[p.units.length - 1].n) + '</select>') +
     fld('Stok minimum (' + p.units[0].n + ')', inp('minStock', p.minStock || 0, 'number')) + fld('Lokasi simpan', inp('location', p.location || '', 'text', 'placeholder="Rak A / Gudang"')) + '</div>';
-  if (cost && !isNew) h += '<p class="mu">Harga modal (HPP) rata-rata stok yang tersisa: <b>' + rp(p.cost) + '</b> per ' + esc(p.units[0].n) + '. Modal setiap kiriman disimpan terpisah (lot FIFO); <a href="#" data-act="invLots" data-id="' + p.id + '">lihat lot</a>.</p>';
   h += '<div class="fr">' + fld('Ikon (emoji)', inp('icon', p.icon || '', 'text', 'maxlength="4" placeholder="🥚"')) + fld('Foto produk', '<div class="row"><label class="btn o sm">📷 Ambil foto<input type="file" accept="image/*" capture="environment" class="pfPh" hidden></label><label class="btn o sm">🖼 Dari galeri<input type="file" accept="image/*" class="pfPh" hidden></label></div>') +
     '<label class="f inl" style="margin-top:20px"><input type="checkbox" name="active"' + (p.active !== false ? ' checked' : '') + '> Produk aktif (dijual)</label></div>' +
     (p.photo ? '<div class="row"><img src="' + esc(p.photo) + '" style="height:120px;border-radius:8px;border:1px solid var(--line)"><button class="btn o sm" data-act="pfPhotoDel">Hapus foto</button></div>' : '') + '</div>';
@@ -178,3 +178,36 @@ ACT.prodLabels = function () {
 };
 
 ACT.prodSalesHist = function (el) { closeModal(); go(link('reports', { tab: 'rekap', pid: el.dataset.id, p: '30d', g: 'week' })); };
+
+// kotak harga modal di formulir produk
+function pfCostBox(p, isNew) {
+  if (isNew) return '<div class="card flat" style="margin:10px 0;padding:12px"><b>💰 Harga modal</b><p class="mu" style="margin:4px 0 0">Diisi setelah menekan <b>Simpan</b>: jendela <b>Stok awal</b> akan muncul untuk mengisi jumlah stok dan harga modalnya. Barang yang dibeli dari supplier mendapat modal otomatis dari menu <b>Pembelian</b>.</p></div>';
+  var us = unitsOf(p), lots = lotsOf(p.id).filter(function (l) { return l.rem > 1e-9; });
+  var costs = {}; lots.forEach(function (l) { costs[Math.round(l.cost * 100)] = 1; });
+  return '<div class="card flat" style="margin:10px 0;padding:12px"><div class="row"><b style="flex:1">💰 Harga modal</b><button class="btn o sm" data-act="prodCostSet" data-id="' + p.id + '">✎ Atur modal</button></div>' +
+    '<div class="row" style="gap:14px;margin-top:6px">' + us.map(function (u) { return '<span>' + esc(u.n) + ': <b>' + rp(nz(p.cost) * u.f) + '</b></span>'; }).join('') + '</div>' +
+    '<p class="mu" style="margin:6px 0 0">Rata-rata modal stok yang tersisa (' + esc(fmtQty(p, nz(p.stock))) + ')' + (Object.keys(costs).length > 1 ? ', dari ' + lots.length + ' kiriman dengan modal berbeda' : '') + '. Modal baru otomatis tercatat setiap ada <b>Pembelian</b>. <a href="#" data-act="invLots" data-id="' + p.id + '">Lihat modal per kiriman</a>.</p></div>';
+}
+ACT.prodCostSet = function (el) {
+  var p = prod(el.dataset.id), us = unitsOf(p), lots = lotsOf(p.id).filter(function (l) { return l.rem > 1e-9; }), stock = nz(p.stock);
+  var big = us.reduce(function (a, u) { return u.f > a.f ? u : a; }, us[0]);
+  modal('Atur harga modal: ' + p.name,
+    (stock > 0 ? '<p class="mu">Modal baru dipakai untuk <b>seluruh stok yang tersisa (' + esc(fmtQty(p, stock)) + ')</b>' + (lots.length > 1 ? ', menggantikan modal ' + lots.length + ' kiriman yang berbeda' : '') + '. Pakai ini untuk membetulkan modal yang salah atau belum diisi. Kalau barang baru datang dengan harga berbeda, catat lewat <b>Pembelian</b> saja supaya modal lama dan baru tersimpan terpisah.</p>'
+      : '<p class="mu">Stok produk ini masih 0. Modal ini dipakai sementara sampai ada pembelian. Kalau barangnya sebenarnya ada di toko, lebih baik isi lewat <b>Stok awal</b> (jumlah + modal sekaligus).</p>') +
+    '<div class="fr">' + fld('Satuan', '<select id="pcU">' + opt(us.map(function (u) { return u.n; }), big.n) + '</select>') +
+    fld('Harga modal per satuan itu', '<input type="number" step="any" id="pcC" value="' + Math.round(nz(p.cost) * big.f) + '">') + '</div>' +
+    '<p class="mu" id="pcInfo"></p><div class="row end"><button class="btn o" data-act="closeModal">Batal</button>' + (stock > 0 ? '' : '<button class="btn o" data-act="prodOpening" data-id="' + p.id + '">Isi stok awal</button>') + '<button class="btn" id="pcGo">Simpan modal</button></div>');
+  function info() {
+    var u = unitOf(p, $('pcU').value), cb = nz($('pcC').value) / (u.f || 1);
+    $('pcInfo').innerHTML = 'Jadi: ' + us.map(function (x) { return esc(x.n) + ' ' + rp(cb * x.f); }).join(' · ') + (p.units && unitsOf(p).some(function (x) { return nz(x.retail) > 0 && nz(x.retail) < cb * x.f; }) ? ' <span style="color:var(--bad)">⚠ ada harga jual di bawah modal</span>' : '');
+  }
+  $('pcU').onchange = function () { $('pcC').value = Math.round(nz(p.cost) * unitOf(p, $('pcU').value).f); info(); };
+  $('pcC').oninput = info; info();
+  $('pcGo').onclick = function () {
+    var u = unitOf(p, $('pcU').value), c = nz($('pcC').value); if (c <= 0) return toast('Isi harga modal', true);
+    var cb = Math.round(c / (u.f || 1) * 10000) / 10000, ops = [{ t: 'upd', c: 'products', id: p.id, d: { cost: cb } }];
+    lots.forEach(function (l) { ops.push({ t: 'upd', c: 'batches', id: l.id, d: { cost: cb } }); });
+    L.audit(ops, 'Ubah modal', p.name, rp(nz(p.cost) * u.f) + ' → ' + rp(c) + '/' + u.n);
+    DB.commit(ops).then(function () { closeModal(); toast('Modal ' + p.name + ' tersimpan'); });
+  };
+};

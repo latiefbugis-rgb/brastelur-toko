@@ -272,3 +272,11 @@ Buka **Laporan → Rekap penjualan** (khusus owner/manager, atau peran yang dibe
 **Jalan pintas:** buka **Produk → (pilih produk) → 📈 Riwayat penjualan** untuk langsung melihat penjualan mingguan produk itu selama 30 hari terakhir.
 
 Laporan **Omzet** juga sekarang punya pilihan **Tahunan**. Retur penjualan sudah dikurangkan dari semua angka rekap. Penjualan lama yang diimpor ikut terhitung pada tanggal aslinya.
+
+## Mengatur harga modal produk
+
+Di formulir **Produk → (pilih produk)**, tepat di bawah tabel **Satuan & harga**, ada kotak **💰 Harga modal**. Kotak ini menampilkan modal per satuan (misalnya kg, liter, karung).
+
+- **Barang baru dari supplier:** modal tercatat otomatis dari menu **Pembelian**. Setiap kiriman menyimpan modalnya sendiri (FIFO), dan kotak ini menampilkan rata-ratanya.
+- **Barang yang sudah ada sebelum memakai aplikasi:** isi lewat **Stok awal** (jumlah dan modal sekaligus).
+- **Membetulkan modal yang salah atau belum diisi:** tekan **✎ Atur modal**, pilih satuannya (misalnya karung), lalu isi harga modal per satuan itu. Modal satuan lain dihitung otomatis. Modal baru dipakai untuk seluruh stok yang tersisa, dan perubahannya tercatat di Riwayat aktivitas.
