@@ -190,6 +190,17 @@ Transaksi seperti ini bertanda **data lama** di daftar. Data lama yang hanya dic
 
 **Urutan yang disarankan:** (1) isi saldo awal setiap akun dan stok awal setiap produk sesuai kondisi **hari ini**, (2) catat utang supplier lama dan penjualan lama dengan **centang**. Dengan cara ini stok dan saldo tidak terhitung dua kali.
 
+## Telur: rak, ½ rak, butir, dan kode kasir
+Setiap ukuran telur adalah **produk sendiri** (harga dan stok berbeda): Telur Jumbo, Besar, Sedang, Kecil, dan di bawah kecil. Di dalam satu produk ada beberapa satuan, dan stok selalu dihitung dalam **butir**:
+
+| Satuan | Isi | Dijual di kasir |
+|---|---|---|
+| butir | 1 | hanya Telur Besar (centang **Dijual di kasir**); ukuran lain: hapus centangnya |
+| ½ rak | 15 | semua ukuran |
+| rak | 30 | semua ukuran |
+
+Isi **Kode kasir** pada satuan, misalnya TRB (rak besar), TBB (butir besar), TRJ, TRS, TRK, TRC. Di kasir, ketik kodenya lalu tekan Enter. Kartu produk di kasir juga menampilkan tombol satuan (butir · ½ rak · rak) untuk sekali ketuk. Satuan butir yang disembunyikan tetap bisa dipakai untuk melaporkan telur pecah.
+
 ## Impor penjualan lama dari spreadsheet
 Buka **Kasir → 📥 Impor penjualan lama** (khusus owner dan manager). Fitur ini untuk penjualan sebelum memakai aplikasi. Tidak perlu data supplier atau barang masuk.
 

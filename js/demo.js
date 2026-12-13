@@ -19,7 +19,8 @@ var Demo = {
       setNow(at(-36));
       Demo.base();
       function P(id, d) { DB.apply({ t: 'set', c: 'products', id: id, d: Object.assign({ stock: 0, cost: 0, soldQty: 0, active: true, created: Date.now() }, d) }); }
-      P('telur', { sku: 'TLR-0001', name: 'Telur Ayam Negeri', cat: 'Telur', icon: '🥚', baseUnit: 'butir', units: [{ n: 'butir', f: 1, retail: 2200, grosir: 2000, reseller: 2050, barcode: '' }, { n: 'kg', f: 16, retail: 30000, grosir: 28500, reseller: 29000 }, { n: 'rak', f: 30, retail: 62000, grosir: 58000, reseller: 59500, barcode: '8990001000301' }], saleUnit: 'rak', buyUnit: 'rak', minStock: 600, location: 'Rak depan' });
+      P('telur', { sku: 'TLR-0001', name: 'Telur Besar', cat: 'Telur', icon: '🥚', baseUnit: 'butir', units: [{ n: 'butir', f: 1, retail: 2200, grosir: 2000, reseller: 2050, barcode: 'TBB' }, { n: '½ rak', f: 15, retail: 31500, grosir: 29500, reseller: 30000 }, { n: 'rak', f: 30, retail: 62000, grosir: 58000, reseller: 59500, barcode: 'TRB' }], saleUnit: 'rak', buyUnit: 'rak', minStock: 600, location: 'Rak depan' });
+      P('telursdg', { sku: 'TLR-0003', name: 'Telur Sedang', cat: 'Telur', icon: '🥚', baseUnit: 'butir', units: [{ n: 'butir', f: 1, retail: 1900, off: true }, { n: '½ rak', f: 15, retail: 28000, grosir: 26500, reseller: 27000 }, { n: 'rak', f: 30, retail: 55000, grosir: 52000, reseller: 53000, barcode: 'TRS' }], saleUnit: 'rak', buyUnit: 'rak', minStock: 300, location: 'Rak depan' });
       P('telurkpg', { sku: 'TLR-0002', name: 'Telur Ayam Kampung', cat: 'Telur', icon: '🥚', baseUnit: 'butir', units: [{ n: 'butir', f: 1, retail: 3000, grosir: 2700, reseller: 2800 }, { n: 'pack', f: 10, retail: 29000, grosir: 26500, reseller: 27500 }], saleUnit: 'pack', buyUnit: 'butir', minStock: 100, location: 'Rak depan' });
       P('beras', { sku: 'BRS-0001', name: 'Beras Premium Pandan Wangi', cat: 'Beras', icon: '🍚', baseUnit: 'kg', units: [{ n: 'kg', f: 1, retail: 15500, grosir: 14800, reseller: 15000 }, { n: 'liter', f: 0.8, retail: 12500, grosir: 11900, reseller: 12000 }, { n: 'karung', f: 25, retail: 380000, grosir: 365000, reseller: 370000, barcode: '8990002000251' }], saleUnit: 'kg', buyUnit: 'karung', minStock: 100, location: 'Gudang A' });
       P('berasmed', { sku: 'BRS-0002', name: 'Beras Medium', cat: 'Beras', icon: '🍚', baseUnit: 'kg', units: [{ n: 'kg', f: 1, retail: 13000, grosir: 12400, reseller: 12600 }, { n: 'liter', f: 0.8, retail: 10500, grosir: 10000, reseller: 10100 }, { n: 'karung', f: 50, retail: 630000, grosir: 610000, reseller: 615000 }], saleUnit: 'kg', buyUnit: 'karung', minStock: 100, location: 'Gudang A' });
@@ -49,7 +50,7 @@ var Demo = {
       L.cashEntry({ kind: 'modal', acc: 'bca', amt: 60000000, note: 'Modal awal' });
       L.cashEntry({ kind: 'modal', acc: 'laci', amt: 1000000, note: 'Modal laci' });
       setNow(at(-35, 10));
-      L.receivePurchase({ supId: 's1', items: [{ pid: 'telur', unit: 'rak', qty: 80, price: 54000 }, { pid: 'telurkpg', unit: 'butir', qty: 400, price: 2200 }], extra: { ongkir: 100000 } }, null, { acc: 'bca', amt: 0 });
+      L.receivePurchase({ supId: 's1', items: [{ pid: 'telur', unit: 'rak', qty: 80, price: 54000 }, { pid: 'telursdg', unit: 'rak', qty: 40, price: 48000 }, { pid: 'telurkpg', unit: 'butir', qty: 400, price: 2200 }], extra: { ongkir: 100000 } }, null, { acc: 'bca', amt: 0 });
       L.receivePurchase({ supId: 's2', items: [{ pid: 'beras', unit: 'karung', qty: 20, price: 335000 }, { pid: 'berasmed', unit: 'karung', qty: 6, price: 560000 }], extra: { ongkir: 150000, bongkar: 60000 } }, null, { acc: 'bca', amt: 5000000 });
       L.receivePurchase({ supId: 's3', items: [{ pid: 'ajwa', unit: 'kg', qty: 60, price: 205000 }, { pid: 'sukari', unit: 'dus', qty: 6, price: 760000, exp: dk(at(20)) }], extra: { ongkir: 250000 } }, null, { acc: 'bca', amt: 8000000 });
       L.receivePurchase({ supId: 's4', items: [{ pid: 'minyak', unit: 'dus', qty: 10, price: 190000 }, { pid: 'gula', unit: 'karung', qty: 1, price: 790000 }] }, null, { acc: 'bca', amt: 2690000 });
@@ -102,7 +103,7 @@ var Demo = {
           for (var j = 0; j < nItems; j++) {
             var opts = cid === 'c2' || cid === 'c6' ? [['beras', 'karung', 1, 2], ['berasmed', 'kg', 10, 30], ['telur', 'rak', 5, 10], ['minyak', 'dus', 1, 2], ['gula', 'kg', 5, 10]] :
               cid === 'c4' ? [['ajwa500', 'pack', 2, 6], ['ajwa1', 'pack', 1, 3], ['sukari', 'box', 1, 2], ['ajwa250', 'pack', 3, 6]] :
-                [['telur', 'rak', 1, 2], ['telur', 'butir', 5, 15], ['telurkpg', 'pack', 1, 2], ['beras', 'kg', 2, 10], ['beras', 'liter', 2, 5], ['berasmed', 'kg', 3, 10], ['ajwa250', 'pack', 1, 2], ['ajwa500', 'pack', 1, 1], ['minyak', 'botol', 1, 2], ['gula', 'kg', 1, 3], ['ajwa', 'ons', 2, 5]];
+                [['telur', 'rak', 1, 2], ['telur', 'butir', 5, 15], ['telur', '½ rak', 1, 1], ['telursdg', 'rak', 1, 2], ['telursdg', '½ rak', 1, 1], ['telurkpg', 'pack', 1, 2], ['beras', 'kg', 2, 10], ['beras', 'liter', 2, 5], ['berasmed', 'kg', 3, 10], ['ajwa250', 'pack', 1, 2], ['ajwa500', 'pack', 1, 1], ['minyak', 'botol', 1, 2], ['gula', 'kg', 1, 3], ['ajwa', 'ons', 2, 5]];
             var o = pick(opts), p = DB.get('products', o[0]), qty = o[2] + Math.floor(rnd() * (o[3] - o[2] + 1));
             if (items.some(function (x) { return x.pid === o[0]; }) || p.stock < qty * unitOf(p, o[1]).f) continue;
             items.push({ pid: o[0], unit: o[1], qty: qty, price: priceOf(p, o[1], tier, c), disc: 0 });

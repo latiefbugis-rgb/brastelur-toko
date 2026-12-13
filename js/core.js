@@ -206,7 +206,7 @@ var DEFAULT_SETTINGS = {
   storeName: window.NAMA_TOKO || 'BRAS TELUR', address: '', phone: '', receiptFooter: 'Terima kasih sudah berbelanja 🙏',
   taxRate: 0, taxName: 'PPN',
   prefix: { sale: 'PJ', purchase: 'PB', po: 'PO', ret: 'RT', repack: 'KM' },
-  units: ['pcs', 'butir', 'rak', 'gram', 'kg', 'karung', 'ons', 'ml', 'liter', 'pack', 'dus', 'botol', 'toples', 'box'],
+  units: ['pcs', 'butir', '½ rak', 'rak', 'gram', 'kg', 'karung', 'ons', 'ml', 'liter', 'pack', 'dus', 'botol', 'toples', 'box'],
   categories: ['Telur', 'Beras', 'Kurma', 'Sembako', 'Lainnya'],
   channels: ['Toko', 'WhatsApp', 'Instagram', 'Shopee', 'TikTok', 'Reseller', 'Dropship'],
   custCats: ['Retail', 'Grosir', 'Reseller', 'Dropshipper', 'Pelanggan Tetap'],

@@ -127,6 +127,8 @@ function ijSplit(name, unitCol) {
 }
 function ijGuess(k) { // cocokkan nama (dan satuan) dengan produk di aplikasi
   var nm = ijNorm(k.name), un = ijNorm(k.unit), ps = DB.all('products');
+  var byCode = findByCode(k.name); // kode kasir (misal TRB) atau SKU
+  if (byCode) return { pid: byCode.p.id, unit: byCode.u };
   var p = ps.filter(function (x) { return ijNorm(x.name) === nm; })[0];
   if (p) { var u0 = unitsOf(p).filter(function (x) { return ijNorm(x.n) === un; })[0] || unitOf(p, p.saleUnit); return { pid: p.id, unit: u0.n }; }
   var sp = ijSplit(k.name, k.unit);
@@ -138,6 +140,9 @@ function ijGuess(k) { // cocokkan nama (dan satuan) dengan produk di aplikasi
     else hit = us.filter(function (u) { return sp.kind === 'kg' ? /^(kg|kilo)/i.test(u.n) : /^l(iter|tr|t)?$/i.test(u.n); })[0];
     if (hit) return { pid: p.id, unit: hit.n };
   }
+  var gen = null; // "Telur Besar rak", "Telur Sedang (½ rak)" → produk + satuan dengan nama itu
+  ps.some(function (x) { var n2 = ijNorm(x.name); if (nm.indexOf(n2 + ' ') !== 0 && nm.indexOf(n2 + '(') !== 0) return false; var rest = nm.slice(n2.length).replace(/^[\s(\-\/]+|[\s)]+$/g, ''); var u = unitsOf(x).filter(function (y) { return ijNorm(y.n) === rest || (rest === '1/2 rak' && ijNorm(y.n) === '½ rak'); })[0]; if (u) { gen = { pid: x.id, unit: u.n }; return true; } return false; });
+  if (gen) return gen;
   return { pid: '', unit: k.unit || (sp.kind === 'kg' || sp.kind === 'liter' ? sp.kind : sp.kind === 'pack' || sp.kind === 'karung' ? 'karung' : 'pcs') };
 }
 // baris baru yang sepertinya satu produk curah: nama dasar sama, ada versi kg/liter (dan karung)

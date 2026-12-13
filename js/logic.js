@@ -90,6 +90,9 @@ L.finishCost = function (ops, ctx) {
 /* ---------- produk & satuan ---------- */
 function prod(id) { return DB.get('products', id); }
 function unitsOf(p) { return p && p.units && p.units.length ? p.units : [{ n: (p && p.baseUnit) || 'pcs', f: 1 }]; }
+// satuan yang dijual di kasir (satuan bisa disembunyikan dari kasir, misal butir untuk telur selain ukuran besar)
+function saleUnits(p) { var u = unitsOf(p).filter(function (x) { return !x.off; }); return u.length ? u : unitsOf(p); }
+function defSaleUnit(p) { var u = unitOf(p, p.saleUnit); return u.off ? saleUnits(p)[0].n : u.n; }
 function unitOf(p, n) { var u = unitsOf(p); for (var i = 0; i < u.length; i++) if (u[i].n === n) return u[i]; return u[0]; }
 function priceOf(p, unitName, tier, cust) {
   var u = unitOf(p, unitName);
@@ -103,7 +106,7 @@ function fmtQty(p, q) {
   // hanya satuan yang lebih besar/sama dengan satuan dasar (ons untuk produk kg tidak dipakai di sini)
   // satuan kemasan yang "pas" saja: kg untuk telur (16 butir) tidak dipakai karena 1 rak (30) bukan kelipatan 16
   var big = unitsOf(p).filter(function (u, i) { return i > 0 && u.f > 1; }).sort(function (a, b) { return b.f - a.f; }), keep = [];
-  big.forEach(function (u) { if (keep.every(function (k) { return Math.abs(k.f / u.f - Math.round(k.f / u.f)) < 1e-9; })) keep.push(u); });
+  big.forEach(function (u) { if (/½|1\/2|setengah|^ons$|^liter$/i.test(u.n)) return; if (keep.every(function (k) { return Math.abs(k.f / u.f - Math.round(k.f / u.f)) < 1e-9; })) keep.push(u); }); // ½ rak tidak dipakai di tampilan stok: 150 rak 29 butir
   var us = keep.concat([unitsOf(p)[0]]), neg = q < 0, left = Math.abs(nz(q)), parts = [];
   us.forEach(function (u, i) {
     if (i === us.length - 1) { if (left > 0.0001 || !parts.length) parts.push(num(left, 3) + ' ' + u.n); return; }

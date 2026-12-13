@@ -46,9 +46,9 @@ function posCats() {
 function posGrid() {
   var list = posProducts(), cust = DB.get('customers', POS.custId);
   $('posGrid').innerHTML = list.length ? list.slice(0, 120).map(function (p) {
-    var u = unitOf(p, p.saleUnit), low = nz(p.minStock) > 0 && nz(p.stock) <= nz(p.minStock);
+    var u = unitOf(p, defSaleUnit(p)), low = nz(p.minStock) > 0 && nz(p.stock) <= nz(p.minStock), su = saleUnits(p);
     return '<button class="pcard" data-act="posAdd" data-id="' + p.id + '">' + (p.photo ? '<img src="' + esc(p.photo) + '" alt="">' : '<div class="ph">' + (p.icon || '📦') + '</div>') +
-      '<b>' + esc(p.name) + '</b><div class="pr">' + rp(priceOf(p, u.n, POS.tier, cust)) + ' / ' + esc(u.n) + '</div>' +
+      '<b>' + esc(p.name) + '</b>' + (su.length > 1 ? '<div class="uchips">' + su.map(function (x) { return '<span class="uchip" data-act="posAddU" data-id="' + p.id + '" data-u="' + esc(x.n) + '" title="Tambah 1 ' + esc(x.n) + '">' + esc(x.n) + '<i>' + shortRp(priceOf(p, x.n, POS.tier, cust)) + '</i></span>'; }).join('') + '</div>' : '<div class="pr">' + rp(priceOf(p, u.n, POS.tier, cust)) + ' / ' + esc(u.n) + '</div>') +
       '<div class="st ' + (nz(p.stock) <= 0 ? 'bad' : low ? 'warn' : '') + '">Stok: ' + esc(fmtQty(p, p.stock)) + '</div></button>';
   }).join('') : empty('Produk tidak ditemukan');
 }
@@ -69,7 +69,7 @@ function posCart() {
     h += '<div class="cl"><div class="r1"><b style="flex:1">' + esc(p.name) + '</b><span class="num">' + rp(it ? it.sub : 0) + '</span><button class="icon" data-act="posDel" data-i="' + i + '" aria-label="Hapus" style="font-size:15px">✕</button></div>' +
       (warn ? '<div class="mu bad">Stok tersedia hanya ' + esc(fmtQty(p, p.stock)) + '</div>' : '') +
       '<div class="r2"><input type="number" step="any" min="0" value="' + l.qty + '" data-ch="posLine" data-i="' + i + '" data-k="qty" aria-label="Jumlah">' +
-      '<select data-ch="posLine" data-i="' + i + '" data-k="unit" aria-label="Satuan">' + opt(unitsOf(p).map(function (u) { return u.n; }), l.unit) + '</select>' +
+      '<select data-ch="posLine" data-i="' + i + '" data-k="unit" aria-label="Satuan">' + opt(saleUnits(p).map(function (u) { return u.n; }).concat(saleUnits(p).some(function (u) { return u.n === l.unit; }) ? [] : [l.unit]), l.unit) + '</select>' +
       '<input type="number" step="any" value="' + l.price + '" data-ch="posLine" data-i="' + i + '" data-k="price" aria-label="Harga"' + (canPrice() ? '' : ' readonly title="Hanya owner/admin yang bisa ubah harga"') + '>' +
       '<input type="number" step="any" min="0" value="' + (l.disc || '') + '" placeholder="Diskon Rp" data-ch="posLine" data-i="' + i + '" data-k="disc" aria-label="Diskon">' +
       '<span class="mu" style="align-self:center">' + (cost && it ? 'm ' + pct(it.sub ? (it.sub - it.cost) / it.sub : 0) : '') + '</span></div></div>';
@@ -107,7 +107,7 @@ function posReprice() {
   POS.cart.forEach(function (l) { if (!l.manual) { var p = prod(l.pid); if (p) l.price = priceOf(p, l.unit, POS.tier, cust); } });
 }
 function posAddProduct(p, unit, qty) {
-  unit = unit || unitOf(p, p.saleUnit).n;
+  unit = unit || defSaleUnit(p);
   var ex = POS.cart.filter(function (l) { return l.pid === p.id && l.unit === unit; })[0];
   if (ex) ex.qty = r2(nz(ex.qty) + (qty || 1));
   else POS.cart.push({ pid: p.id, unit: unit, qty: qty || 1, price: priceOf(p, unit, POS.tier, DB.get('customers', POS.custId)), disc: 0 });
@@ -122,6 +122,7 @@ ACT.posEnter = function (el) {
 };
 ACT.posCat = function (el) { POS.cat = el.dataset.c; posCats(); posGrid(); };
 ACT.posAdd = function (el) { posAddProduct(prod(el.dataset.id)); };
+ACT.posAddU = function (el) { posAddProduct(prod(el.dataset.id), el.dataset.u); };
 ACT.posDel = function (el) { POS.cart.splice(+el.dataset.i, 1); posSave(); posCart(); };
 ACT.posClear = function () { confirmBox('Kosongkan keranjang?', 'Kosongkan', function () { posReset(); posCart(); }); };
 function posReset() { POS.extra = null; POS.back = null; POS.cart = []; POS.disc = 0; POS.promo = ''; POS.pays = []; POS.note = ''; POS.refId = ''; POS.custId = ''; POS.tier = 'retail'; POS.channel = S().channels[0] || 'Toko'; posSave(); }

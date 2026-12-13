@@ -114,6 +114,10 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f0faf4; }
 .pcard b { display: block; font-size: 13px; margin-top: 4px; line-height: 1.25; }
 .pcard .pr { font-size: 13px; color: var(--navy2); font-weight: 600; }
 .pcard .st { font-size: 11px; color: var(--mu); }
+.uchips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 2px; }
+.uchip { border: 1px solid #b7e4c7; background: #effaf3; color: var(--navy2); border-radius: 6px; padding: 3px 6px; font-size: 12px; font-weight: 600; line-height: 1.15; }
+.uchip i { display: block; font-style: normal; font-weight: 500; font-size: 11px; color: var(--mu); }
+.uchip:hover { background: #16a34a; color: #fff; } .uchip:hover i { color: #e8fff0; }
 .cart { position: sticky; top: 70px; }
 .cl { border-bottom: 1px dashed var(--line); padding: 8px 0; }
 .cl .r1 { display: flex; gap: 8px; }
