@@ -120,11 +120,20 @@ function ijSplit(name, unitCol) {
   var tail = /\s*[\(\-\/]?\s*(?:per\s*|eceran\s*)?(kg|kilo|kiloan|kilogram|kgs|liter|litre|literan|ltr|lt)\s*\)?$/;
   if ((m = /\s*[\(\-]?\s*(\d+(?:[.,]\d+)?)\s*(kg|kilo|kilogram)\s*\)?$/.exec(nm))) return { base: nm.slice(0, m.index).trim(), kind: 'pack', n: parseFloat(m[1].replace(',', '.')) };
   if ((m = tail.exec(nm))) return { base: nm.slice(0, m.index).trim(), kind: /^l/.test(m[1]) ? 'liter' : 'kg' };
+  if ((m = /\s+(\d+(?:[.,]\d+)?)\s*$/.exec(nm)) && +m[1].replace(',', '.') >= 2 && +m[1].replace(',', '.') <= 100 && nm.slice(0, m.index).trim()) return { base: nm.slice(0, m.index).trim(), kind: 'pack', n: parseFloat(m[1].replace(',', '.')) };
   if (/^(kg|kilo|kilogram)$/.test(uc)) return { base: nm, kind: 'kg' };
   if (/^(l|lt|ltr|liter|litre)$/.test(uc)) return { base: nm, kind: 'liter' };
   if (/^(karung|sak|zak)$/.test(uc)) return { base: nm, kind: 'karung' };
   return { base: nm, kind: '' };
 }
+function ijBase(s) { return ijNorm(s).replace(/^beras\s+/, '').replace(/[()]/g, '').trim(); }
+// produk karung di aplikasi untuk nama dasar ini, misal "MMS 25" / "Beras MMS 25 kg" untuk "MMS (kg)"; pilih karung terbesar
+function ijSack(base) {
+  var b = ijBase(base), best = null;
+  DB.all('products').forEach(function (p) { var sp = ijSplit(p.name, ''); if (sp.kind === 'pack' && ijBase(sp.base) === b && (!best || sp.n > best.n)) best = { p: p, n: sp.n }; });
+  return best;
+}
+function ijUnitKind(p, kind) { return unitsOf(p).filter(function (u) { return kind === 'kg' ? /^(kg|kilo)/i.test(u.n) : /^l(iter|tr|t)?$/i.test(u.n); })[0]; }
 function ijGuess(k) { // cocokkan nama (dan satuan) dengan produk di aplikasi
   var nm = ijNorm(k.name), un = ijNorm(k.unit), ps = DB.all('products');
   var byCode = findByCode(k.name); // kode kasir (misal TRB) atau SKU
@@ -132,13 +141,21 @@ function ijGuess(k) { // cocokkan nama (dan satuan) dengan produk di aplikasi
   var p = ps.filter(function (x) { return ijNorm(x.name) === nm; })[0];
   if (p) { var u0 = unitsOf(p).filter(function (x) { return ijNorm(x.n) === un; })[0] || unitOf(p, p.saleUnit); return { pid: p.id, unit: u0.n }; }
   var sp = ijSplit(k.name, k.unit);
-  p = ps.filter(function (x) { return ijNorm(x.name) === sp.base; })[0];
+  if (sp.kind === 'pack') { // "MMS 25 kg" ↔ produk "MMS 25" (karung yang sama)
+    var same = ps.filter(function (x) { var s2 = ijSplit(x.name, ''); return s2.kind === 'pack' && s2.n === sp.n && ijBase(s2.base) === ijBase(sp.base); })[0];
+    if (same) { var uf = unitsOf(same).filter(function (u) { return u.f === 1; })[0] || unitsOf(same)[0]; return { pid: same.id, unit: uf.n }; }
+  }
+  p = ps.filter(function (x) { return ijNorm(x.name) === sp.base || ijBase(x.name) === ijBase(sp.base); })[0];
   if (p && sp.kind) {
     var us = unitsOf(p), hit = null;
     if (sp.kind === 'pack') hit = us.filter(function (u) { return Math.abs(u.f - sp.n) < 1e-6 && us[0] && /^(kg|kilo)/i.test(us[0].n); })[0];
     else if (sp.kind === 'karung') hit = us.filter(function (u) { return /karung|sak|zak/i.test(u.n); })[0];
     else hit = us.filter(function (u) { return sp.kind === 'kg' ? /^(kg|kilo)/i.test(u.n) : /^l(iter|tr|t)?$/i.test(u.n); })[0];
     if (hit) return { pid: p.id, unit: hit.n };
+  }
+  if (sp.kind === 'kg' || sp.kind === 'liter') { // "MMS (kg)" → produk karung "MMS 25"
+    var sk = ijSack(sp.base);
+    if (sk) { var hu = ijUnitKind(sk.p, sp.kind); if (hu) return { pid: sk.p.id, unit: hu.n }; return { pid: '', unit: sp.kind, need: sk.p.id }; }
   }
   var gen = null; // "Telur Besar rak", "Telur Sedang (½ rak)" → produk + satuan dengan nama itu
   ps.some(function (x) { var n2 = ijNorm(x.name); if (nm.indexOf(n2 + ' ') !== 0 && nm.indexOf(n2 + '(') !== 0) return false; var rest = nm.slice(n2.length).replace(/^[\s(\-\/]+|[\s)]+$/g, ''); var u = unitsOf(x).filter(function (y) { return ijNorm(y.n) === rest || (rest === '1/2 rak' && ijNorm(y.n) === '½ rak'); })[0]; if (u) { gen = { pid: x.id, unit: u.n }; return true; } return false; });
@@ -151,10 +168,16 @@ function ijBulk() {
   Object.keys(IJ.keys).forEach(function (kk) {
     if (IJ.match[kk].pid) return;
     var k = IJ.keys[kk], sp = ijSplit(k.name, k.unit); if (!sp.kind || !sp.base) return;
-    if (DB.all('products').some(function (x) { return ijNorm(x.name) === sp.base; })) return;
+    if (IJ.match[kk].need || ijSack(sp.base) || DB.all('products').some(function (x) { return ijNorm(x.name) === sp.base; })) return;
     (g[sp.base] = g[sp.base] || []).push({ k: k, sp: sp });
   });
   return Object.keys(g).filter(function (b) { return g[b].some(function (x) { return x.sp.kind === 'kg' || x.sp.kind === 'liter'; }) && g[b].length > 1; }).map(function (b) { return { base: b, list: g[b] }; });
+}
+// produk karung yang perlu satuan kg/liter agar baris kg/liter bisa masuk
+function ijNeeds() {
+  var g = {};
+  Object.keys(IJ.keys).forEach(function (kk) { var m = IJ.match[kk]; if (m.pid || !m.need || !prod(m.need)) return; (g[m.need] = g[m.need] || []).push(IJ.keys[kk]); });
+  return Object.keys(g).map(function (pid) { var p = prod(pid), sp = ijSplit(p.name, ''); return { p: p, n: sp.n || 25, list: g[pid] }; });
 }
 function ijTitle(s) { return s.replace(/\b\w/g, function (c) { return c.toUpperCase(); }); }
 function ijHasStock(pid) { return lotsOf(pid).length > 0; }
@@ -195,7 +218,7 @@ function posImport() {
     (IJ ? '<span class="mu">' + esc(IJ.label) + '</span><button class="btn o sm" data-act="ijClear">Hapus</button>' : '') + '</div>' +
     '<p class="mu" style="margin-top:8px">Kolom yang dikenali: <b>Tanggal, Nama produk, Jumlah/Qty, Harga jual, Modal</b>, dan bila ada: Kategori, Satuan, Total, No. nota, Metode bayar, Pelanggan, Kanal. ' +
     'Kalau satu sheet = satu hari dan nama sheet berupa tanggal (misal <i>1</i>, <i>Tgl 2</i>, <i>03-12</i>), tanggal diambil dari nama sheet.</p></div>';
-  if (!IJ) return h;
+  if (!IJ) return h + ijHistory();
   ijParse();
   var sh0 = IJ.sheets[0], opts = sh0.hdr.map(function (x, j) { return { v: ijNorm(x), l: x || ('Kolom ' + (j + 1)) }; }).filter(function (o) { return o.v; });
   h += '<div class="card"><h3>Kolom yang dibaca</h3><div class="fr">' + IJ_FIELDS.map(function (f) {
@@ -216,6 +239,10 @@ function posImport() {
   var keys = sortBy(Object.keys(IJ.keys).map(function (k) { return IJ.keys[k]; }), function (k) { return ijNorm(k.name); });
   var pOpts = [{ v: '', l: '＋ Buat produk baru' }].concat(sortBy(DB.all('products'), function (p) { return p.name; }).map(function (p) { return { v: p.id, l: p.name }; }));
   var nNew = keys.filter(function (k) { return !IJ.match[k.key].pid; }).length;
+  var needs = ijNeeds();
+  if (needs.length) h += '<div class="alert warn"><b>Masukkan ke produk karung:</b><br>' + needs.map(function (g, i) {
+    return esc(g.list.map(function (k) { return k.name; }).join(', ')) + ' → <b>' + esc(g.p.name) + '</b> (1 karung = ' + num(g.n) + ' kg) <button class="btn sm" data-act="ijSackGo" data-i="' + i + '">Tambahkan satuan kg & liter ke ' + esc(g.p.name) + '</button>';
+  }).join('<br>') + '<div class="mu" style="margin-top:4px">Penjualan per kg dan per liter akan mengurangi stok karung yang sama (misal 3 kg = 0,12 karung). Stok tampil seperti "8 karung 13 kg".</div></div>';
   var bulk = ijBulk();
   if (bulk.length) h += '<div class="alert warn"><b>Satu produk, beberapa satuan?</b> ' + bulk.map(function (g, i) {
     return esc(g.list.map(function (x) { return x.k.name; }).join(', ')) + ' <button class="btn sm" data-act="ijBulkGo" data-i="' + i + '">Jadikan satu produk "' + esc(ijTitle(g.base)) + '"</button>';
@@ -229,6 +256,8 @@ function posImport() {
       if (!p) right = '<input list="ijCats" value="' + esc(IJ.cat[k.key] || k.cat || '') + '" placeholder="Kategori" data-ch="ijCat" data-k="' + esc(k.key) + '" style="min-width:120px">';
       else {
         var appC = ijCostBase(p.id, m.unit), diff = k.lastCost && Math.abs(appC - k.lastCost) >= 1, stock = ijHasStock(p.id);
+        var shared = Object.keys(IJ.match).filter(function (x) { return IJ.match[x].pid === p.id; }).length > 1;
+        if (shared && unitOf(p, m.unit).f !== Math.max.apply(null, unitsOf(p).map(function (u) { return u.f; }))) diff = false; // beberapa baris ke produk yang sama: modal diubah dari baris karung saja
         if (!(k.key in IJ.upCost)) IJ.upCost[k.key] = !!diff;
         right = '<span class="mu">' + esc(p.cat || '') + ' · jual ' + rp(priceOf(p, m.unit, 'retail')) + ' · modal ' + rp(appC) + '</span>' + (diff ? '<label class="check" style="margin-top:4px"><input type="checkbox" data-ch="ijUp" data-k="' + esc(k.key) + '"' + (IJ.upCost[k.key] ? ' checked' : '') + '> Ubah modal ' + (stock ? 'stok sekarang' : 'produk') + ' menjadi ' + rp(k.lastCost) + '</label>' : '');
       }
@@ -255,8 +284,36 @@ function posImport() {
         '<td class="num">' + rp(x.total) + '</td><td class="num">' + (x.disc ? rp(x.disc) : '-') + '</td><td class="num">' + rp(x.total - x.hpp) + '</td><td>' + (done[x.imp] ? '<span class="tag ok">sudah</span>' : '') + '</td></tr>';
     }).join('') + (gs.length > 60 ? '<tr><td colspan="7" class="mu">… dan ' + (gs.length - 60) + ' transaksi lainnya</td></tr>' : '') + '</table></div>' +
     '<div class="row end" style="margin-top:10px"><button class="btn a" data-act="ijGo"' + (fresh.length ? '' : ' disabled') + '>Impor ' + fresh.length + ' transaksi</button></div></div>';
-  return h;
+  return h + ijHistory();
 }
+// riwayat impor: satu baris per kali impor, bisa dibatalkan sekaligus untuk diinput ulang
+function ijBatches() {
+  var g = {};
+  DB.all('sales').forEach(function (x) {
+    if (!x.imp) return;
+    var k = x.impBatch || ('n:' + (x.note || '')), b = g[k] = g[k] || { key: k, label: (x.note || 'Impor').replace(/^Impor spreadsheet \(|\)$/g, ''), at: 0, from: Infinity, to: 0, n: 0, omzet: 0, batal: 0 };
+    if (x.status === 'batal') { b.batal++; return; }
+    b.n++; b.omzet += nz(x.total); b.from = Math.min(b.from, x.date); b.to = Math.max(b.to, x.date); b.at = Math.max(b.at, nz(x.impAt));
+  });
+  return sortBy(Object.keys(g).map(function (k) { return g[k]; }), function (b) { return -(b.at || b.to); });
+}
+function ijHistory() {
+  var bs = ijBatches(); if (!bs.length) return '';
+  return '<div class="card"><h3>Riwayat impor</h3><p class="mu">Untuk menginput ulang: batalkan impor yang salah, lalu impor lagi file yang sudah diperbaiki. Transaksi yang dibatalkan tetap tersimpan dengan status <i>batal</i> dan tidak dihitung di laporan.</p>' +
+    '<div class="tw"><table><tr><th>File</th><th>Diimpor</th><th>Periode</th><th class="num">Transaksi</th><th class="num">Omzet</th><th></th></tr>' + bs.map(function (b) {
+      return '<tr><td>' + esc(b.label) + '</td><td>' + (b.at ? fdate(b.at) : '-') + '</td><td>' + (b.n ? fdate(b.from) + ' – ' + fdate(b.to) : '-') + '</td><td class="num">' + b.n + (b.batal ? ' <span class="mu">(' + b.batal + ' batal)</span>' : '') + '</td><td class="num">' + rp(b.omzet) + '</td>' +
+        '<td>' + (b.n ? '<button class="btn r sm" data-act="ijUndo" data-k="' + esc(b.key) + '">Batalkan ' + b.n + ' transaksi</button>' : '<span class="tag">dibatalkan</span>') + '</td></tr>';
+    }).join('') + '</table></div></div>';
+}
+ACT.ijUndo = function (el) {
+  var k = el.dataset.k, list = DB.all('sales').filter(function (x) { return x.imp && x.status !== 'batal' && (x.impBatch || ('n:' + (x.note || ''))) === k; });
+  if (!list.length) return;
+  confirmBox('Batalkan ' + list.length + ' transaksi hasil impor ini (' + rp(sum(list, function (x) { return x.total; })) + ')? Laporan omzet dan laba tanggal itu ikut berkurang. Produk yang dibuat saat impor tidak dihapus.', 'Batalkan semua', function () {
+    var n = 0, fail = 0;
+    list.reduce(function (pr, x, i) { return pr.then(function () { if (i % 10 === 0) toast('Membatalkan ' + (i + 1) + '/' + list.length + '…'); return Promise.resolve().then(function () { return L.cancelSale(DB.get('sales', x.id), 'Impor ulang'); }).then(function () { n++; }, function () { fail++; }); }); }, Promise.resolve())
+      .then(function () { toast(n + ' transaksi dibatalkan' + (fail ? ', ' + fail + ' gagal' : '') + '. Silakan impor ulang.', !!fail); render(); });
+  });
+};
 function ijCust(name) { var n = ijNorm(name); return n ? DB.all('customers').filter(function (c) { return ijNorm(c.name) === n; })[0] : null; }
 
 /* ---------- aksi ---------- */
@@ -280,6 +337,32 @@ ACT.ijPaste = function () {
     if (!rows) return toast('Teks tidak terbaca sebagai tabel', true);
     var d = $('ijPD').value; closeModal(); IJ = null; ijSetTables([{ name: 'Tempelan', rows: rows }], 'teks tempelan');
     if (IJ && d) { IJ.def = d; render(); }
+  };
+};
+ACT.ijSackGo = function (el) {
+  var g = ijNeeds()[+el.dataset.i]; if (!g) return;
+  var p = g.p, n = g.n, kg = g.list.filter(function (k) { return ijSplit(k.name, k.unit).kind === 'kg'; })[0], lt = g.list.filter(function (k) { return ijSplit(k.name, k.unit).kind === 'liter'; })[0];
+  var sackCost = ijCostBase(p.id, unitsOf(p)[0].n), cKg = kg && kg.lastCost ? kg.lastCost : sackCost / n;
+  var ltF = lt && lt.lastCost && cKg ? Math.round(lt.lastCost / cKg * 100) / 100 : lt && lt.normal && kg && kg.normal ? Math.round(lt.normal / kg.normal * 100) / 100 : 0.83;
+  var has = function (kind) { return !!ijUnitKind(p, kind); };
+  modal('Satuan kg & liter untuk ' + esc(p.name), '<div id="ijSF"><p class="mu">Stok ' + esc(p.name) + ' tetap dihitung dalam <b>' + esc(unitsOf(p)[0].n) + '</b> (1 = ' + num(n) + ' kg). Satuan kg dan liter ditambahkan sebagai pecahan karung, jadi modal per kg otomatis = modal karung ÷ ' + num(n) + '.</p>' +
+    '<div class="fr">' + fld('Isi 1 karung (kg)', '<input name="n" type="number" step="any" value="' + n + '">') + fld('1 liter = ... kg', '<input name="lf" type="number" step="any" value="' + ltF + '">') + '</div>' +
+    '<div class="fr">' + (has('kg') ? '' : fld('Harga jual per kg', '<input name="pk" type="number" step="any" value="' + (kg ? kg.normal : '') + '">')) + (has('liter') ? '' : fld('Harga jual per liter', '<input name="pl" type="number" step="any" value="' + (lt ? lt.normal : '') + '">')) + '</div>' +
+    '<p class="mu">Modal karung di aplikasi: ' + rp(sackCost) + ' → per kg ' + rp(sackCost / n) + '. Isi liter dihitung dari modal liter ÷ modal kg; timbang 1 liter beras untuk memastikan.</p></div>' +
+    '<div class="row end"><button class="btn" id="ijSGo">Tambahkan & cocokkan</button></div>');
+  $('ijSGo').onclick = function () {
+    var d = formData('ijSF'), nn = nz(d.n), lf = nz(d.lf); if (!(nn > 0) || !(lf > 0)) return toast('Isi karung dan isi liter', true);
+    var us = unitsOf(p).map(function (u) { return Object.assign({}, u); }), s = S(), add = [];
+    if (!has('kg')) us.push({ n: 'kg', f: Math.round(1 / nn * 1e6) / 1e6, retail: nz(d.pk) });
+    if (!has('liter')) us.push({ n: 'liter', f: Math.round(lf / nn * 1e6) / 1e6, retail: nz(d.pl) });
+    ['kg', 'liter'].forEach(function (x) { if (s.units.indexOf(x) < 0) add.push(x); });
+    var ops = [{ t: 'upd', c: 'products', id: p.id, d: { units: us, updated: Date.now() } }];
+    if (add.length) ops.push({ t: 'upd', c: 'settings', id: 'main', d: { units: s.units.concat(add) } });
+    L.audit(ops, 'Ubah produk', p.name, 'tambah satuan kg & liter (1 karung = ' + nn + ' kg, 1 liter = ' + lf + ' kg)');
+    DB.commit(ops).then(function () {
+      g.list.forEach(function (k) { IJ.match[k.key] = ijGuess(k); delete IJ.upCost[k.key]; });
+      closeModal(); toast(p.name + ' sekarang bisa dijual per kg dan per liter'); render();
+    });
   };
 };
 ACT.ijBulkGo = function (el) {
@@ -356,7 +439,7 @@ ACT.ijGo = function (el) {
   if (made.length || upd.length) L.audit(ops, 'Impor penjualan: produk', (made.length ? made.length + ' produk baru' : '') + (upd.length ? (made.length ? ', ' : '') + 'modal diubah: ' + upd.join(', ') : ''));
   var start = ops.length ? DB.commit(ops) : Promise.resolve();
   // 2) transaksi satu per satu (data lama: stok & saldo tidak berubah)
-  var ok = 0, fail = [];
+  var ok = 0, fail = [], batch = newId();
   start.then(function () {
     return fresh.reduce(function (pr, x, i) {
       return pr.then(function () {
@@ -364,7 +447,7 @@ ACT.ijGo = function (el) {
           var m = IJ.match[r.key], k = IJ.keys[r.key], n = k.normal || r.price, price = r.price < n ? n : r.price;
           return { pid: m.pid, unit: m.unit, qty: r.qty, price: price, disc: r.price < n ? r2((n - r.price) * r.qty) : 0, fixCost: r2(r.qty * ijCost(r)) };
         });
-        var draft = { items: items, hist: true, backdate: x.ts, custId: cust ? cust.id : '', custName: cust ? '' : x.cust, channel: x.channel || 'Toko', note: 'Impor spreadsheet (' + IJ.label + ')', imp: x.imp };
+        var draft = { items: items, hist: true, backdate: x.ts, custId: cust ? cust.id : '', custName: cust ? '' : x.cust, channel: x.channel || 'Toko', note: 'Impor spreadsheet (' + IJ.label + ')', imp: x.imp, impBatch: batch };
         var tot = L.calcSale(draft).total, m = x.pay === 'tempo' && !cust ? 'tunai' : x.pay;
         draft.pays = m === 'tempo' ? [] : [{ m: m, amt: tot }];
         if (m === 'tempo') draft.dueDate = x.ts + 14 * DAY;

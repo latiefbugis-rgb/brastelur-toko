@@ -26,7 +26,7 @@ L.audit = function (ops, act, ref, info) {
 };
 L.move = function (ops, pid, qty, type, ref, refNo, cost, note) {
   if (!qty) return;
-  ops.push({ t: 'set', c: 'moves', id: newId(), d: { date: Date.now(), pid: pid, qty: r2(qty), type: type, ref: ref || '', refNo: refNo || '', cost: r2(cost || 0), note: note || '', by: ME.email, branch: branch() } });
+  ops.push({ t: 'set', c: 'moves', id: newId(), d: { date: Date.now(), pid: pid, qty: rq(qty), type: type, ref: ref || '', refNo: refNo || '', cost: r2(cost || 0), note: note || '', by: ME.email, branch: branch() } });
   ops.push({ t: 'upd', c: 'products', id: pid, d: { stock: DB.inc(qty) } });
 };
 L.cash = function (ops, acc, amt, kind, ref, refNo, note, extra) {
@@ -47,7 +47,7 @@ function lotsOf(pid, ctx) {
   return sortBy(list.filter(function (b) { return b.rem > 1e-9; }), function (b) { return b.date; });
 }
 L.lotIn = function (ops, ctx, pid, qty, cost, src, ref, refNo, exp) {
-  qty = r2(qty); if (qty <= 0) return;
+  qty = rq(qty); if (qty <= 0) return;
   var id = newId(), d = { pid: pid, date: Date.now() + (++ctx.seq), qty: qty, rem: qty, cost: r2(cost), src: src, ref: ref || '', refNo: refNo || '', exp: exp || '' };
   ops.push({ t: 'set', c: 'batches', id: id, d: d });
   (ctx.add[pid] = ctx.add[pid] || []).push(Object.assign({ id: id, isNew: true }, d));
@@ -57,21 +57,21 @@ L.lotIn = function (ops, ctx, pid, qty, cost, src, ref, refNo, exp) {
 L.lotBack = function (ops, ctx, pid, bid, qty, cost) {
   var b = DB.get('batches', bid);
   if (!b) { L.lotIn(ops, ctx, pid, qty, cost, 'kembali', '', '', ''); return; }
-  ctx.rem[bid] = r2((bid in ctx.rem ? ctx.rem[bid] : nz(b.rem)) + qty);
+  ctx.rem[bid] = rq((bid in ctx.rem ? ctx.rem[bid] : nz(b.rem)) + qty);
   ops.push({ t: 'upd', c: 'batches', id: bid, d: { rem: DB.inc(qty) } });
   ctx.touch[pid] = 1;
 };
 // ambil barang dari lot terlama. preferRef: ambil dulu dari lot pembelian tertentu (retur ke supplier)
 L.lotOut = function (ops, ctx, pid, qty, preferRef) {
-  var left = r2(qty), cost = 0, parts = [], lots = lotsOf(pid, ctx), p = prod(pid);
+  var left = rq(qty), cost = 0, parts = [], lots = lotsOf(pid, ctx), p = prod(pid);
   if (preferRef) lots = lots.filter(function (l) { return l.ref === preferRef; }).concat(lots.filter(function (l) { return l.ref !== preferRef; }));
   lots.forEach(function (l) {
     if (left <= 1e-9) return;
-    var q = r2(Math.min(left, l.rem)); if (q <= 0) return;
-    if (l.isNew) { var o = ctx.add[pid].filter(function (x) { return x.id === l.id; })[0]; o.rem = r2(o.rem - q); }
-    else ctx.rem[l.id] = r2(l.rem - q);
+    var q = rq(Math.min(left, l.rem)); if (q <= 0) return;
+    if (l.isNew) { var o = ctx.add[pid].filter(function (x) { return x.id === l.id; })[0]; o.rem = rq(o.rem - q); }
+    else ctx.rem[l.id] = rq(l.rem - q);
     ops.push({ t: 'upd', c: 'batches', id: l.id, d: { rem: DB.inc(-q) } });
-    cost += q * l.cost; parts.push({ b: l.id, q: q, c: l.cost }); left = r2(left - q); ctx.last[pid] = l.cost;
+    cost += q * l.cost; parts.push({ b: l.id, q: q, c: l.cost }); left = rq(left - q); ctx.last[pid] = l.cost;
   });
   if (left > 1e-9) { var fb = nz(ctx.last[pid] || (p && p.cost)); cost += left * fb; parts.push({ b: '', q: left, c: fb }); } // stok di catatan kurang (minus)
   ctx.touch[pid] = 1;
@@ -109,8 +109,12 @@ function fmtQty(p, q) {
   big.forEach(function (u) { if (/½|1\/2|setengah|^ons$|^liter$/i.test(u.n)) return; if (keep.every(function (k) { return Math.abs(k.f / u.f - Math.round(k.f / u.f)) < 1e-9; })) keep.push(u); }); // ½ rak tidak dipakai di tampilan stok: 150 rak 29 butir
   var us = keep.concat([unitsOf(p)[0]]), neg = q < 0, left = Math.abs(nz(q)), parts = [];
   us.forEach(function (u, i) {
-    if (i === us.length - 1) { if (left > 0.0001 || !parts.length) parts.push(num(left, 3) + ' ' + u.n); return; }
-    var k = Math.floor((left + 1e-9) / u.f); if (k > 0 && u.f > 1) { parts.push(k + ' ' + u.n); left = r2(left - k * u.f); }
+    if (i === us.length - 1) {
+      var kgU = u.f === 1 ? unitsOf(p).filter(function (x) { return x.f < 1 && /^(kg|kilo)/i.test(x.n); })[0] : null;
+      if (kgU && left % 1 > 0.0001) { var whole = Math.floor(left + 1e-9), rest = r2((left - whole) / kgU.f); if (whole) parts.push(whole + ' ' + u.n); parts.push(num(rest, 2) + ' kg'); return; } // stok karung: "8 karung 13 kg"
+      if (left > 0.0001 || !parts.length) parts.push(num(left, 3) + ' ' + u.n); return;
+    }
+    var k = Math.floor((left + 1e-9) / u.f); if (k > 0 && u.f > 1) { parts.push(k + ' ' + u.n); left = rq(left - k * u.f); }
   });
   return (neg ? '-' : '') + parts.join(' ');
 }
@@ -154,7 +158,7 @@ L.calcSale = function (d) {
   var cust = DB.get('customers', d.custId), sub = 0, pctx = L.ctx();
   var items = d.items.map(function (it) {
     var p = prod(it.pid), u = unitOf(p, it.unit), qty = nz(it.qty), price = nz(it.price), disc = nz(it.disc);
-    var line = r2(qty * price - disc), base = r2(qty * u.f);
+    var line = r2(qty * price - disc), base = rq(qty * u.f);
     sub += line;
     return { pid: it.pid, name: p ? p.name : it.name, unit: u.n, f: u.f, qty: qty, price: price, disc: disc, sub: line, base: base, cost: it.fixCost != null ? r2(nz(it.fixCost)) : p ? L.peekCost(it.pid, base, pctx) : 0 };
   });
@@ -211,7 +215,7 @@ L.saveSale = function (d) {
   ops.unshift({ t: 'set', c: 'sales', id: id, d: sale });
   if (!hist) pays.forEach(function (x) { L.cash(ops, x.acc, x.amt, 'jual', id, no, x.m.toUpperCase() + (c.cust ? ' · ' + c.cust.name : '')); });
   if (hist) sale.hist = true;
-  if (d.imp) sale.imp = d.imp;
+  if (d.imp) { sale.imp = d.imp; sale.impBatch = d.impBatch || ''; sale.impAt = L.realNow ? L.realNow() : Date.now(); }
   if (c.cashOut > 0) {
     var who = c.cust ? ' · ' + c.cust.name : '';
     outSrc.forEach(function (x) { L.cash(ops, x.acc, x.amt, 'transfer', id, no, 'Ditukar tunai di laci (' + x.m.toUpperCase() + ')' + who, { cashOut: 'masuk' }); });
@@ -266,7 +270,7 @@ L.returnSale = function (s, lines, opts) {
   var ops = [], id = newId(), no = L.no('ret'), ratio = s.subtotal ? (s.total - s.tax) / s.subtotal : 1, items = [], val = 0, costBack = 0, ctx = L.ctx();
   lines.forEach(function (l) {
     var it = s.items[l.i], q = nz(l.qty); if (!it || q <= 0) return;
-    var base = r2(q * it.f), v = Math.round(it.sub / it.qty * q * ratio), cb = r2(it.cost / it.qty * q);
+    var base = rq(q * it.f), v = Math.round(it.sub / it.qty * q * ratio), cb = r2(it.cost / it.qty * q);
     items.push({ pid: it.pid, name: it.name, unit: it.unit, f: it.f, qty: q, base: base, value: v, cost: cb });
     val += v; costBack += cb;
     L.move(ops, it.pid, base, 'retur_jual', id, no, cb / base, opts.note);
@@ -307,7 +311,7 @@ L.calcPurchase = function (d) {
   var items = (d.items || []).map(function (it) {
     var p = prod(it.pid), u = unitOf(p, it.unit), qty = nz(it.qty), price = nz(it.price);
     sub += qty * price;
-    return { pid: it.pid, name: p ? p.name : '', unit: u.n, f: u.f, qty: qty, price: price, base: r2(qty * u.f), exp: it.exp || '' };
+    return { pid: it.pid, name: p ? p.name : '', unit: u.n, f: u.f, qty: qty, price: price, base: rq(qty * u.f), exp: it.exp || '' };
   });
   var ex = d.extra || {}, extra = nz(ex.ongkir) + nz(ex.bongkar) + nz(ex.lain), disc = nz(d.disc);
   var total = Math.round(sub - disc + extra), k = sub > 0 ? total / sub : 1;
@@ -361,7 +365,7 @@ L.returnPurchase = function (pu, lines, opts) {
   var ops = [], id = newId(), no = L.no('ret'), k = pu.subtotal ? pu.total / pu.subtotal : 1, val = 0, items = [], ctx = L.ctx();
   lines.forEach(function (l) {
     var it = pu.items[l.i], q = nz(l.qty); if (!it || q <= 0) return;
-    var base = r2(q * it.f), v = Math.round(q * it.price * k), p = prod(it.pid);
+    var base = rq(q * it.f), v = Math.round(q * it.price * k), p = prod(it.pid);
     items.push({ pid: it.pid, name: it.name, unit: it.unit, f: it.f, qty: q, base: base, value: v });
     val += v;
     var o = L.lotOut(ops, ctx, it.pid, base, pu.id);
@@ -401,7 +405,7 @@ L.opname = function (counts, note) {
   var ops = [], ref = 'OP-' + dk(Date.now()), n = 0, ctx = L.ctx();
   counts.forEach(function (c) {
     var p = prod(c.pid); if (!p || c.counted === '' || c.counted == null) return;
-    var diff = r2(nz(c.counted) - nz(p.stock)); if (!diff) return;
+    var diff = rq(nz(c.counted) - nz(p.stock)); if (!diff) return;
     var uc = nz(p.cost);
     if (diff < 0) uc = L.lotOut(ops, ctx, p.id, -diff).cost / -diff; else L.lotIn(ops, ctx, p.id, diff, uc, 'opname', '', ref);
     L.move(ops, p.id, diff, 'opname', '', ref, uc, note || 'Stock opname'); n++;

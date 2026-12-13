@@ -7,6 +7,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').repla
 function p2(n) { return String(n).padStart(2, '0'); }
 function nz(n) { n = Number(n); return isFinite(n) ? n : 0; }
 function r2(n) { return Math.round(nz(n) * 100) / 100; }
+function rq(n) { return Math.round(nz(n) * 1e6) / 1e6; } // jumlah stok: lebih teliti (1 liter beras = 0,0332 karung)
 function rp(n) { n = Math.round(nz(n)); return (n < 0 ? '-Rp' : 'Rp') + Math.abs(n).toLocaleString('id-ID'); }
 function num(n, d) { return nz(n).toLocaleString('id-ID', { maximumFractionDigits: d == null ? 2 : d }); }
 function pct(n) { return num(n * 100, 1) + '%'; }
