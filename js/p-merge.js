@@ -47,6 +47,7 @@ ACT.mgList = function () {
   } else h += '<p class="mu">Tidak ada saran otomatis. Pilih sendiri produknya di bawah.</p>';
   var merged = DB.all('products').filter(function (p) { return (p.aliases || []).length; });
   if (merged.length) h += '<h3 style="margin-top:14px">Produk hasil gabungan</h3><div class="tw"><table>' + merged.map(function (p) { return '<tr><td><b>' + esc(p.name) + '</b><div class="mu">dari ' + p.aliases.map(function (a) { return esc(a.n); }).join(', ') + '</div></td><td><button class="btn o sm" data-act="mgSplitOpen" data-id="' + p.id + '">✂ Pisahkan lagi…</button></td></tr>'; }).join('') + '</table></div>';
+  h += '<div class="row" style="margin-top:10px"><span class="mu" style="flex:1">Ada produk yang terhapus karena digabung?</span><button class="btn o sm" data-act="rbOpen">♻ Pulihkan produk dari backup…</button></div>';
   var ps = sortBy(DB.all('products').filter(function (p) { return p.active !== false; }), function (p) { return p.name.toLowerCase(); });
   h += '<h3 style="margin-top:14px">Pilih sendiri</h3><input id="mgQ" placeholder="Cari produk…" data-in="mgFilter" style="margin-bottom:6px"><div id="mgPick" style="max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px">' +
     ps.map(function (p) { return '<label class="f inl mgRow" style="display:flex;margin:2px 0" data-n="' + esc(p.name.toLowerCase()) + '"><input type="checkbox" class="mgC" value="' + p.id + '"> ' + esc(p.name) + ' <span class="mu">· ' + esc(fmtQty(p, nz(p.stock))) + '</span></label>'; }).join('') +
@@ -190,7 +191,7 @@ ACT.mgSplitOpen = function (el) {
     '<div class="tw"><table><tr><th>Pisahkan</th><th>Satuan</th><th>Nama produk</th><th>Stok fisik (dalam satuan ini)</th><th>Eceran</th></tr>' +
     us.map(function (u, i) {
       var a = al.filter(function (x) { return x.u === u.n; })[0];
-      return '<tr><td style="text-align:center"><input type="checkbox" class="spC" data-i="' + i + '" data-in="spSum"' + (a || !al.length ? ' checked' : '') + '></td><td>' + esc(u.n) + ' <span class="mu">(isi ' + num(u.f, 4) + ')</span></td>' +
+      return '<tr><td style="text-align:center"><input type="checkbox" class="spC" data-i="' + i + '" data-in="spSum"' + (a || !al.length ? ' checked' : '') + '>' + (u.off && !a ? '<div class="mu" style="font-size:11px">tersembunyi</div>' : '') + '</td><td>' + esc(u.n) + ' <span class="mu">(isi ' + num(u.f, 4) + ')</span></td>' +
         '<td><input class="spN" data-i="' + i + '" value="' + esc(a ? a.n : p.name + ' ' + u.n) + '"></td>' +
         '<td><input class="spQ" data-i="' + i + '" type="number" step="any" data-in="spSum" value="' + (est[u.n] || 0) + '" style="width:110px"></td><td class="num">' + rp(nz(u.retail) || nz(us[0].retail) * u.f) + '</td></tr>';
     }).join('') + '</table></div><p class="mu" id="spInfo"></p>' +
@@ -212,7 +213,9 @@ ACT.spGo = function (el) {
     (document.querySelector('.spC[data-i="' + i + '"]').checked ? pick : keep).push(o);
   });
   if (!pick.length) return toast('Centang minimal satu satuan', true);
-  if (!keep.length && pick.length < 2) return toast('Centang minimal dua satuan, atau sisakan satuan di produk ini', true);
+  // satuan tersembunyi (misal butir yang tidak dijual) tanpa stok & tanpa penjualan tidak perlu disisakan sebagai produk kosong
+  if (keep.length && keep.every(function (o) { return o.u.off && !(o.q > 0); }) && !DB.all('sales').some(function (x) { return (x.items || []).some(function (it) { return it.pid === p.id && keep.some(function (o) { return o.u.n === it.unit; }); }); })) keep = [];
+  if (!keep.length && pick.length < 2) return toast((p.aliases || []).length > 1 ? 'Produk ini hanya punya satu satuan yang dijual, jadi tidak bisa dipisah per satuan. Kalau ini gabungan dua produk dengan satuan yang sama, pakai ♻ Pulihkan produk dari backup (di Gabungkan produk).' : 'Centang minimal dua satuan, atau sisakan satuan di produk ini', true);
   if (pick.some(function (o) { return !o.name; })) return toast('Isi nama setiap produk', true);
   if (pick.some(function (o) { return o.q < 0; }) || keep.some(function (o) { return o.q < 0; })) return toast('Stok tidak boleh minus', true);
   var nms = pick.map(function (o) { return o.name.toLowerCase(); }); if (nms.some(function (n, i) { return nms.indexOf(n) !== i; })) return toast('Nama produk tidak boleh sama', true);
@@ -281,3 +284,78 @@ function spApply(p, pick, keep) {
   L.audit(ops, 'Pisahkan produk', p.name, pick.map(function (o) { return o.u.n + ' → ' + o.name + ' (stok ' + num(o.q) + ')'; }).join(', '));
   return ops;
 }
+
+/* ---------- pulihkan produk yang terhapus (dari file backup) ---------- */
+// Mengembalikan dokumen produk + riwayat penjualan/retur/pembelian-nya dari file backup, tanpa menimpa data lain.
+// Stok diisi dari hitungan fisik (stok lama sudah tergabung ke produk lain).
+var RB = null;
+ACT.rbOpen = function () {
+  if (ME.role !== 'owner') return toast('Hanya owner', true);
+  modal('Pulihkan produk yang terhapus', '<p class="mu">Pilih file <b>backup</b> yang diunduh <b>sebelum</b> produk itu terhapus (biasanya di folder Download, bernama <i>backup-toko-tanggal.json</i>; aplikasi mengunduhnya otomatis setiap kali menggabung atau memisahkan produk). Hanya produk yang dipilih yang dikembalikan; data lain tidak ditimpa.</p>' +
+    '<input type="file" accept="application/json,.json" id="rbFile" data-ch="rbRead"><div id="rbList" style="margin-top:10px"></div>', true);
+};
+ACT.rbRead = function () {
+  var f = $('rbFile').files[0]; if (!f) return;
+  var r = new FileReader();
+  r.onload = function () {
+    var o; try { o = JSON.parse(r.result); } catch (e) { o = null; }
+    if (!o || o.app !== 'brastelur-toko' || !o.data) return toast('Bukan file backup aplikasi ini', true);
+    var arr = function (c) { var x = o.data[c] || {}; return Array.isArray(x) ? x : Object.keys(x).map(function (k) { var d = x[k]; if (d && !d.id) d.id = k; return d; }); };
+    RB = { at: o.at, prods: arr('products'), sales: arr('sales'), returns: arr('returns'), purchases: arr('purchases') };
+    var gone = RB.prods.filter(function (p) { return p && !prod(p.id); });
+    var h = '<p class="mu">Backup tanggal <b>' + esc(o.at ? fdt(new Date(o.at).getTime()) : '-') + '</b>. ' + gone.length + ' produk di backup ini sudah tidak ada sekarang.</p>';
+    if (!gone.length) { $('rbList').innerHTML = h + '<p>Tidak ada produk yang terhapus sejak backup ini. Coba file backup yang lebih lama.</p>'; return; }
+    h += '<div class="tw"><table><tr><th>Pulihkan</th><th>Produk</th><th>Satuan</th><th>Penjualan di backup</th><th>Stok fisik sekarang</th></tr>' + gone.map(function (p) {
+      var n = RB.sales.filter(function (s) { return (s.items || []).some(function (it) { return it.pid === p.id; }); }).length;
+      var bu = (p.units && p.units[0] && p.units[0].n) || p.baseUnit || 'pcs';
+      return '<tr><td style="text-align:center"><input type="checkbox" class="rbC" value="' + esc(p.id) + '"></td><td><b>' + esc(p.name) + '</b><div class="mu">' + esc(p.sku || '') + '</div></td><td>' + esc((p.units || []).map(function (u) { return u.n + (u.f !== 1 ? '=' + num(u.f, 4) : ''); }).join(', ')) + '</td>' +
+        '<td class="num">' + n + ' transaksi</td><td><input class="rbQ" data-id="' + esc(p.id) + '" type="number" step="any" min="0" value="0" style="width:90px"> ' + esc(bu) + '</td></tr>';
+    }).join('') + '</table></div>' +
+      '<p class="mu">Riwayat penjualan, retur, dan pembelian produk ini dikembalikan dari backup (omzet tidak berubah), dan namanya dilepas dari produk gabungan supaya impor berikutnya masuk ke produk ini lagi. Stok lama produk ini sudah ikut ke produk lain, jadi isi <b>stok fisik sekarang</b>, lalu periksa stok produk gabungannya (sesuaikan lewat Stock opname bila perlu).</p>' +
+      '<div class="row end"><button class="btn o" data-act="closeModal">Batal</button><button class="btn" data-act="rbGo">Pulihkan yang dicentang</button></div>';
+    $('rbList').innerHTML = h;
+  };
+  r.readAsText(f);
+};
+ACT.rbGo = function (el) {
+  var ids = [].map.call(document.querySelectorAll('.rbC:checked'), function (c) { return c.value; });
+  if (!ids.length) return toast('Centang produk yang ingin dipulihkan', true);
+  var ops = [], ctx = L.ctx(), now = Date.now(), touched = {}, names = [];
+  ids.forEach(function (id) {
+    var bp = RB.prods.filter(function (p) { return p.id === id; })[0]; if (!bp || prod(id)) return;
+    var q = Math.max(0, nz(document.querySelector('.rbQ[data-id="' + id + '"]').value)), d = Object.assign({}, bp);
+    delete d.id; d.stock = rq(q); d.aliases = []; d.active = true; d.updated = now;
+    ops.push({ t: 'set', c: 'products', id: id, d: d }); touched[id] = 1; names.push(bp.name);
+    if (q > 0) { L.lotIn(ops, ctx, id, q, nz(bp.cost), 'pulih', '', ''); ops.push({ t: 'set', c: 'moves', id: newId(), d: { date: now, pid: id, qty: rq(q), type: 'pulih', ref: '', refNo: '', cost: r2(nz(bp.cost)), note: 'Dipulihkan dari backup', by: ME.email, branch: branch() } }); }
+    // lepaskan nama lama dari produk gabungan
+    DB.all('products').forEach(function (p) { if ((p.aliases || []).some(function (a) { return a.n.toLowerCase() === bp.name.toLowerCase(); })) ops.push({ t: 'upd', c: 'products', id: p.id, d: { aliases: p.aliases.filter(function (a) { return a.n.toLowerCase() !== bp.name.toLowerCase(); }) } }); });
+  });
+  // kembalikan baris transaksi produk itu (urutan baris dalam satu transaksi tidak berubah saat digabung/dipisah)
+  var newItems = {};
+  [['sales', RB.sales], ['returns', RB.returns], ['purchases', RB.purchases]].forEach(function (cc) {
+    cc[1].forEach(function (bd) {
+      if (!bd || !bd.items || !bd.items.some(function (it) { return touched[it.pid]; })) return;
+      var cur = DB.get(cc[0], bd.id); if (!cur || !cur.items || cur.items.length !== bd.items.length) return;
+      var items = cur.items.map(function (it, i) {
+        var b = bd.items[i]; if (!touched[b.pid]) return it;
+        touched[it.pid] = touched[it.pid] || 2; // produk yang tadinya menampung baris ini perlu dihitung ulang
+        var x = Object.assign({}, b); if (x.lots) x.lots = x.base > 0 ? [{ q: x.base, c: nz(x.cost) / x.base }] : []; return x;
+      });
+      newItems[cc[0] + '|' + bd.id] = items;
+      ops.push({ t: 'upd', c: cc[0], id: bd.id, d: { items: items } });
+    });
+  });
+  // hitung ulang jumlah terjual produk yang terlibat
+  var sold = {};
+  DB.all('sales').forEach(function (s) { if (s.status === 'batal') return; (newItems['sales|' + s.id] || s.items || []).forEach(function (it) { if (touched[it.pid]) sold[it.pid] = (sold[it.pid] || 0) + nz(it.base); }); });
+  DB.all('returns').forEach(function (r) { (newItems['returns|' + r.id] || r.items || []).forEach(function (it) { if (touched[it.pid]) sold[it.pid] = (sold[it.pid] || 0) - nz(it.base); }); });
+  Object.keys(touched).forEach(function (pid) {
+    var op = ops.filter(function (o) { return o.c === 'products' && o.id === pid && o.t === 'set'; })[0];
+    if (op) op.d.soldQty = rq(Math.max(0, sold[pid] || 0)); else if (prod(pid)) ops.push({ t: 'upd', c: 'products', id: pid, d: { soldQty: rq(Math.max(0, sold[pid] || 0)) } });
+  });
+  if (!names.length) return toast('Produk itu sudah ada', true);
+  L.audit(ops, 'Pulihkan produk', names.join(', '), 'dari backup ' + (RB.at || ''));
+  el.disabled = true;
+  DB.commit(ops).then(function () { closeModal(); toast('Dipulihkan: ' + names.join(', ')); go(link('products', {})); })
+    .catch(function (e) { el.disabled = false; toast('Gagal: ' + (e.message || e), true); });
+};

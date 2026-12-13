@@ -326,3 +326,16 @@ Baris pertama di **Satuan & harga** adalah **satuan dasar**, yaitu satuan yang d
 Satuan yang paling sering dipakai kasir diatur lewat **Satuan default di kasir** (misalnya rak), jadi tidak perlu ditaruh di baris pertama.
 
 **Mengganti satuan dasar produk yang sudah punya stok** (misalnya dari rak ke butir): susun ulang barisnya (butir = 1, ½ rak = 15, rak = 30), lalu tekan Simpan. Satuan dasar lama (rak) harus tetap ada di daftar dengan isinya. Aplikasi meminta konfirmasi, lalu mengonversi stok, modal, dan riwayat penjualan/pembelian secara otomatis (khusus owner).
+
+### Mengembalikan produk yang terhapus (dari backup)
+Saat digabung, produk lama dihapus. Untuk mengembalikannya:
+1. Buka **Produk → 🔗 Gabungkan produk → ♻ Pulihkan produk dari backup…**
+2. Pilih file **backup** yang diunduh **sebelum** produk itu terhapus. Aplikasi mengunduhnya otomatis setiap kali menggabung atau memisahkan produk, biasanya di folder Download dengan nama *backup-toko-tanggal.json*.
+3. Muncul daftar produk yang ada di backup tetapi sudah tidak ada sekarang. Centang produk yang ingin dikembalikan, lalu isi **stok fisik sekarang**.
+4. Tekan **Pulihkan yang dicentang**.
+
+Yang dikembalikan: data produk (nama, satuan, harga, kode), serta riwayat penjualan, retur, dan pembeliannya. Omzet tidak berubah. Nama lamanya dilepas dari produk gabungan, sehingga impor berikutnya masuk ke produk ini lagi. Data lain tidak ditimpa.
+
+Setelah itu, cek stok **produk gabungannya**, karena stok produk yang dipulihkan tadinya ikut di sana. Sesuaikan lewat **Stock opname** dengan hitungan fisik.
+
+Dua produk yang digabung dengan **satuan yang sama** (misalnya keduanya rak) tidak bisa dipisah lewat **Pisahkan**, karena penjualannya sudah tercatat dalam satuan yang sama. Pakai **Pulihkan produk dari backup**.
