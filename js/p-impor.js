@@ -114,17 +114,44 @@ function ijParse() {
   });
   IJ.rows = rows; IJ.keys = keys; IJ.warn = warn;
 }
+// pisahkan "Beras Lahap (liter)", "Beras Lahap kg", "Beras Lahap 25 kg" → nama dasar + petunjuk satuan
+function ijSplit(name, unitCol) {
+  var nm = ijNorm(name), uc = ijNorm(unitCol), m;
+  var tail = /\s*[\(\-\/]?\s*(?:per\s*|eceran\s*)?(kg|kilo|kiloan|kilogram|kgs|liter|litre|literan|ltr|lt)\s*\)?$/;
+  if ((m = /\s*[\(\-]?\s*(\d+(?:[.,]\d+)?)\s*(kg|kilo|kilogram)\s*\)?$/.exec(nm))) return { base: nm.slice(0, m.index).trim(), kind: 'pack', n: parseFloat(m[1].replace(',', '.')) };
+  if ((m = tail.exec(nm))) return { base: nm.slice(0, m.index).trim(), kind: /^l/.test(m[1]) ? 'liter' : 'kg' };
+  if (/^(kg|kilo|kilogram)$/.test(uc)) return { base: nm, kind: 'kg' };
+  if (/^(l|lt|ltr|liter|litre)$/.test(uc)) return { base: nm, kind: 'liter' };
+  if (/^(karung|sak|zak)$/.test(uc)) return { base: nm, kind: 'karung' };
+  return { base: nm, kind: '' };
+}
 function ijGuess(k) { // cocokkan nama (dan satuan) dengan produk di aplikasi
   var nm = ijNorm(k.name), un = ijNorm(k.unit), ps = DB.all('products');
   var p = ps.filter(function (x) { return ijNorm(x.name) === nm; })[0];
-  if (!p && un) p = ps.filter(function (x) { return ijNorm(x.name + ' ' + un) === nm; })[0];
-  if (!p) { // "Beras Lahap (liter)" / "Beras Lahap liter" → produk "Beras Lahap", satuan liter
-    ps.some(function (x) { return unitsOf(x).some(function (u) { var n2 = ijNorm(x.name), un2 = ijNorm(u.n); if (nm === n2 + ' ' + un2 || nm === n2 + ' (' + un2 + ')' || nm === n2 + ' - ' + un2) { p = x; un = un2; return true; } }); });
+  if (p) { var u0 = unitsOf(p).filter(function (x) { return ijNorm(x.n) === un; })[0] || unitOf(p, p.saleUnit); return { pid: p.id, unit: u0.n }; }
+  var sp = ijSplit(k.name, k.unit);
+  p = ps.filter(function (x) { return ijNorm(x.name) === sp.base; })[0];
+  if (p && sp.kind) {
+    var us = unitsOf(p), hit = null;
+    if (sp.kind === 'pack') hit = us.filter(function (u) { return Math.abs(u.f - sp.n) < 1e-6 && us[0] && /^(kg|kilo)/i.test(us[0].n); })[0];
+    else if (sp.kind === 'karung') hit = us.filter(function (u) { return /karung|sak|zak/i.test(u.n); })[0];
+    else hit = us.filter(function (u) { return sp.kind === 'kg' ? /^(kg|kilo)/i.test(u.n) : /^l(iter|tr|t)?$/i.test(u.n); })[0];
+    if (hit) return { pid: p.id, unit: hit.n };
   }
-  if (!p) return { pid: '', unit: k.unit || 'pcs' };
-  var u = unitsOf(p).filter(function (x) { return ijNorm(x.n) === un; })[0] || unitOf(p, p.saleUnit);
-  return { pid: p.id, unit: u.n };
+  return { pid: '', unit: k.unit || (sp.kind === 'kg' || sp.kind === 'liter' ? sp.kind : sp.kind === 'pack' || sp.kind === 'karung' ? 'karung' : 'pcs') };
 }
+// baris baru yang sepertinya satu produk curah: nama dasar sama, ada versi kg/liter (dan karung)
+function ijBulk() {
+  var g = {};
+  Object.keys(IJ.keys).forEach(function (kk) {
+    if (IJ.match[kk].pid) return;
+    var k = IJ.keys[kk], sp = ijSplit(k.name, k.unit); if (!sp.kind || !sp.base) return;
+    if (DB.all('products').some(function (x) { return ijNorm(x.name) === sp.base; })) return;
+    (g[sp.base] = g[sp.base] || []).push({ k: k, sp: sp });
+  });
+  return Object.keys(g).filter(function (b) { return g[b].some(function (x) { return x.sp.kind === 'kg' || x.sp.kind === 'liter'; }) && g[b].length > 1; }).map(function (b) { return { base: b, list: g[b] }; });
+}
+function ijTitle(s) { return s.replace(/\b\w/g, function (c) { return c.toUpperCase(); }); }
 function ijHasStock(pid) { return lotsOf(pid).length > 0; }
 function ijCostBase(pid, unitName) { var p = prod(pid); if (!p) return 0; var l = lotsOf(pid); return (l.length ? l[l.length - 1].cost : nz(p.cost)) * unitOf(p, unitName).f; }
 // kelompokkan baris menjadi transaksi
@@ -184,6 +211,10 @@ function posImport() {
   var keys = sortBy(Object.keys(IJ.keys).map(function (k) { return IJ.keys[k]; }), function (k) { return ijNorm(k.name); });
   var pOpts = [{ v: '', l: '＋ Buat produk baru' }].concat(sortBy(DB.all('products'), function (p) { return p.name; }).map(function (p) { return { v: p.id, l: p.name }; }));
   var nNew = keys.filter(function (k) { return !IJ.match[k.key].pid; }).length;
+  var bulk = ijBulk();
+  if (bulk.length) h += '<div class="alert warn"><b>Satu produk, beberapa satuan?</b> ' + bulk.map(function (g, i) {
+    return esc(g.list.map(function (x) { return x.k.name; }).join(', ')) + ' <button class="btn sm" data-act="ijBulkGo" data-i="' + i + '">Jadikan satu produk "' + esc(ijTitle(g.base)) + '"</button>';
+  }).join('<br>') + '<div class="mu" style="margin-top:4px">Stok dicatat dalam kg. Penjualan per kg, per liter, dan per karung mengurangi stok yang sama.</div></div>';
   h += '<div class="card"><h3>Produk (' + keys.length + ')</h3><p class="mu">Nama di spreadsheet dicocokkan dengan produk di aplikasi. ' + (nNew ? '<b>' + nNew + ' produk baru</b> akan dibuat (stok 0, harga jual = harga yang paling sering dipakai, modal = modal terakhir). ' : '') +
     'Harga di bawah harga normal dicatat sebagai <b>potongan harga</b>.</p><div class="tw"><table><tr><th>Di spreadsheet</th><th class="num">Terjual</th><th class="num">Harga normal</th><th>Modal</th><th>Masuk ke produk</th><th>Satuan</th><th>Kategori / modal di aplikasi</th></tr>' +
     keys.map(function (k, i) {
@@ -244,6 +275,40 @@ ACT.ijPaste = function () {
     if (!rows) return toast('Teks tidak terbaca sebagai tabel', true);
     var d = $('ijPD').value; closeModal(); IJ = null; ijSetTables([{ name: 'Tempelan', rows: rows }], 'teks tempelan');
     if (IJ && d) { IJ.def = d; render(); }
+  };
+};
+ACT.ijBulkGo = function (el) {
+  var g = ijBulk()[+el.dataset.i]; if (!g) return;
+  var by = {}; g.list.forEach(function (x) { by[x.sp.kind === 'pack' ? 'pack' + x.sp.n : x.sp.kind] = x.k; });
+  var kg = by.kg, lt = by.liter, packs = g.list.filter(function (x) { return x.sp.kind === 'pack' || x.sp.kind === 'karung'; });
+  var big = packs.sort(function (a, b) { return (b.sp.n || 25) - (a.sp.n || 25); })[0];
+  var bigN = big ? (big.sp.n || 25) : 25;
+  var cKg = kg && kg.lastCost ? kg.lastCost : big && big.k.lastCost ? big.k.lastCost / bigN : 0;
+  var ltF = lt && lt.lastCost && cKg ? Math.round(lt.lastCost / cKg * 100) / 100 : lt && lt.normal && kg && kg.normal ? Math.round(lt.normal / kg.normal * 100) / 100 : 0.8;
+  var row = function (n, f, price, note) { return '<tr><td><input name="n" value="' + esc(n) + '" style="width:110px"></td><td><input name="f" type="number" step="any" value="' + f + '" style="width:90px"' + (f === 1 && n === 'kg' ? ' readonly' : '') + '></td><td><input name="p" type="number" step="any" value="' + (price || '') + '" style="width:120px"></td><td class="mu">' + esc(note || '') + '</td></tr>'; };
+  var rows = row('kg', 1, kg ? kg.normal : '', 'satuan dasar, stok dicatat dalam kg') + row('liter', ltF, lt ? lt.normal : '', lt ? 'isi dihitung dari modal liter ÷ modal kg; timbang 1 liter untuk memastikan' : 'timbang 1 liter beras untuk memastikan');
+  packs.forEach(function (x) { var n = x.sp.n || 25; rows += row(x === big ? 'karung' : 'karung ' + num(n) + ' kg', n, x.k.normal, x.k.name + (x === big ? '' : ' · hapus baris ini bila karung ini tersegel dari supplier (jadikan produk sendiri)')); });
+  if (!packs.length) rows += row('karung', 25, '', 'opsional');
+  modal('Satu produk: ' + ijTitle(g.base), '<div id="ijBF">' + fld('Nama produk', '<input name="name" value="' + esc(ijTitle(g.base)) + '">') +
+    '<div class="fr">' + fld('Kategori', '<input name="cat" list="ijCats" value="' + esc((kg || lt || big.k).cat || '') + '">') + fld('Modal per kg (Rp)', '<input name="cost" type="number" step="any" value="' + r2(cKg) + '">') + '</div>' +
+    '<p class="mu">Isi = berapa kg dalam satu satuan. Kosongkan nama untuk menghapus baris.</p><div class="tw"><table id="ijBU"><tr><th>Satuan</th><th>Isi (kg)</th><th>Harga jual</th><th></th></tr>' + rows + '</table></div></div>' +
+    '<div class="row end"><button class="btn" id="ijBGo">Buat produk & cocokkan</button></div>');
+  $('ijBGo').onclick = function () {
+    var d = formData('ijBF'), units = [];
+    document.querySelectorAll('#ijBU tr').forEach(function (tr) { var n = tr.querySelector('[name=n]'); if (!n || !n.value.trim()) return; units.push({ n: n.value.trim(), f: nz(tr.querySelector('[name=f]').value) || 1, retail: nz(tr.querySelector('[name=p]').value) }); });
+    if (!d.name || !units.length || units[0].n !== 'kg') return toast('Baris pertama harus satuan kg', true);
+    var s = S(), cat = (d.cat || 'Lainnya').trim(), id = newId(), ops = [], sUpd = {};
+    var same = s.categories.filter(function (c) { return c.toLowerCase() === cat.toLowerCase(); })[0]; if (same) cat = same; else sUpd.categories = s.categories.concat([cat]);
+    var nu = units.map(function (u) { return u.n; }).filter(function (n) { return s.units.indexOf(n) < 0; }); if (nu.length) sUpd.units = s.units.concat(nu);
+    var big2 = units.filter(function (u) { return /karung/i.test(u.n); }).sort(function (a, b) { return b.f - a.f; })[0];
+    ops.push({ t: 'set', c: 'products', id: id, d: { sku: cat.slice(0, 3).toUpperCase() + '-' + String(DB.all('products').length + 1).padStart(4, '0'), name: d.name.trim(), cat: cat, brand: '', desc: '', baseUnit: 'kg', units: units,
+      saleUnit: 'kg', buyUnit: big2 ? big2.n : 'kg', minStock: 0, location: '', icon: '', photo: '', active: true, stock: 0, cost: nz(d.cost), soldQty: 0, created: Date.now(), updated: Date.now() } });
+    if (Object.keys(sUpd).length) ops.push({ t: 'upd', c: 'settings', id: 'main', d: sUpd });
+    L.audit(ops, 'Tambah produk', d.name, 'dari impor penjualan · ' + units.map(function (u) { return u.n; }).join('/'));
+    DB.commit(ops).then(function () {
+      g.list.forEach(function (x) { var m = ijGuess(x.k); if (m.pid === id) { IJ.match[x.k.key] = m; delete IJ.upCost[x.k.key]; } });
+      closeModal(); toast('Produk ' + d.name + ' dibuat. Periksa kolom "Masuk ke produk".'); render();
+    });
   };
 };
 ACT.ijClear = function () { IJ = null; render(); };

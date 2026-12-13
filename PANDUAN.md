@@ -199,6 +199,7 @@ Buka **Kasir → 📥 Impor penjualan lama** (khusus owner dan manager). Fitur i
    - Nama yang sama dengan produk di aplikasi otomatis dicocokkan; yang belum ada dibuat sebagai produk baru (stok 0). Pilih satuannya (misal karung, kg, liter).
    - **Harga normal** = harga jual yang paling sering dipakai. Harga di bawahnya dicatat sebagai **potongan harga**.
    - **Modal** dipakai per baris, jadi perubahan modal di tengah bulan ikut terhitung di laba hari itu. Kalau modal terakhir berbeda dengan modal di aplikasi, centang **Ubah modal** agar modal produk (dan stok yang tersisa) mengikuti modal terakhir.
+   - **Beras curah (kg, liter, karung):** baris seperti *Beras Lahap (kg)*, *Beras Lahap (liter)*, *Beras Lahap 25 kg* otomatis dicocokkan ke produk *Beras Lahap* bila produk itu sudah punya satuan kg, liter, dan karung. Kalau belum ada, tekan **Jadikan satu produk** di kotak kuning: aplikasi membuat satu produk dengan satuan dasar kg, isi liter (dihitung dari modal liter ÷ modal kg), dan isi karung. Karung 5/10 kg yang tersegel dari supplier sebaiknya tetap produk sendiri: hapus barisnya di jendela itu.
 4. Pilih cara mengelompokkan transaksi (per nota, satu transaksi per hari, atau per baris), lalu tekan **Impor**.
 
 Penjualan tercatat sebagai **data lama**: masuk laporan omzet, laba, dan produk terlaris pada tanggal aslinya, tetapi **stok dan saldo hari ini tidak berubah**. Transaksi bertanda *tempo/belum bayar* dengan pelanggan terdaftar menjadi piutang pelanggan. Mengimpor file yang sama dua kali aman: transaksi yang sudah diimpor dilewati.
