@@ -287,3 +287,20 @@ Kalau baris pertama (satuan dasar) adalah **karung**, satuan yang lebih kecil di
 - liter = **0,82/25** (kalau 1 liter beras = 0,82 kg)
 
 Pecahan boleh diketik dengan garis miring. Di bawah setiap kotak isi muncul keterangan, misalnya "1 karung = 25 kg", untuk memastikan isinya benar. Isi **1** pada kg atau liter ditolak, karena artinya 1 kg sama dengan 1 karung. Kalau satuan kg/liter ditambahkan dan nama produk diakhiri angka (misalnya "MMS 25"), isinya otomatis disarankan.
+
+## Gabungkan produk (satu barang, beberapa satuan)
+
+Kalau satu barang terlanjur tercatat sebagai beberapa produk, misalnya **TA Kampung Butir**, **TA Kampung 1/2 Rak**, dan **TA Kampung Rak**, gabungkan menjadi satu produk **TA Kampung** dengan satuan butir, ½ rak, dan rak. Fitur ini khusus owner.
+
+1. Buka **Produk → 🔗 Gabungkan produk**.
+2. Di **Saran dari nama produk**, tekan **Gabungkan…** pada kelompok yang benar. Kalau tidak ada saran, centang sendiri produknya di bagian **Pilih sendiri**.
+3. Periksa tabelnya:
+   - **Jadi satuan**: nama satuan di produk gabungan (butir, ½ rak, rak).
+   - **Isi**: berapa satuan dasar dalam satu satuan itu (butir = 1, ½ rak = 15, rak = 30).
+   - **Eceran** dan **Kode kasir** (misalnya TRB) per satuan, serta centang **Dijual di kasir**.
+   - Kalau tidak ada produk butir (misalnya hanya rak dan ½ rak), isi **Satuan dasar** dengan `butir`. Satuan dasar itu dibuat otomatis dan tidak dijual di kasir.
+4. Tekan **Gabungkan**.
+
+Yang ikut dipindahkan dan dikonversi ke satuan baru: stok, lot modal (FIFO), riwayat penjualan (termasuk penjualan yang diimpor), retur, pembelian, pergerakan stok, harga khusus pelanggan, dan jumlah terjual. Omzet dan laba tidak berubah. Produk lama dihapus, tetapi namanya disimpan, sehingga impor penjualan berikutnya dengan nama lama (misalnya "TA Kampung Rak") otomatis masuk ke produk gabungan dengan satuan yang benar.
+
+Proses ini tidak bisa dibatalkan. Unduh backup dulu di **Pengaturan** kalau ragu.

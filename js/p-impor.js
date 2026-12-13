@@ -141,6 +141,10 @@ function ijGuess(k) { // cocokkan nama (dan satuan) dengan produk di aplikasi
   var byCode = findByCode(k.name); // kode kasir (misal TRB) atau SKU
   if (byCode) return { pid: byCode.p.id, unit: byCode.u };
   var p = ps.filter(function (x) { return ijNorm(x.name) === nm; })[0];
+  if (!p) { // nama lama produk yang sudah digabung (misal "TA Kampung Rak" → TA Kampung, satuan rak)
+    var al = null; ps.some(function (x) { return (x.aliases || []).some(function (a) { if (ijNorm(a.n) === nm) { al = { p: x, u: a.u }; return true; } }); });
+    if (al) { var ua = unitsOf(al.p).filter(function (x) { return ijNorm(x.n) === un; })[0] || unitOf(al.p, al.u); return { pid: al.p.id, unit: ua.n }; }
+  }
   if (p) {
     var u0 = unitsOf(p).filter(function (x) { return ijNorm(x.n) === un; })[0], sp0 = ijSplit(k.name, '');
     if (!u0 && sp0.kind === 'pack') u0 = unitsOf(p).filter(function (x) { return /^(kg|kilo)/i.test(unitsOf(p)[0].n) ? Math.abs(x.f - sp0.n) < 1e-6 : x.f === 1; })[0]; // "MMS 25" = 1 karung
