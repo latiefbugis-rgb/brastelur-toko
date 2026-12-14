@@ -360,3 +360,11 @@ Di **Pembelian → + Pembelian** dan di **Barang masuk** (HP karyawan), tekan **
 3. **Cocokkan ke produk**: aplikasi menebak produk, jumlah, satuan (krg = karung, rk = rak, btr = butir, ds = dus, …) dan harga per satuan. Baris berwarna kuning belum cocok: pilih produknya. Baris "Ongkir / ongkos kirim / bongkar" otomatis masuk biaya tambahan.
 4. **Masukkan ke formulir**, periksa lagi, lalu simpan seperti biasa.
 Nota bergaya kasir (nama barang di satu baris, jumlah & harga di baris bawahnya) juga dikenali; singkatan BRS = beras, TLR = telur, SAK/KRG = karung. Foto layar komputer menimbulkan pola garis: pegang HP lurus, dekat, dan tidak miring; kalau bisa, pakai screenshot atau nota cetak. Pembacaan dilakukan di perangkat (tanpa server). Pertama kali perlu internet untuk mengunduh pembaca tulisan (± 9 MB). Tulisan cetak terbaca baik; tulisan tangan sering salah, jadi selalu periksa angkanya.
+
+## Jam ramai & sepi
+**Laporan → Jam ramai** menunjukkan kapan pembeli datang, dihitung dari jam setiap transaksi kasir:
+- Jam paling ramai / sepi, hari paling ramai / sepi (rata-rata per hari buka).
+- Grafik per jam dan **peta keramaian hari × jam** (makin hijau makin ramai).
+- Bisa dilihat berdasarkan jumlah transaksi, omzet, atau laba kotor; untuk penjualan di toko saja atau semua kanal; dan untuk rentang tanggal mana pun.
+- Ada saran: kapan kasir perlu lengkap, kapan cocok untuk istirahat, isi rak, stock opname, atau ganti shift.
+Transaksi data lama / impor / yang diinput dengan tanggal lalu tidak dihitung karena jamnya bukan jam asli. Pengunjung yang tidak membeli tidak tercatat.

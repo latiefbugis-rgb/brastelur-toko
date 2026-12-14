@@ -215,6 +215,7 @@ L.saveSale = function (d) {
   ops.unshift({ t: 'set', c: 'sales', id: id, d: sale });
   if (!hist) pays.forEach(function (x) { L.cash(ops, x.acc, x.amt, 'jual', id, no, x.m.toUpperCase() + (c.cust ? ' · ' + c.cust.name : '')); });
   if (hist) sale.hist = true;
+  if (L.realNow) sale.late = true; // diinput dengan tanggal lalu: jamnya bukan jam asli
   if (d.imp) { sale.imp = d.imp; sale.impBatch = d.impBatch || ''; sale.impAt = L.realNow ? L.realNow() : Date.now(); }
   if (c.cashOut > 0) {
     var who = c.cust ? ' · ' + c.cust.name : '';
