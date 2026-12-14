@@ -260,10 +260,11 @@ function canPrice() { return ME.role === 'owner' || !!(S().roles[ME.role] || {})
 var PAGES = {}, ACT = {}, CUR = { page: '', q: {} };
 var NAV = [
   { g: 'Utama', items: ['dashboard', 'pos'] },
+  { g: 'Panduan', items: ['panduan'] },
   { g: 'Barang', items: ['products', 'inventory', 'purchases', 'terima'] },
   { g: 'Uang', items: ['finance', 'reports'] },
   { g: 'Orang', items: ['customers', 'resellers', 'marketing', 'team', 'control', 'kasbon'] },
-  { g: 'Toko', items: ['ops', 'antar', 'mytasks', 'sop', 'panduan', 'settings'] }
+  { g: 'Toko', items: ['ops', 'antar', 'mytasks', 'sop', 'settings'] }
 ];
 function page(id, def) { PAGES[id] = def; }
 function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
@@ -289,6 +290,7 @@ function renderNav() {
     var items = g.items.filter(function (id) { return PAGES[id] && can(id); });
     if (!items.length) return '';
     return '<div class="grp">' + g.g + '</div>' + items.map(function (id) {
+      if (id === 'panduan' && typeof navGuide === 'function') return navGuide();
       return '<a href="#/' + id + '" class="' + (CUR.page === id ? 'on' : '') + '"><span>' + PAGES[id].icon + '</span><span>' + esc(PAGES[id].title) + '</span>' + (badges[id] ? '<span class="n">' + badges[id] + '</span>' : '') + '</a>';
     }).join('');
   }).join('');

@@ -209,3 +209,23 @@ page('panduan', {
     };
   }
 });
+
+/* menu samping: satu tombol Panduan yang bisa dibuka per kategori */
+function navGuide() {
+  var on = CUR.page === 'panduan', open = localStorage.getItem('bt_nav_guide') !== '0';
+  var h = '<a href="' + link('panduan', {}) + '" class="' + (on && !CUR.q.c && !CUR.q.t ? 'on' : '') + '"><span>📖</span><span>Semua panduan</span>' +
+    '<span class="n" data-act="navGuide" title="Buka/tutup kategori" style="background:rgba(255,255,255,.14);padding:2px 8px;cursor:pointer">' + (open ? '▾' : '▸') + '</span></a>';
+  if (open) {
+    var tc = CUR.q.t ? (GUIDE.filter(function (g) { return g.id === CUR.q.t; })[0] || {}).cat : '';
+    h += guideCats().map(function (c) {
+      var cur = on && (CUR.q.c === c || tc === c);
+      return '<a href="' + link('panduan', { c: c }) + '" class="' + (cur ? 'on' : '') + '" style="padding:6px 10px 6px 34px;font-size:14px"><span>' + GUIDE_ICON[c] + '</span><span>' + esc(c) + '</span></a>';
+    }).join('');
+  }
+  return h;
+}
+ACT.navGuide = function (el, e) {
+  if (e) { e.preventDefault(); e.stopPropagation(); }
+  localStorage.setItem('bt_nav_guide', localStorage.getItem('bt_nav_guide') === '0' ? '1' : '0');
+  renderNav();
+};

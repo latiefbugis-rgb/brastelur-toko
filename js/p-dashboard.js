@@ -6,10 +6,7 @@ page('dashboard', {
     var cost = canCost(), now = Date.now(), t0 = dayStart(now);
     var today = L.summary({ from: t0, to: t0 + DAY }), yest = L.summary({ from: t0 - DAY, to: t0 }), month = L.summary(period({ p: 'month' }));
     function delta(a, b) { if (!b) return ''; var d = (a - b) / Math.abs(b); return '<span class="' + (d >= 0 ? 'ok' : 'bad') + '">' + (d >= 0 ? '▲' : '▼') + ' ' + pct(Math.abs(d)) + '</span> vs kemarin'; }
-    var h = '<div class="card" style="margin-bottom:14px;padding:10px 12px"><div class="row" style="flex-wrap:wrap;gap:6px;align-items:center"><b style="margin-right:4px">📖 Panduan</b>' +
-      guideCats().map(function (c) { return '<a class="btn o sm" href="' + link('panduan', { c: c }) + '">' + GUIDE_ICON[c] + ' ' + esc(c) + '</a>'; }).join('') +
-      '<a class="btn sm" href="' + link('panduan', {}) + '">Semua panduan →</a></div></div>';
-    h += '<div class="grid g4" style="margin-bottom:14px">' +
+    var h = '<div class="grid g4" style="margin-bottom:14px">' +
       '<div class="stat"><div class="k">Omzet hari ini</div><div class="v">' + rp(today.omzet) + '</div><div class="s">' + delta(today.omzet, yest.omzet) + '</div></div>' +
       '<div class="stat"><div class="k">Transaksi hari ini</div><div class="v">' + today.count + '</div><div class="s">rata-rata ' + rp(today.avg) + '</div></div>' +
       (cost ? '<div class="stat"><div class="k">Laba kotor hari ini</div><div class="v">' + rp(today.gp) + '</div><div class="s">margin ' + pct(today.margin) + '</div></div>' +

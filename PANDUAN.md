@@ -372,7 +372,7 @@ Transaksi data lama / impor / yang diinput dengan tanggal lalu tidak dihitung ka
 ## Panduan di dalam aplikasi
 
 Semua tutorial ini juga bisa dibaca langsung di aplikasi:
-- Menu **Panduan** (📖) di grup *Toko* (laptop / menu ☰ di HP).
+- Menu samping (laptop, atau tombol ☰ di HP), grup **Panduan**: **Semua panduan** dan satu tombol per kategori (Mulai, Kasir, Barang, Uang, Laporan, Karyawan & toko). Tanda ▾ membuka/menutup daftar kategori.
 - Tombol **❓** di kanan atas setiap halaman membuka panduan untuk halaman itu (karyawan juga bisa).
 - Ketik kata kunci di kotak cari, misalnya *QRIS*, *shift*, *telur pecah*, *satuan*.
 - Karyawan hanya melihat panduan yang sesuai tugasnya.
