@@ -105,6 +105,14 @@ G('rusak', 'Barang', 'Telur pecah, barang rusak/hilang & stock opname', 'all', '
   '<ul><li><b>Persediaan → Lapor rusak / hilang</b>: pilih barang, jumlah (telur pecah bisa per butir), dan alasannya. Stok berkurang dengan catatan sumbernya.</li>' +
   '<li><b>Stock opname</b>: hitung fisik barang, isi jumlahnya. Selisih dicatat otomatis tanpa mengubah data penjualan atau saldo.</li>' +
   '<li>Riwayat semua perubahan stok ada di <b>Persediaan → Riwayat pergerakan</b>.</li></ul>');
+G('umur', 'Barang', 'Umur stok: barang terlalu lama', 'boss', 'inventory',
+  '<p>Aplikasi menghitung berapa hari setiap kiriman barang sudah ada di toko, sejak dicatat di <b>Pembelian</b> / <b>Barang masuk</b> (atau stok awal).</p><ul>' +
+  '<li><b>Atur umur ideal</b>: Persediaan → <b>Umur stok</b> → <i>Umur ideal per kategori</i> (misal Telur 14 hari, Beras 60 hari). Produk tertentu bisa berbeda: isi <b>Umur ideal stok (hari)</b> di formulir produk.</li>' +
+  '<li><b>⛔ Lewat umur</b>: ada stok yang lebih lama dari umur ideal. Cek kualitasnya, jual lebih dulu, beri potongan harga bila perlu. Modal yang tertahan ikut ditampilkan.</li>' +
+  '<li><b>⚠ Mendekati</b>: umur sudah 75% dari ideal. Letakkan di depan / tawarkan lebih dulu.</li>' +
+  '<li><b>🐢 Lambat</b>: dengan kecepatan jual 30 hari terakhir, stok baru habis setelah lewat umur ideal. Kurangi jumlah pembelian berikutnya.</li>' +
+  '<li>Ketuk nama produk untuk melihat umur tiap kiriman. Barang lama yang sudah rusak/habis dicatat lewat Lapor rusak atau Stock opname.</li></ul>' +
+  '<p class="mu">Peringatan juga muncul di dashboard dan angka merah di menu Persediaan.</p>');
 G('kemas', 'Barang', 'Kemas ulang (curah → kemasan)', 'boss', 'inventory',
   '<ol><li><b>Persediaan → Kemas ulang</b>. Pilih barang curah dan jumlah yang dipakai.</li>' +
   '<li>Isi hasil kemasan (misal 1 kg, 500 g, 250 g), biaya kemasan/tenaga, dan susut bila ada.</li>' +

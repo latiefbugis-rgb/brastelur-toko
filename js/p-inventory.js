@@ -5,8 +5,8 @@ page('inventory', {
   title: 'Persediaan', icon: '🏬',
   render: function (q) {
     var t = q.tab || 'stok';
-    var h = tabs('inventory', t, [['stok', 'Stok'], ['alert', 'Peringatan (' + lowStock().length + ')'], ['moves', 'Riwayat pergerakan'], ['repack', 'Kemas ulang'], ['opname', 'Stock opname']]);
-    return h + ({ stok: invStock, alert: invAlert, moves: invMoves, repack: invRepack, opname: invOpname }[t] || invStock)(q);
+    var h = tabs('inventory', t, [['stok', 'Stok'], ['alert', 'Peringatan (' + lowStock().length + ')'], ['umur', 'Umur stok' + (function (n) { return n ? ' (' + n + ')' : ''; })(ageBadgeCount())], ['moves', 'Riwayat pergerakan'], ['repack', 'Kemas ulang'], ['opname', 'Stock opname']]);
+    return h + ({ stok: invStock, alert: invAlert, umur: invAge, moves: invMoves, repack: invRepack, opname: invOpname }[t] || invStock)(q);
   }
 });
 function invStock(q) {

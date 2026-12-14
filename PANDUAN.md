@@ -376,3 +376,12 @@ Semua tutorial ini juga bisa dibaca langsung di aplikasi:
 - Tombol **❓** di kanan atas setiap halaman membuka panduan untuk halaman itu (karyawan juga bisa).
 - Ketik kata kunci di kotak cari, misalnya *QRIS*, *shift*, *telur pecah*, *satuan*.
 - Karyawan hanya melihat panduan yang sesuai tugasnya.
+
+## Umur stok (barang terlalu lama)
+
+Umur dihitung per kiriman, sejak barang dicatat masuk (Pembelian, Barang masuk, atau stok awal).
+
+- **Persediaan → Umur stok**: daftar produk yang lewat umur ideal (⛔), mendekati (⚠, ≥ 75%), atau berputar lambat (🐢), lengkap dengan modal tertahan, laku per hari, dan perkiraan stok habis.
+- **Umur ideal per kategori** diatur di halaman yang sama (bawaan: Telur 14, Beras 60, Kurma 90, Sembako 90, lainnya 60 hari). Produk tertentu bisa diberi umur sendiri lewat kolom **Umur ideal stok (hari)** di formulir produk.
+- Dashboard menampilkan peringatan, dan menu Persediaan memberi angka merah.
+- Stok dianggap terjual dari kiriman paling lama lebih dulu (FIFO). Jual juga barang lama lebih dulu secara fisik.

@@ -16,6 +16,9 @@ page('dashboard', {
     // peringatan
     var al = [], low = lowStock(), s = S();
     if (low.length) al.push('<div class="alert bad">📦 <b>' + low.length + ' produk</b> di bawah stok minimum: ' + low.slice(0, 5).map(function (p) { return esc(p.name) + ' (' + esc(fmtQty(p, p.stock)) + ')'; }).join(', ') + (low.length > 5 ? ', …' : '') + ' · <a href="' + link('inventory', { tab: 'alert' }) + '">lihat</a></div>');
+    if (can('inventory')) { var ag = stockAges(), agL = ag.filter(function (r) { return r.level === 'lama'; }), agD = ag.filter(function (r) { return r.level === 'dekat'; });
+      if (agL.length) al.push('<div class="alert bad">⏳ <b>' + agL.length + ' produk</b> melewati umur ideal: ' + agL.slice(0, 4).map(function (r) { return esc(r.p.name) + ' (' + r.oldest + '/' + r.ideal + ' hari)'; }).join(', ') + (agL.length > 4 ? ', …' : '') + (canCost() ? ' · modal tertahan ' + rp(sum(agL, function (r) { return r.overVal; })) : '') + ' · <a href="' + link('inventory', { tab: 'umur' }) + '">lihat</a></div>');
+      else if (agD.length) al.push('<div class="alert">⏳ <b>' + agD.length + ' produk</b> mendekati umur ideal: ' + agD.slice(0, 4).map(function (r) { return esc(r.p.name); }).join(', ') + ' · <a href="' + link('inventory', { tab: 'umur' }) + '">lihat</a></div>'); }
     var ap = L.payables().filter(function (p) { return p.dueDate <= now + s.dueWarnDays * DAY; });
     if (ap.length && (can('purchases') || can('finance'))) al.push('<div class="alert">🚚 Utang supplier jatuh tempo ≤ ' + s.dueWarnDays + ' hari: <b>' + rp(sum(ap, function (p) { return p.due; })) + '</b> (' + ap.length + ' tagihan) · <a href="' + link('purchases', { tab: 'utang' }) + '">bayar</a></div>');
     var lo = L.loans().filter(function (l) { return l.dueDate && l.dueDate <= now + s.dueWarnDays * DAY; });

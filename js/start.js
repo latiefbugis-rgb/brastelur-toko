@@ -1,7 +1,7 @@
 /* start.js: menyalakan aplikasi (mode demo atau Firebase + login Google). */
 function navBadges() {
   var b = {}, low = lowStock().length, s = S();
-  if (low) b.inventory = low;
+  var old = ageBadgeCount(); if (low + old) b.inventory = low + old;
   var soon = Date.now() + s.dueWarnDays * DAY, ap = L.payables().filter(function (p) { return nz(p.dueDate) <= soon; }).length;
   var unv = DB.all('purchases').filter(function (p) { return p.status === 'diterima' && p.verified === false; }).length;
   if (ap + unv) b.purchases = ap + unv;

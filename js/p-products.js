@@ -54,7 +54,8 @@ function prodForm(isNew) {
   if (cost) h += pfCostBox(p, isNew);
   h += '<div class="fr" style="margin-top:10px">' + fld('Satuan default di kasir', '<select name="saleUnit">' + opt(p.units.map(function (u) { return u.n; }), p.saleUnit || p.units[0].n) + '</select>') +
     fld('Satuan default pembelian', '<select name="buyUnit">' + opt(p.units.map(function (u) { return u.n; }), p.buyUnit || p.units[p.units.length - 1].n) + '</select>') +
-    fld('Stok minimum (' + p.units[0].n + ')', inp('minStock', p.minStock || 0, 'number')) + fld('Lokasi simpan', inp('location', p.location || '', 'text', 'placeholder="Rak A / Gudang"')) + '</div>';
+    fld('Stok minimum (' + p.units[0].n + ')', inp('minStock', p.minStock || 0, 'number')) + fld('Lokasi simpan', inp('location', p.location || '', 'text', 'placeholder="Rak A / Gudang"')) + '</div>' +
+    '<div class="fr">' + fld('Umur ideal stok (hari)', inp('maxAge', p.maxAge || '', 'number', 'min="1" step="1" placeholder="ikut kategori: ' + ageOfCat(p.cat) + ' hari"')) + '<p class="mu" style="align-self:end;font-size:12px;margin:0 0 10px">Batas lama barang di toko sejak masuk dari supplier. Kosongkan untuk memakai umur ideal kategori (atur di Persediaan → Umur stok).</p></div>';
   h += '<div class="fr">' + fld('Ikon (emoji)', inp('icon', p.icon || '', 'text', 'maxlength="4" placeholder="🥚"')) + fld('Foto produk', '<div class="row"><label class="btn o sm">📷 Ambil foto<input type="file" accept="image/*" capture="environment" class="pfPh" hidden></label><label class="btn o sm">🖼 Dari galeri<input type="file" accept="image/*" class="pfPh" hidden></label></div>') +
     '<label class="f inl" style="margin-top:20px"><input type="checkbox" name="active"' + (p.active !== false ? ' checked' : '') + '> Produk aktif (dijual)</label></div>' +
     (p.photo ? '<div class="row"><img src="' + esc(p.photo) + '" style="height:120px;border-radius:8px;border:1px solid var(--line)"><button class="btn o sm" data-act="pfPhotoDel">Hapus foto</button></div>' : '') + '</div>';
@@ -114,7 +115,7 @@ ACT.prodSave = function () {
   if (p.units.every(function (u) { return u.off; })) return toast('Minimal satu satuan harus dijual di kasir', true);
   var su0 = p.units.filter(function (u) { return u.n === p.saleUnit && !u.off; })[0]; if (!su0) p.saleUnit = p.units.filter(function (u) { return !u.off; })[0].n;
   if (!p.units.some(function (u) { return u.n === p.buyUnit; })) p.buyUnit = p.units[p.units.length - 1].n;
-  var d = { sku: p.sku, name: p.name, cat: p.cat, brand: p.brand || '', desc: p.desc || '', baseUnit: p.baseUnit, units: p.units, saleUnit: p.saleUnit, buyUnit: p.buyUnit, minStock: nz(p.minStock),
+  var d = { sku: p.sku, name: p.name, cat: p.cat, brand: p.brand || '', desc: p.desc || '', baseUnit: p.baseUnit, units: p.units, saleUnit: p.saleUnit, buyUnit: p.buyUnit, minStock: nz(p.minStock), maxAge: Math.round(nz(p.maxAge)) || 0,
     location: p.location || '', icon: p.icon || '', photo: p.photo || '', active: !!p.active, updated: Date.now() };
   if (isNew) Object.assign(d, { stock: 0, cost: 0, soldQty: 0, created: Date.now() });
   if (!isNew) { // satuan dasar diganti (misal rak → butir): stok & riwayat ikut dikonversi

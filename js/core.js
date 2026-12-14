@@ -209,6 +209,7 @@ var DEFAULT_SETTINGS = {
   prefix: { sale: 'PJ', purchase: 'PB', po: 'PO', ret: 'RT', repack: 'KM' },
   units: ['pcs', 'butir', '½ rak', 'rak', 'gram', 'kg', 'karung', 'ons', 'ml', 'liter', 'pack', 'dus', 'botol', 'toples', 'box'],
   categories: ['Telur', 'Beras', 'Kurma', 'Sembako', 'Lainnya'],
+  ageDays: {},
   channels: ['Toko', 'WhatsApp', 'Instagram', 'Shopee', 'TikTok', 'Reseller', 'Dropship'],
   custCats: ['Retail', 'Grosir', 'Reseller', 'Dropshipper', 'Pelanggan Tetap'],
   resellerLevels: [{ n: 'Bronze', rate: 2 }, { n: 'Silver', rate: 3 }, { n: 'Gold', rate: 5 }],
