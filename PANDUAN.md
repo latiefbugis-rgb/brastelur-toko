@@ -352,3 +352,11 @@ Buka **Keuangan → Pinjaman**.
 Di formulir **Pembelian → + Pembelian**, tekan **⏸ Simpan sementara** kalau ingin berhenti sebentar (misalnya untuk melihat stok atau harga lama). Isian otomatis juga tersimpan setiap kali Anda mengetik, jadi tidak hilang walaupun formulir tertutup tidak sengaja.
 Untuk melanjutkan: tekan **+ Pembelian** lalu **Lanjutkan**, atau lewat kotak **📝 Draf pembelian** di tab Pembelian. Draf hilang otomatis setelah disimpan sebagai PO atau "Barang diterima". Draf tersimpan di perangkat tempat Anda mengisi; stok dan saldo belum berubah selama masih draf.
 Formulir **Barang masuk** di HP karyawan sudah otomatis menyimpan isian sampai dikirim.
+
+## Input barang dari foto nota (baca tulisan)
+Di **Pembelian → + Pembelian** dan di **Barang masuk** (HP karyawan), tekan **📷 Baca foto nota**.
+1. **Ambil / pilih foto** nota atau daftar barang dari supplier. Foto dengan terang, lurus, tidak buram. Atau tekan **Tempel teks** untuk pesan WhatsApp dari supplier.
+2. Periksa **teks yang terbaca**: betulkan angka/huruf yang salah. Satu barang per baris, misal `Telur Besar 20 rak 58.000 1.160.000`.
+3. **Cocokkan ke produk**: aplikasi menebak produk, jumlah, satuan (krg = karung, rk = rak, btr = butir, ds = dus, …) dan harga per satuan. Baris berwarna kuning belum cocok: pilih produknya. Baris "Ongkir / ongkos kirim / bongkar" otomatis masuk biaya tambahan.
+4. **Masukkan ke formulir**, periksa lagi, lalu simpan seperti biasa.
+Pembacaan dilakukan di perangkat (tanpa server). Pertama kali perlu internet untuk mengunduh pembaca tulisan (± 9 MB). Tulisan cetak terbaca baik; tulisan tangan sering salah, jadi selalu periksa angkanya.

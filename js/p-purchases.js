@@ -132,7 +132,7 @@ function puForm(fromPO) {
       '<td><input type="number" step="500" class="piR" value="' + esc(it.price) + '" data-ch="puChange" style="width:110px">' + (last ? '<div class="mu">terakhir ' + rp(last) + '</div>' : '') + '</td>' +
       '<td><input type="date" class="piE" value="' + esc(it.exp) + '" style="width:140px"></td><td class="num">' + rp(nz(it.qty) * nz(it.price)) + '</td><td><button class="icon" data-act="puDel" data-i="' + i + '">✕</button></td></tr>';
   });
-  h += '</table></div><button class="btn o sm" data-act="puAdd">+ Barang</button>';
+  h += '</table></div><div class="row"><button class="btn o sm" data-act="puAdd">+ Barang</button><button class="btn o sm" data-act="puOcr">📷 Baca foto nota</button></div>';
   h += '<h3 style="margin-top:14px">Biaya tambahan (masuk ke HPP)</h3><div class="fr">' + fld('Ongkos kirim', '<input type="number" step="any" id="puOng" value="' + (PU.extra.ongkir || '') + '" data-ch="puChange">') +
     fld('Bongkar muat', '<input type="number" step="any" id="puBon" value="' + (PU.extra.bongkar || '') + '" data-ch="puChange">') + fld('Biaya lain', '<input type="number" step="any" id="puLain" value="' + (PU.extra.lain || '') + '" data-ch="puChange">') +
     fld('Diskon dari supplier', '<input type="number" step="any" id="puDisc" value="' + (PU.disc || '') + '" data-ch="puChange">') + '</div>';

@@ -25,7 +25,7 @@ page('terima', {
     if (TR.supId === '__new') h += '<div class="fr">' + fld('Nama', '<input data-in="trF" data-k="nName" value="' + esc(TR.nName) + '">') + fld('No. WhatsApp', '<input type="tel" data-in="trF" data-k="nWa" value="' + esc(TR.nWa) + '">') + fld(warga ? 'Alamat / desa' : 'Alamat', '<input data-in="trF" data-k="nAddr" value="' + esc(TR.nAddr) + '">') + '</div>';
     h += '</div>';
 
-    h += '<div class="card"><h3>Barang yang masuk</h3>';
+    h += '<div class="card"><div class="row"><h3 style="flex:1;margin:0">Barang yang masuk</h3><button class="btn o sm" data-act="trOcr">📷 Baca foto nota</button></div>';
     TR.items.forEach(function (it, i) {
       var p = prod(it.pid), last = p && p.lastBuy ? r2(nz(p.lastBuy) * unitOf(p, it.unit).f) : 0;
       h += '<div style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px"><div class="row" style="flex-wrap:nowrap"><select data-ch="trItem" data-i="' + i + '" data-k="pid" style="flex:1">' +
