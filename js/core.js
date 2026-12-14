@@ -249,7 +249,7 @@ var ME = { email: '', name: '', role: '', isOwner: false };
 function isStaffMode() { return ME.role === 'karyawan'; }
 function isBoss() { return ME.role === 'owner' || ME.role === 'manager'; }
 function can(mod) {
-  if (ME.role === 'owner') return true;
+  if (ME.role === 'owner' || mod === 'panduan') return true;
   if (mod === 'settings') return false;
   var r = S().roles[ME.role]; return !!(r && r.mods.indexOf(mod) >= 0);
 }
@@ -263,7 +263,7 @@ var NAV = [
   { g: 'Barang', items: ['products', 'inventory', 'purchases', 'terima'] },
   { g: 'Uang', items: ['finance', 'reports'] },
   { g: 'Orang', items: ['customers', 'resellers', 'marketing', 'team', 'control', 'kasbon'] },
-  { g: 'Toko', items: ['ops', 'antar', 'mytasks', 'sop', 'settings'] }
+  { g: 'Toko', items: ['ops', 'antar', 'mytasks', 'sop', 'panduan', 'settings'] }
 ];
 function page(id, def) { PAGES[id] = def; }
 function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
@@ -310,7 +310,7 @@ function render() {
   var sy = window.scrollY;
   try { $('app').innerHTML = P.render(h.q); }
   catch (e) { console.error(e); $('app').innerHTML = '<div class="alert bad">Terjadi kesalahan saat menampilkan halaman: ' + esc(e.message) + '</div>'; }
-  $('topRight').innerHTML = P.top ? P.top(h.q) : '';
+  $('topRight').innerHTML = (P.top ? P.top(h.q) : '') + (h.page !== 'panduan' ? ' <a class="btn o sm" title="Panduan halaman ini" href="' + link('panduan', { pg: h.page }) + '">❓</a>' : '');
   if (P.after) P.after(h.q);
   if (CUR._same) window.scrollTo(0, sy);
   renderNav();

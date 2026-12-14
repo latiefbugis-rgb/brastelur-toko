@@ -368,3 +368,11 @@ Nota bergaya kasir (nama barang di satu baris, jumlah & harga di baris bawahnya)
 - Bisa dilihat berdasarkan jumlah transaksi, omzet, atau laba kotor; untuk penjualan di toko saja atau semua kanal; dan untuk rentang tanggal mana pun.
 - Ada saran: kapan kasir perlu lengkap, kapan cocok untuk istirahat, isi rak, stock opname, atau ganti shift.
 Transaksi data lama / impor / yang diinput dengan tanggal lalu tidak dihitung karena jamnya bukan jam asli. Pengunjung yang tidak membeli tidak tercatat.
+
+## Panduan di dalam aplikasi
+
+Semua tutorial ini juga bisa dibaca langsung di aplikasi:
+- Menu **Panduan** (📖) di grup *Toko* (laptop / menu ☰ di HP).
+- Tombol **❓** di kanan atas setiap halaman membuka panduan untuk halaman itu (karyawan juga bisa).
+- Ketik kata kunci di kotak cari, misalnya *QRIS*, *shift*, *telur pecah*, *satuan*.
+- Karyawan hanya melihat panduan yang sesuai tugasnya.

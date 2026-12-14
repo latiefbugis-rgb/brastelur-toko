@@ -1,0 +1,204 @@
+/* p-panduan.js: panduan pemakaian di dalam aplikasi (bisa dibaca ulang kapan saja, bisa dicari) */
+var GUIDE = [];
+function G(id, cat, title, who, pg, html) { GUIDE.push({ id: id, cat: cat, title: title, who: who, pg: pg, html: html }); }
+var GUIDE_CATS = ['Mulai', 'Kasir', 'Barang', 'Uang', 'Laporan', 'Karyawan & toko'];
+
+/* ---------- Mulai ---------- */
+G('pasang', 'Mulai', 'Memasang aplikasi di HP & laptop', 'all', 'dashboard',
+  '<p>Alamat aplikasi: <b>' + location.origin + location.pathname + '</b>. Login dengan Gmail yang sudah didaftarkan owner.</p>' +
+  '<ol><li><b>Android (Chrome)</b>: buka alamat di atas → <b>⋮</b> → <b>Instal aplikasi</b> / <b>Tambahkan ke layar utama</b>.</li>' +
+  '<li><b>iPhone (Safari)</b>: tombol <b>Bagikan</b> → <b>Tambah ke Layar Utama</b>.</li>' +
+  '<li><b>Laptop (Chrome/Edge)</b>: ikon <b>Instal</b> di ujung kanan kolom alamat, lalu sematkan ke taskbar.</li></ol>' +
+  '<p class="mu">Data HP dan laptop sama karena memakai database yang sama. Setelah ada pembaruan, tutup lalu buka lagi aplikasinya.</p>');
+G('akun', 'Mulai', 'Menyiapkan akun kas & rekening', 'boss', 'finance',
+  '<p>Semua uang toko dicatat per <b>akun</b>. Buat dulu sebelum mulai berjualan.</p><ol>' +
+  '<li>Buka <b>Keuangan → Akun & rekonsiliasi → + Akun</b>.</li>' +
+  '<li>Buat: <b>Laci Kasir</b> (jenis <i>Laci kasir</i>), <b>BRI Toko</b> & <b>Mandiri Toko</b> (jenis <i>Bank</i>), <b>QRIS</b> (jenis <i>QRIS / dana tertunda</i>), dan bila perlu <b>Kas Owner</b> (jenis <i>Kas</i>).</li>' +
+  '<li>Isi <b>saldo awal</b> sesuai uang yang ada <b>hari ini</b> (QRIS = 0).</li></ol>' +
+  '<p class="mu">Pembayaran kasir, pembayaran supplier, dan pengeluaran semuanya memilih dari akun-akun ini.</p>');
+G('produk', 'Mulai', 'Menambah produk', 'boss', 'products',
+  '<ol><li><b>Produk → + Produk</b>. Isi nama (tanpa satuan, misal <i>TA Kampung</i>), kategori (pilih <b>+ Kategori baru…</b> kalau belum ada) dan merek bila perlu.</li>' +
+  '<li>Isi tabel <b>Satuan & harga</b> (lihat panduan <i>Aturan satuan</i>).</li>' +
+  '<li>Atur <b>Satuan default di kasir</b> dan <b>Satuan default pembelian</b> (misal rak / karung).</li>' +
+  '<li>Isi <b>Stok minimum</b> supaya muncul peringatan saat stok menipis. Foto produk bisa diambil langsung dari kamera.</li>' +
+  '<li>Tekan <b>Simpan</b> → isi <b>Stok awal</b> (jumlah + harga modal per satuan).</li></ol>');
+G('satuan', 'Mulai', 'Aturan satuan (butir, rak, kg, liter, karung)', 'boss', 'products',
+  '<p><b>Baris pertama = satuan dasar = satuan terkecil.</b> Stok dihitung dalam satuan ini. Satuan lain = kelipatannya.</p>' +
+  '<table><tr><th>Produk</th><th>Isi satuan</th></tr>' +
+  '<tr><td>Telur</td><td>butir = 1 · ½ rak = 15 · rak = 30</td></tr>' +
+  '<tr><td>Beras curah dari karung 25 kg</td><td>kg = 1 · liter = 0,82 (timbang sendiri) · karung = 25</td></tr>' +
+  '<tr><td>Karung tersegel 5/10 kg</td><td>produk sendiri, karung = 1</td></tr>' +
+  '<tr><td>Minyak 2 liter per pouch</td><td>pcs = 1 · dus = 6 (bukan satuan liter)</td></tr></table>' +
+  '<ul><li>Kalau satuan dasarnya karung, satuan kecil diisi pecahan: kg = <b>1/25</b>.</li>' +
+  '<li>Hapus centang <b>Dijual di kasir</b> untuk satuan yang tidak dijual (misal butir untuk telur selain ukuran besar).</li>' +
+  '<li>Isi <b>Kode kasir</b> (misal TRB, TBB). Beberapa kode dipisah koma.</li>' +
+  '<li>Satuan dasar salah nama (misal "kg" padahal karung)? Ganti di baris pertama lalu Simpan → pilih <b>Ganti</b>; stok & riwayat ikut berganti.</li></ul>');
+G('modal', 'Mulai', 'Stok awal & harga modal', 'boss', 'products',
+  '<ul><li><b>Barang yang sudah ada di toko</b>: buka produk → <b>Stok awal</b> → isi jumlah, satuan (misal rak), dan harga modal per satuan itu.</li>' +
+  '<li><b>Barang dari supplier</b>: modal tercatat otomatis dari <b>Pembelian</b> (termasuk ongkir & bongkar muat).</li>' +
+  '<li><b>Membetulkan modal</b>: produk → kotak 💰 <b>Harga modal → ✎ Atur modal</b>.</li>' +
+  '<li>Harga beli berubah? Sisa stok lama tetap memakai modal lama, stok baru memakai modal baru (FIFO). Tidak perlu membuat produk baru.</li></ul>');
+
+/* ---------- Kasir ---------- */
+G('jual', 'Kasir', 'Melayani penjualan', 'all', 'pos',
+  '<ol><li>Buka <b>Kasir</b>. Ketuk produk, atau ketik nama / <b>kode kasir</b> (misal TRB) lalu Enter, atau pindai barcode.</li>' +
+  '<li>Pilih satuan (butir · ½ rak · rak, kg · liter · karung) pada kartu produk atau di keranjang.</li>' +
+  '<li>Pilih pelanggan bila ada (untuk harga khusus, poin, dan piutang). Diskon per barang / per transaksi ada di keranjang.</li>' +
+  '<li>Tekan <b>Bayar</b>, pilih metode, lalu simpan. Nota bisa dicetak atau dikirim lewat WhatsApp.</li></ol>');
+G('bayar', 'Kasir', 'Tunai, transfer, QRIS, campuran & tempo', 'all', 'pos',
+  '<ul><li><b>Tunai</b>: isi uang diterima, kembalian dihitung otomatis. Uang masuk ke Laci Kasir.</li>' +
+  '<li><b>Transfer</b>: pilih rekening tujuan (BRI/Mandiri). Pastikan uang sudah masuk sebelum barang diserahkan.</li>' +
+  '<li><b>QRIS</b>: cek notifikasi berhasil di HP/mesin toko (bukan layar HP pelanggan). Uang masuk ke akun QRIS (belum cair).</li>' +
+  '<li><b>Campuran</b>: tambah baris pembayaran, misal sebagian tunai + sebagian QRIS.</li>' +
+  '<li><b>Tempo / bayar nanti</b>: pilih pelanggan → <b>Bayar nanti</b>. Stok langsung berkurang; nota menjadi piutang sampai dilunasi.</li></ul>');
+G('tunai-keluar', 'Kasir', 'Ongkir & tarik tunai dari laci', 'all', 'pos',
+  '<ul><li>Pelanggan transfer/QRIS termasuk ongkir, ongkirnya dibayar tunai dari laci ke kurir: isi <b>Ongkir</b> dan pilih <b>kurir luar</b>.</li>' +
+  '<li>Pelanggan bayar lebih untuk mengambil uang tunai (misal parkir): isi <b>Uang tunai untuk pelanggan</b>.</li>' +
+  '<li>Hanya tukar transfer jadi tunai tanpa belanja: <b>Laci kasir → ⇄ Tukar transfer jadi tunai</b>.</li></ul>' +
+  '<p class="mu">Semua tercatat di laporan shift sebagai "Tunai keluar", jadi hitungan laci tetap cocok. Untuk QRIS, pastikan notifikasi sudah masuk sebelum memberi uang.</p>');
+G('shift', 'Kasir', 'Buka & tutup shift (ganti kasir)', 'all', 'pos',
+  '<p>Jam pergantian bebas: shift dimulai saat ditekan <b>Mulai shift</b> dan selesai saat ditekan <b>Tutup shift</b>. Satu shift sehari juga boleh.</p><ol>' +
+  '<li><b>Kasir → Laci kasir → Mulai shift</b>: hitung uang di laci, isi jumlahnya.</li>' +
+  '<li>Uang yang diambil dari laci selama shift dicatat lewat <b>Pengeluaran laci</b> + keterangan.</li>' +
+  '<li><b>Tutup shift</b>: isi <b>uang besar</b> (disetor) dan <b>uang kecil</b> (modal tinggal di laci). Selisih langsung terlihat.</li>' +
+  '<li>Kirim laporan ke grup WhatsApp, lalu <b>Mulai shift berikutnya</b> untuk kasir berikutnya.</li></ol>');
+G('retur', 'Kasir', 'Membatalkan & retur penjualan', 'all', 'pos',
+  '<ul><li><b>Kasir → Riwayat transaksi</b> → buka nota.</li><li><b>Batalkan</b>: untuk transaksi yang salah input. Stok, uang, dan piutang dikembalikan.</li>' +
+  '<li><b>Retur</b>: pelanggan mengembalikan sebagian barang. Pilih barangnya dan cara pengembalian uang.</li></ul>');
+G('piutang', 'Kasir', 'Piutang pelanggan & tagihan lewat WhatsApp', 'all', 'pos',
+  '<ul><li>Daftar ada di <b>Kasir → Piutang pelanggan</b>.</li><li>Tekan tombol WhatsApp pada pelanggan (atau <b>Tagih utang via WA</b> di menu Pelanggan) untuk mengirim pengingat.</li>' +
+  '<li>Saat pelanggan membayar: <b>Terima pembayaran</b>, pilih akun (laci/rekening). Bisa dicicil.</li></ul>');
+
+/* ---------- Barang ---------- */
+G('beli', 'Barang', 'Mencatat pembelian dari supplier', 'boss', 'purchases',
+  '<ol><li><b>Pembelian → + Pembelian</b>. Pilih supplier (atau <b>+</b> untuk supplier baru).</li>' +
+  '<li>Isi barang, jumlah, satuan (misal karung/rak) dan <b>harga per satuan itu</b>. Ongkir & bongkar muat diisi di <b>Biaya tambahan</b> (masuk ke modal).</li>' +
+  '<li>Pembayaran: kosong = utang penuh · isi sebagian = cicil · <b>Lunas sekarang</b>. Pilih <b>Dari akun</b> dan <b>Jatuh tempo</b> sisa.</li>' +
+  '<li><b>Barang diterima ✔</b> → stok & modal bertambah. Laporan bisa dikirim ke owner / supplier lewat WA.</li></ol>' +
+  '<p class="mu">Barang belum datang? <b>Simpan sebagai PO</b>, lalu tandai diterima saat datang.</p>');
+G('draf', 'Barang', 'Simpan sementara saat input pembelian', 'boss', 'purchases',
+  '<ul><li>Tekan <b>⏸ Simpan sementara</b> untuk berhenti sejenak (misal melihat stok/harga lama).</li>' +
+  '<li>Lanjutkan dari <b>+ Pembelian → Lanjutkan</b> atau kotak <b>📝 Draf</b> di tab Pembelian.</li>' +
+  '<li>Isian juga tersimpan otomatis saat mengetik. Draf hanya ada di perangkat tempat mengisi.</li></ul>');
+G('foto-nota', 'Barang', 'Input barang dari foto nota', 'all', 'terima',
+  '<ol><li>Di formulir Pembelian atau Barang masuk, tekan <b>📷 Baca foto nota</b>.</li>' +
+  '<li>Foto nota lurus, dekat, terang (atau <b>Tempel teks</b> dari pesan WA supplier).</li>' +
+  '<li>Betulkan teks yang salah baca → <b>Cocokkan ke produk</b> → periksa produk, jumlah, satuan, harga. Baris kuning = pilih produknya sendiri.</li>' +
+  '<li><b>Masukkan ke formulir</b>, periksa lagi, lalu simpan.</li></ol>' +
+  '<p class="mu">Tulisan cetak terbaca baik; foto layar komputer dan tulisan tangan lebih sering salah. Selalu cek angkanya.</p>');
+G('barang-masuk', 'Barang', 'Barang masuk dari HP (karyawan)', 'all', 'terima',
+  '<ol><li>Buka <b>Barang masuk</b>. Pilih <b>Dari supplier</b> atau <b>Beli dari warga</b>.</li>' +
+  '<li>Pilih supplier/warga, isi jenis barang, jumlah, satuan, harga, dan pembayaran / jatuh tempo.</li>' +
+  '<li>Foto nota bila ada, lalu kirim. Laporan bisa diteruskan ke grup WhatsApp.</li></ol>' +
+  '<p class="mu">Owner/manager memeriksa di Pembelian (tanda "belum dicek").</p>');
+G('utang', 'Barang', 'Utang supplier & pembayarannya', 'boss', 'purchases',
+  '<ul><li><b>Pembelian → Utang supplier</b>: daftar tagihan dan jatuh tempo. Dashboard mengingatkan yang mendekati jatuh tempo.</li>' +
+  '<li><b>Bayar</b>: isi jumlah (boleh cicil) dan akun asal uang. Laporan pembayaran bisa dikirim ke supplier lewat WA.</li>' +
+  '<li>Utang lama sebelum pakai aplikasi: buat pembelian dengan <b>📅 tanggal lama</b> dan centang <b>"Barang ini sudah termasuk stok yang saya input"</b>.</li></ul>');
+G('rusak', 'Barang', 'Telur pecah, barang rusak/hilang & stock opname', 'all', 'inventory',
+  '<ul><li><b>Persediaan → Lapor rusak / hilang</b>: pilih barang, jumlah (telur pecah bisa per butir), dan alasannya. Stok berkurang dengan catatan sumbernya.</li>' +
+  '<li><b>Stock opname</b>: hitung fisik barang, isi jumlahnya. Selisih dicatat otomatis tanpa mengubah data penjualan atau saldo.</li>' +
+  '<li>Riwayat semua perubahan stok ada di <b>Persediaan → Riwayat pergerakan</b>.</li></ul>');
+G('kemas', 'Barang', 'Kemas ulang (curah → kemasan)', 'boss', 'inventory',
+  '<ol><li><b>Persediaan → Kemas ulang</b>. Pilih barang curah dan jumlah yang dipakai.</li>' +
+  '<li>Isi hasil kemasan (misal 1 kg, 500 g, 250 g), biaya kemasan/tenaga, dan susut bila ada.</li>' +
+  '<li>Simpan: stok curah berkurang, stok kemasan bertambah, modal kemasan dihitung otomatis. Tidak ada stok ganda.</li></ol>');
+G('gabung', 'Barang', 'Gabung, pisah & pulihkan produk', 'boss', 'products',
+  '<ul><li><b>Produk → 🔗 Gabungkan produk</b>: menyatukan produk yang terpisah (misal TA Kampung rak / ½ rak / butir). Riwayat & stok ikut pindah, omzet tidak berubah. Backup terunduh otomatis.</li>' +
+  '<li><b>✂ Pisahkan</b>: kebalikan gabung, isi stok fisik tiap produk hasil pisah.</li>' +
+  '<li><b>♻ Pulihkan produk dari backup</b>: mengembalikan produk yang terhapus karena digabung.</li>' +
+  '<li>Hanya ingin berhenti menjual? Hapus centang <b>Produk aktif</b>; laporan lama tetap ada.</li></ul>');
+
+/* ---------- Uang ---------- */
+G('qris', 'Uang', 'Alur QRIS sampai dana masuk rekening', 'boss', 'finance',
+  '<p>Pembayaran QRIS masuk ke akun <b>QRIS (belum cair)</b> dulu, jadi saldo bank di aplikasi tidak bertambah sebelum uangnya benar-benar masuk.</p><ol>' +
+  '<li>Saat dana cair (biasanya H+1, satu transaksi gabungan di mutasi), buka <b>Keuangan → Ringkasan → Catat pencairan</b> pada kartu QRIS.</li>' +
+  '<li>Isi <b>jumlah kotor</b> (total QRIS hari itu), <b>potongan MDR</b> (selisih dengan uang yang masuk), dan rekening tujuan.</li>' +
+  '<li>Saldo rekening bertambah sebesar uang bersih; MDR tercatat sebagai biaya.</li></ol>' +
+  '<p class="mu">Cek harian: total QRIS di laporan shift = total di aplikasi merchant. Saldo akun QRIS seharusnya hanya berisi transaksi yang belum cair.</p>');
+G('cocok', 'Uang', 'Menyamakan saldo dengan uang asli', 'boss', 'finance',
+  '<ul><li><b>Keuangan → Akun → Cocokkan saldo</b>: isi saldo sebenarnya (hitung uang / lihat m-banking). Selisih dicatat sebagai koreksi.</li>' +
+  '<li><b>Keuangan → Cocokkan mutasi bank</b>: unggah CSV mutasi BRImo (e-Statement → CSV) atau Mandiri, atau tempel teksnya. Aplikasi menandai yang cocok, yang belum dicatat, dan yang tidak ada di bank.</li>' +
+  '<li>Sebelum memakai koreksi, cari dulu transaksi yang lupa dicatat.</li></ul>');
+G('kas', 'Uang', 'Pengeluaran, setor modal, ambil pribadi, pindah dana', 'boss', 'finance',
+  '<ul><li><b>− Pengeluaran operasional</b>: listrik, gaji, plastik, dll. Mengurangi laba.</li>' +
+  '<li><b>+ Setor modal</b>: uang owner masuk ke usaha (bukan omzet). <b>− Ambil pribadi</b>: uang usaha dipakai pribadi (bukan biaya).</li>' +
+  '<li><b>⇄ Pindah dana</b>: misal setor uang laci ke BRI.</li>' +
+  '<li>Pengeluaran kecil dari laci selama shift: <b>Laci kasir → Pengeluaran laci</b>.</li></ul>');
+G('pinjaman', 'Uang', 'Pinjaman toko & cicilannya', 'boss', 'finance',
+  '<ul><li><b>Keuangan → Pinjaman → + Terima pinjaman</b>: nama, WA, jumlah, akun tujuan, jatuh tempo. Bukan omzet.</li>' +
+  '<li><b>Bayar</b>: pokok mengurangi sisa pinjaman (bukan biaya); bunga diisi terpisah dan menjadi biaya.</li>' +
+  '<li>Pinjaman sebelum pakai aplikasi: <b>+ Pinjaman lama</b> (saldo tidak berubah).</li></ul>');
+G('data-lama', 'Uang', 'Memasukkan transaksi yang sudah lewat', 'boss', 'pos',
+  '<ul><li><b>Penjualan lama</b>: Kasir → masukkan barang → <b>Bayar → 📅 Transaksi tanggal lalu</b>. Centang "Stok & uangnya sudah termasuk stok/saldo awal" bila memang sudah.</li>' +
+  '<li><b>Pembelian lama / utang lama</b>: Pembelian → isi <b>📅 Tanggal barang diterima</b> → centang "Barang ini sudah termasuk stok".</li>' +
+  '<li><b>Banyak penjualan dari spreadsheet</b>: Kasir → <b>📥 Impor penjualan lama</b>. Salah impor? Batalkan lewat <b>Riwayat impor</b>, lalu impor ulang.</li>' +
+  '<li>Setelah semua data lama masuk, lakukan <b>stock opname</b> sekali dan <b>cocokkan saldo</b>.</li></ul>');
+
+/* ---------- Laporan ---------- */
+G('laporan', 'Laporan', 'Membaca laporan', 'boss', 'reports',
+  '<ul><li><b>Omzet</b>: penjualan harian/mingguan/bulanan/tahunan.</li>' +
+  '<li><b>Rekap penjualan</b>: per hari, minggu, bulan, tahun; per produk, kategori, atau supplier; bisa diunduh CSV.</li>' +
+  '<li><b>Jam ramai</b>: kapan pembeli banyak dan sepi (peta hari × jam).</li>' +
+  '<li><b>Laba rugi</b>: omzet − HPP = laba kotor; − pengeluaran = laba bersih. <b>Arus kas</b>: uang masuk & keluar per akun.</li>' +
+  '<li><b>Produk</b>: terlaris, margin tertinggi, lambat terjual. <b>Persediaan</b>: nilai stok & perputaran. <b>Utang & piutang</b>: umur tagihan.</li>' +
+  '<li>Atur rentang tanggal di bagian atas setiap laporan.</li></ul>');
+
+/* ---------- Karyawan & toko ---------- */
+G('tugas', 'Karyawan & toko', 'Tugas, checklist & SOP', 'all', 'mytasks',
+  '<ul><li><b>Tugas saya</b>: centang tugas yang selesai. Tugas kebersihan perlu foto; stock opname perlu isi jumlah fisik.</li>' +
+  '<li><b>Operasional</b>: checklist buka & tutup toko setiap hari.</li>' +
+  '<li><b>SOP & alur kerja</b>: baca langkahnya, lalu tekan <b>"Saya sudah membaca & paham"</b>.</li>' +
+  '<li>Owner/manager memberi tugas dan menilai hasil di <b>Kontrol tugas</b> (✔ OK / ↺ Ulangi).</li></ul>');
+G('kasbon', 'Karyawan & toko', 'Kasbon karyawan', 'all', 'kasbon',
+  '<ul><li>Karyawan: <b>Kasbon → Ajukan</b>, isi jumlah dan alasan.</li>' +
+  '<li>Owner/manager menyetujui → uang keluar tercatat, dan kasbon masuk ke aplikasi absensi sebagai potongan gaji.</li>' +
+  '<li>Saat gajian, catat <b>sisa gaji</b> saja sebagai pengeluaran.</li></ul>');
+G('antar', 'Karyawan & toko', 'Pengantaran pesanan', 'all', 'antar',
+  '<ol><li><b>Antar</b>: pilih pesanan siap antar atau <b>+ Antar</b>.</li><li><b>Berangkat</b>: isi penerima, alamat, pengantar, ongkir.</li>' +
+  '<li><b>Sudah sampai / Gagal</b>: foto bukti, uang tagihan yang dibawa, biaya jalan. Uang otomatis masuk laci.</li></ol>');
+G('akses', 'Karyawan & toko', 'Peran & hak akses karyawan', 'boss', 'settings',
+  '<ul><li>Tiga peran: <b>Owner</b> (semua), <b>Manager</b> (menu yang diizinkan), <b>Karyawan</b> (kasir, tugas, SOP, barang masuk, dll).</li>' +
+  '<li>Daftarkan Gmail karyawan di <b>Pengaturan → Pengguna & hak akses</b> dan di <b>Karyawan → Data karyawan</b>.</li>' +
+  '<li>Centang menu yang boleh dibuka tiap peran, dan apakah boleh melihat harga modal/laba.</li>' +
+  '<li>Setiap kasir sebaiknya login dengan akunnya sendiri supaya laporan shift mencatat nama yang benar.</li></ul>');
+
+/* ---------- halaman ---------- */
+function guideFor() { return GUIDE.filter(function (g) { return g.who === 'all' || isBoss(); }); }
+page('panduan', {
+  title: 'Panduan', short: 'Panduan', icon: '📖',
+  render: function (q) {
+    var list = guideFor();
+    if (q.t) {
+      var i = list.map(function (g) { return g.id; }).indexOf(q.t), g = list[i];
+      if (g) {
+        var prev = list[i - 1], next = list[i + 1];
+        return '<div class="card" style="max-width:820px"><div class="row"><a class="btn o sm" href="' + link('panduan', q.pg ? { pg: q.pg } : {}) + '">← Semua panduan</a><span class="sp"></span><span class="tag">' + esc(g.cat) + '</span></div>' +
+          '<h2 style="margin:12px 0 8px">' + esc(g.title) + '</h2><div class="guide">' + g.html + '</div>' +
+          (g.pg && PAGES[g.pg] && can(g.pg) && g.pg !== 'panduan' ? '<p style="margin-top:14px"><a class="btn" href="#/' + g.pg + '">Buka menu ' + esc(PAGES[g.pg].title) + ' →</a></p>' : '') +
+          '<div class="row" style="margin-top:16px;border-top:1px solid var(--line);padding-top:10px">' + (prev ? '<a href="' + link('panduan', { t: prev.id }) + '">← ' + esc(prev.title) + '</a>' : '') + '<span class="sp"></span>' + (next ? '<a href="' + link('panduan', { t: next.id }) + '">' + esc(next.title) + ' →</a>' : '') + '</div></div>';
+      }
+    }
+    var h = '<div class="card"><input id="gdQ" type="search" placeholder="🔍 Cari panduan, misal: QRIS, shift, telur pecah, satuan…" style="font-size:16px"><p class="mu" style="margin:8px 0 0">Tombol <b>❓</b> di kanan atas setiap halaman membuka panduan untuk halaman itu.</p></div>';
+    var here = q.pg ? list.filter(function (g) { return g.pg === q.pg; }) : [];
+    function item(g) { var txt = (g.title + ' ' + g.html.replace(/<[^>]+>/g, ' ')).toLowerCase(); return '<a class="gdI" data-s="' + esc(txt) + '" href="' + link('panduan', { t: g.id, pg: q.pg || '' }) + '" style="display:block;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;color:inherit;text-decoration:none"><b>' + esc(g.title) + '</b><div class="mu" style="font-size:12px">' + esc(g.html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 110)) + '…</div></a>'; }
+    if (here.length && PAGES[q.pg]) h += '<div class="card" style="border-left:4px solid var(--gold)"><h3>Untuk halaman ' + esc(PAGES[q.pg].title) + '</h3>' + here.map(item).join('') + '</div>';
+    GUIDE_CATS.forEach(function (c) {
+      var gs = list.filter(function (g) { return g.cat === c; }); if (!gs.length) return;
+      h += '<div class="card gdC"><h3>' + esc(c) + '</h3>' + gs.map(item).join('') + '</div>';
+    });
+    h += '<div class="card gdNone" hidden>' + empty('Tidak ada panduan yang cocok') + '</div>';
+    return h;
+  },
+  after: function () {
+    var qi = $('gdQ'); if (!qi) return;
+    qi.oninput = function () {
+      var t = qi.value.trim().toLowerCase(), any = false;
+      document.querySelectorAll('.gdC').forEach(function (c) {
+        var vis = 0; c.querySelectorAll('.gdI').forEach(function (a) { var ok = !t || t.split(/\s+/).every(function (w) { return a.dataset.s.indexOf(w) >= 0; }); a.hidden = !ok; if (ok) vis++; });
+        c.hidden = !vis; if (vis) any = true;
+      });
+      document.querySelector('.gdNone').hidden = any;
+    };
+  }
+});
