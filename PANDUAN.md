@@ -347,3 +347,8 @@ Buka **Keuangan → Pinjaman**.
 - **Bayar**: isi pokok yang dibayar dan akun asal uang. Pokok mengurangi sisa pinjaman (bukan biaya). **Bunga/biaya tambahan** diisi terpisah dan masuk pengeluaran operasional (kategori "Bunga / biaya pinjaman"). Setelah bayar, bisa langsung kirim bukti lewat WA.
 - Sisa pinjaman ikut dihitung di **Modal yang sedang berputar** (sebagai pengurang), di **Laporan → Utang & piutang**, di **Arus kas** (bagian Pendanaan), dan dashboard mengingatkan saat jatuh tempo mendekat.
 - Salah input dan belum ada pembayaran: buka **Riwayat → Batalkan pinjaman ini** (khusus owner).
+
+## Simpan sementara saat input pembelian
+Di formulir **Pembelian → + Pembelian**, tekan **⏸ Simpan sementara** kalau ingin berhenti sebentar (misalnya untuk melihat stok atau harga lama). Isian otomatis juga tersimpan setiap kali Anda mengetik, jadi tidak hilang walaupun formulir tertutup tidak sengaja.
+Untuk melanjutkan: tekan **+ Pembelian** lalu **Lanjutkan**, atau lewat kotak **📝 Draf pembelian** di tab Pembelian. Draf hilang otomatis setelah disimpan sebagai PO atau "Barang diterima". Draf tersimpan di perangkat tempat Anda mengisi; stok dan saldo belum berubah selama masih draf.
+Formulir **Barang masuk** di HP karyawan sudah otomatis menyimpan isian sampai dikirim.

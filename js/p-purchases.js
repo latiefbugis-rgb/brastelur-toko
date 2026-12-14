@@ -17,6 +17,7 @@ function puStatus(p) {
   return '<span class="tag ' + (late ? 'bad' : 'warn') + '">' + (nz(p.paid) > 0 ? 'Cicil' : 'Tempo') + ' · sisa ' + rp(p.due) + '</span>';
 }
 function puList(q) {
+  var dc = puDraftCard();
   var pr = period(Object.assign({ p: '30d' }, q));
   var list = sortBy(DB.all('purchases').filter(function (p) { return p.status === 'diterima' && (q.unv ? p.verified === false : inPeriod(p.recvDate || p.date, pr)) && (!q.sup || p.supId === q.sup); }), function (p) { return p.recvDate || p.date; }, true);
   var unv = DB.all('purchases').filter(function (p) { return p.status === 'diterima' && p.verified === false; }).length;
@@ -26,7 +27,7 @@ function puList(q) {
     h += '<tr class="click" data-act="puView" data-id="' + p.id + '"><td><b>' + esc(p.no) + '</b><div class="mu">' + fdt(p.recvDate || p.date) + '</div></td><td>' + esc(p.supName) + (p.srcType === 'warga' ? ' <span class="tag">warga</span>' : '') + '<div class="mu">' + esc(p.byName || '') + '</div></td><td class="mu">' + p.items.map(function (i) { return esc(i.name) + ' ' + num(i.qty) + ' ' + esc(i.unit); }).join(', ') + '</td>' +
       '<td class="num">' + rp(p.total) + '</td><td>' + puStatus(p) + (p.verified === false ? ' <span class="tag warn">belum dicek</span>' : '') + (p.hist ? ' <span class="tag">data lama</span>' : '') + '</td><td>' + (p.due > 0 ? fdate(p.dueDate) : '-') + '</td></tr>';
   });
-  return h + '</table>' + (list.length ? '' : empty('Belum ada pembelian')) + '</div></div><div class="mu">Total: ' + rp(sum(list, function (p) { return p.total; })) + '</div>';
+  return dc + h + '</table>' + (list.length ? '' : empty('Belum ada pembelian')) + '</div></div><div class="mu">Total: ' + rp(sum(list, function (p) { return p.total; })) + '</div>';
 }
 function puPO() {
   var list = sortBy(DB.all('purchases').filter(function (p) { return p.status === 'po'; }), function (p) { return p.date; }, true);
@@ -68,7 +69,37 @@ function puReturns() {
 
 /* ---------- form pembelian / PO ---------- */
 var PU = null;
-ACT.puNew = function () { PU = { id: '', supId: '', items: [{ pid: '', unit: '', qty: '', price: '', exp: '' }], extra: {}, disc: 0, note: '', payAmt: 0, payAcc: accFor('transfer'), dueDate: '' }; puForm(); };
+/* ---------- draf pembelian (simpan sementara, disimpan di perangkat ini) ---------- */
+function puDrafts() { try { return JSON.parse(localStorage.getItem('bt_pu_drafts') || '[]'); } catch (e) { return []; } }
+function puDraftsSet(a) { try { localStorage.setItem('bt_pu_drafts', JSON.stringify(a)); } catch (e) { } }
+function puHasContent(x) { return x && (x.supId || (x.items || []).some(function (i) { return i.pid || nz(i.qty) || nz(i.price); }) || x.note); }
+function puKeep(quiet) {
+  if (!PU || !puHasContent(PU)) return;
+  if (!PU._dk) PU._dk = newId();
+  var a = puDrafts().filter(function (d) { return d.k !== PU._dk; }), c = L.calcPurchase(PU), sup = DB.get('suppliers', PU.supId);
+  var copy = Object.assign({}, PU); delete copy._prev; delete copy._zeroOk;
+  a.unshift({ k: PU._dk, at: Date.now(), sup: sup ? sup.name : '', n: PU.items.filter(function (i) { return i.pid; }).length, total: c.total, pu: copy });
+  puDraftsSet(a.slice(0, 20));
+  if (!quiet) toast('Disimpan sementara. Lanjutkan dari Pembelian → Draf.');
+}
+function puDropDraft(k) { if (k) puDraftsSet(puDrafts().filter(function (d) { return d.k !== k; })); }
+function puDraftCard() {
+  var a = puDrafts(); if (!a.length) return '';
+  return '<div class="card" style="border-left:4px solid var(--gold)"><h3>📝 Draf pembelian belum selesai (' + a.length + ')</h3><div class="tw"><table>' + a.map(function (d) {
+    return '<tr><td><b>' + esc(d.sup || 'Supplier belum dipilih') + '</b><div class="mu">' + d.n + ' barang · disimpan ' + fdt(d.at) + (d.pu.no ? ' · ' + esc(d.pu.no) : '') + '</div></td><td class="num">' + rp(d.total) + '</td>' +
+      '<td class="row" style="gap:4px;justify-content:flex-end"><button class="btn sm" data-act="puDraftOpen" data-k="' + d.k + '">Lanjutkan</button><button class="btn sm o" data-act="puDraftDel" data-k="' + d.k + '">Hapus</button></td></tr>';
+  }).join('') + '</table></div><p class="mu">Draf tersimpan di perangkat ini saja. Stok dan saldo belum berubah sampai Anda menekan "Barang diterima".</p></div>';
+}
+ACT.puDraftOpen = function (el) {
+  var d = puDrafts().filter(function (x) { return x.k === el.dataset.k; })[0]; if (!d) return toast('Draf tidak ditemukan', true);
+  PU = d.pu; PU._dk = d.k; PU._prev = PU.items.map(function (x) { return { pid: x.pid, unit: x.unit }; }); puForm(!!PU.id);
+};
+ACT.puDraftDel = function (el) { confirmBox('Hapus draf ini?', 'Hapus', function () { puDropDraft(el.dataset.k); closeModal(); rerender(); }); };
+ACT.puPause = function () { puRead(); if (!puHasContent(PU)) return toast('Formulir masih kosong', true); puKeep(); closeModal(); rerender(); };
+ACT.puNewBlank = function () { PU = { id: '', supId: '', items: [{ pid: '', unit: '', qty: '', price: '', exp: '' }], extra: {}, disc: 0, note: '', payAmt: 0, payAcc: accFor('transfer'), dueDate: '' }; puForm(); };
+ACT.puNew = function () {
+  if (puDrafts().length) return modal('Pembelian', puDraftCard() + '<div class="row end"><button class="btn" data-act="puNewBlank">+ Mulai pembelian baru</button></div>', true);
+  PU = { id: '', supId: '', items: [{ pid: '', unit: '', qty: '', price: '', exp: '' }], extra: {}, disc: 0, note: '', payAmt: 0, payAcc: accFor('transfer'), dueDate: '' }; puForm(); };
 ACT.puEdit = function (el) {
   var p = DB.get('purchases', el.dataset.id);
   PU = { id: p.id, no: p.no, supId: p.supId, items: p.items.map(function (i) { return { pid: i.pid, unit: i.unit, qty: i.qty, price: i.price, exp: i.exp || '' }; }), extra: p.extra || {}, disc: p.disc || 0, note: p.note || '', payAmt: 0, payAcc: accFor('transfer'), dueDate: '' };
@@ -113,8 +144,10 @@ function puForm(fromPO) {
     fld('Jatuh tempo sisa', '<input type="date" id="puDue" value="' + esc(PU.dueDate || dk(base + nz(sup && sup.terms || 14) * DAY)) + '">') + '</div>' +
     '<div class="row"><button class="btn o sm" data-act="puPayFull">Lunas sekarang</button><span class="mu">Sisa ' + rp(Math.max(0, c.total - nz(PU.payAmt))) + (nz(PU.payAmt) && nz(PU.payAmt) < c.total ? ' → dicatat sebagai utang (bisa dicicil)' : '') + '</span></div>';
   h += fld('Catatan', '<input id="puNote" value="' + esc(PU.note) + '">');
-  h += '<div class="row end">' + (past ? '' : '<button class="btn o" data-act="puSavePO">Simpan sebagai PO (belum diterima)</button>') + '<button class="btn g" data-act="puReceive">' + (hist ? 'Simpan pembelian lama ✔' : past ? 'Simpan (tanggal ' + fdate(base) + ') ✔' : 'Barang diterima ✔') + '</button></div>';
+  h += '<div class="row end" style="flex-wrap:wrap"><button class="btn o" data-act="puPause" title="Tutup formulir dan lanjutkan nanti">⏸ Simpan sementara</button>' + (past ? '' : '<button class="btn o" data-act="puSavePO">Simpan sebagai PO (belum diterima)</button>') + '<button class="btn g" data-act="puReceive">' + (hist ? 'Simpan pembelian lama ✔' : past ? 'Simpan (tanggal ' + fdate(base) + ') ✔' : 'Barang diterima ✔') + '</button></div>';
   modal(PU.id ? 'Terima ' + (PU.no || '') : 'Pembelian baru', h, true);
+  puKeep(true);
+  var t = 0; $('mBody').oninput = function () { clearTimeout(t); t = setTimeout(function () { if ($('puSup')) { puRead(); puKeep(true); } }, 600); };
 }
 function puRead() {
   if (!$('puSup')) return;
@@ -144,13 +177,13 @@ function puDraft() {
 ACT.puSavePO = function () {
   puRead(); var d = puDraft();
   if (!d.supId || !d.items.length) return toast('Pilih supplier dan isi barang', true);
-  L.savePO(d, PU.id).then(function () { closeModal(); toast('PO tersimpan'); go(link('purchases', { tab: 'po' })); });
+  var dk0 = PU._dk; L.savePO(d, PU.id).then(function () { puDropDraft(dk0); closeModal(); toast('PO tersimpan'); go(link('purchases', { tab: 'po' })); });
 };
 ACT.puReceive = function () {
   puRead(); var d = puDraft();
   if (d.items.some(function (i) { return !nz(i.price); }) && !PU._zeroOk) { PU._zeroOk = true; return toast('Ada barang dengan harga 0. Klik "Barang diterima" sekali lagi kalau memang benar.', true); }
   try {
-    L.receivePurchase(d, PU.id, { acc: PU.payAcc, amt: PU.payAmt }).then(function (id) { closeModal(); toast(d.hist ? 'Pembelian lama tercatat. Utang supplier: ' + rp(nz((DB.get('purchases', id) || {}).due)) : 'Barang diterima. Stok & HPP diperbarui.'); go(link('purchases', { tab: 'list' })); setTimeout(function () { puReport(id, 'terima'); }, 80); })
+    var dk0 = PU._dk; L.receivePurchase(d, PU.id, { acc: PU.payAcc, amt: PU.payAmt }).then(function (id) { puDropDraft(dk0); closeModal(); toast(d.hist ? 'Pembelian lama tercatat. Utang supplier: ' + rp(nz((DB.get('purchases', id) || {}).due)) : 'Barang diterima. Stok & HPP diperbarui.'); go(link('purchases', { tab: 'list' })); setTimeout(function () { puReport(id, 'terima'); }, 80); })
       .catch(function (e) { toast(e.message, true); });
   } catch (e) { toast(e.message, true); }
 };
