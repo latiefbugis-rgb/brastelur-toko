@@ -113,6 +113,7 @@ ACT.prodSave = function () {
   if (dup) return toast('SKU ' + p.sku + ' sudah dipakai ' + dup.name, true);
   if (p.units.every(function (u) { return u.off; })) return toast('Minimal satu satuan harus dijual di kasir', true);
   var su0 = p.units.filter(function (u) { return u.n === p.saleUnit && !u.off; })[0]; if (!su0) p.saleUnit = p.units.filter(function (u) { return !u.off; })[0].n;
+  if (!p.units.some(function (u) { return u.n === p.buyUnit; })) p.buyUnit = p.units[p.units.length - 1].n;
   var d = { sku: p.sku, name: p.name, cat: p.cat, brand: p.brand || '', desc: p.desc || '', baseUnit: p.baseUnit, units: p.units, saleUnit: p.saleUnit, buyUnit: p.buyUnit, minStock: nz(p.minStock),
     location: p.location || '', icon: p.icon || '', photo: p.photo || '', active: !!p.active, updated: Date.now() };
   if (isNew) Object.assign(d, { stock: 0, cost: 0, soldQty: 0, created: Date.now() });
@@ -122,12 +123,15 @@ ACT.prodSave = function () {
       var hasData = Math.abs(nz(old.stock)) > 1e-9 || nz(old.soldQty) > 0 || DB.all('batches').some(function (x) { return x.pid === id; }) || DB.all('moves').some(function (x) { return x.pid === id; }) ||
         ['sales', 'purchases', 'returns'].some(function (c) { return DB.all(c).some(function (x) { return (x.items || []).some(function (it) { return it.pid === id; }); }); });
       if (hasData) {
-        var ou = p.units.filter(function (u) { return u.n === ob; })[0];
+        var ou = p.units.filter(function (u) { return u.n === ob; })[0], ren = false;
+        // satuan dasar hanya diganti namanya (misal "kg" ternyata maksudnya "karung"): 1 lama = 1 baru
+        if (!ou && nz(p.units[0].f) === 1 && !p.units.some(function (u) { return u.n === ob; })) { ou = { n: p.units[0].n, f: 1, off: !!p.units[0].off }; ren = true; }
         if (!ou) return toast('Satuan dasar lama "' + ob + '" harus tetap ada di daftar satuan dengan isinya (misal ' + ob + ' = 30), supaya stok dan riwayatnya bisa dikonversi.', true);
         if (ME.role !== 'owner') return toast('Mengganti satuan dasar produk yang sudah punya stok atau riwayat hanya bisa dilakukan owner', true);
         var k = ou.f; d.minStock = rq(nz(p.minStock) * k);
-        confirmBox('Satuan dasar <b>' + esc(p.name) + '</b> diganti dari <b>' + esc(ob) + '</b> menjadi <b>' + esc(p.units[0].n) + '</b> (1 ' + esc(ob) + ' = ' + num(k, 4) + ' ' + esc(p.units[0].n) + '). Stok ' + esc(fmtQty(old, nz(old.stock))) + ', modal, dan riwayat penjualan/pembelian akan dikonversi otomatis. Lanjutkan?', 'Ganti & konversi', function () {
-          var res = mgApply(old, p.name, p.units, [{ p: old, n: ob, f: k, off: !!ou.off }]), pd = d;
+        confirmBox(ren ? 'Ganti nama satuan <b>' + esc(ob) + '</b> menjadi <b>' + esc(p.units[0].n) + '</b> untuk <b>' + esc(p.name) + '</b>? Artinya semua yang dulu tercatat <b>1 ' + esc(ob) + '</b> dianggap <b>1 ' + esc(p.units[0].n) + '</b> (stok ' + num(nz(old.stock)) + ' ' + esc(ob) + ' → ' + num(nz(old.stock)) + ' ' + esc(p.units[0].n) + ', modal & riwayat ikut). Kalau sebenarnya 1 ' + esc(p.units[0].n) + ' = beberapa ' + esc(ob) + ', batalkan dan tambahkan baris ' + esc(ob) + ' beserta isinya.' :
+          'Satuan dasar <b>' + esc(p.name) + '</b> diganti dari <b>' + esc(ob) + '</b> menjadi <b>' + esc(p.units[0].n) + '</b> (1 ' + esc(ob) + ' = ' + num(k, 4) + ' ' + esc(p.units[0].n) + '). Stok ' + esc(fmtQty(old, nz(old.stock))) + ', modal, dan riwayat penjualan/pembelian akan dikonversi otomatis. Lanjutkan?', 'Ganti & konversi', function () {
+          var res = mgApply(old, p.name, p.units, [{ p: old, n: ren ? ou.n : ob, f: k, off: !!ou.off }]), pd = d;
           res.ops.forEach(function (op) { if (op.c === 'products' && op.id === id && op.t === 'upd') { ['stock', 'cost', 'soldQty', 'lastSold', 'aliases'].forEach(function (f) { if (f in op.d) pd[f] = op.d[f]; }); op.d = Object.assign(op.d, pd); } if (op.c === 'audit') { op.d.act = 'Ganti satuan dasar'; op.d.info = ob + ' → ' + p.units[0].n + ' (×' + num(k, 4) + ')'; } });
           DB.commit(res.ops).then(function () { toast('Satuan dasar diganti, stok & riwayat dikonversi'); });
         });
