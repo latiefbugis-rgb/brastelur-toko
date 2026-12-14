@@ -2,6 +2,12 @@
 var GUIDE = [];
 function G(id, cat, title, who, pg, html) { GUIDE.push({ id: id, cat: cat, title: title, who: who, pg: pg, html: html }); }
 var GUIDE_CATS = ['Mulai', 'Kasir', 'Barang', 'Uang', 'Laporan', 'Karyawan & toko'];
+var GUIDE_ICON = { 'Mulai': '🚀', 'Kasir': '🧾', 'Barang': '📦', 'Uang': '💰', 'Laporan': '📊', 'Karyawan & toko': '👥' };
+function guideCats() { var l = guideFor(); return GUIDE_CATS.filter(function (c) { return l.some(function (g) { return g.cat === c; }); }); }
+function guideChips(cur) {
+  return '<div class="row" style="flex-wrap:wrap;gap:6px">' + '<a class="btn sm ' + (cur ? 'o' : '') + '" href="' + link('panduan', {}) + '">📖 Semua</a>' +
+    guideCats().map(function (c) { var n = guideFor().filter(function (g) { return g.cat === c; }).length; return '<a class="btn sm ' + (cur === c ? '' : 'o') + '" href="' + link('panduan', { c: c }) + '">' + GUIDE_ICON[c] + ' ' + esc(c) + ' <span style="font-size:11px;opacity:.7">' + n + '</span></a>'; }).join('') + '</div>';
+}
 
 /* ---------- Mulai ---------- */
 G('pasang', 'Mulai', 'Memasang aplikasi di HP & laptop', 'all', 'dashboard',
@@ -179,13 +185,14 @@ page('panduan', {
           '<div class="row" style="margin-top:16px;border-top:1px solid var(--line);padding-top:10px">' + (prev ? '<a href="' + link('panduan', { t: prev.id }) + '">← ' + esc(prev.title) + '</a>' : '') + '<span class="sp"></span>' + (next ? '<a href="' + link('panduan', { t: next.id }) + '">' + esc(next.title) + ' →</a>' : '') + '</div></div>';
       }
     }
-    var h = '<div class="card"><input id="gdQ" type="search" placeholder="🔍 Cari panduan, misal: QRIS, shift, telur pecah, satuan…" style="font-size:16px"><p class="mu" style="margin:8px 0 0">Tombol <b>❓</b> di kanan atas setiap halaman membuka panduan untuk halaman itu.</p></div>';
+    var h = '<div class="card"><input id="gdQ" type="search" placeholder="🔍 Cari panduan, misal: QRIS, shift, telur pecah, satuan…" style="font-size:16px"><div style="margin-top:10px">' + guideChips(q.c) + '</div><p class="mu" style="margin:8px 0 0">Tombol <b>❓</b> di kanan atas setiap halaman membuka panduan untuk halaman itu.</p></div>';
     var here = q.pg ? list.filter(function (g) { return g.pg === q.pg; }) : [];
     function item(g) { var txt = (g.title + ' ' + g.html.replace(/<[^>]+>/g, ' ')).toLowerCase(); return '<a class="gdI" data-s="' + esc(txt) + '" href="' + link('panduan', { t: g.id, pg: q.pg || '' }) + '" style="display:block;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;color:inherit;text-decoration:none"><b>' + esc(g.title) + '</b><div class="mu" style="font-size:12px">' + esc(g.html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 110)) + '…</div></a>'; }
     if (here.length && PAGES[q.pg]) h += '<div class="card" style="border-left:4px solid var(--gold)"><h3>Untuk halaman ' + esc(PAGES[q.pg].title) + '</h3>' + here.map(item).join('') + '</div>';
     GUIDE_CATS.forEach(function (c) {
+      if (q.c && q.c !== c) return;
       var gs = list.filter(function (g) { return g.cat === c; }); if (!gs.length) return;
-      h += '<div class="card gdC"><h3>' + esc(c) + '</h3>' + gs.map(item).join('') + '</div>';
+      h += '<div class="card gdC"><h3>' + GUIDE_ICON[c] + ' ' + esc(c) + '</h3>' + gs.map(item).join('') + '</div>';
     });
     h += '<div class="card gdNone" hidden>' + empty('Tidak ada panduan yang cocok') + '</div>';
     return h;
