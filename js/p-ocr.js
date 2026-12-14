@@ -24,7 +24,11 @@ function ocrNum(t) {
   else v = +s.replace(/\./g, '').replace(',', '.');
   return isNaN(v) ? null : { v: v * mult, money: /[.,]\d{3}$/.test(s) || !!m[2] || v * mult >= 1000 };
 }
-function ocrNorm(s) { return String(s || '').toLowerCase().replace(/½/g, ' setengah ').replace(/[^a-z0-9]+/g, ' ').trim(); }
+var OCR_ABBR = { brs: 'beras', bras: 'beras', tlr: 'telur', tlur: 'telur', myk: 'minyak', mnyk: 'minyak', kurma: 'kurma', grm: 'gram' };
+function ocrNorm(s) {
+  return String(s || '').toLowerCase().replace(/½/g, ' setengah ').replace(/(\d)([a-z])/g, '$1 $2').replace(/[^a-z0-9]+/g, ' ').trim()
+    .split(' ').map(function (t) { return OCR_ABBR[t] || t; }).join(' ');
+}
 function ocrDice(a, b) {
   a = a.replace(/ /g, ''); b = b.replace(/ /g, ''); if (!a || !b) return 0; if (a === b) return 1;
   var g = {}, n = 0, i; for (i = 0; i < a.length - 1; i++) { var x = a.substr(i, 2); g[x] = (g[x] || 0) + 1; }
@@ -102,19 +106,55 @@ function ocrLine(line, supId) {
     var b2 = build(null), m2 = ocrMatch(b2.name, supId);
     if (m2.p && m2.s >= m.s) { b = b2; m = m2; p = m2.p; }
   }
-  var qty = b.qty, money = b.money, u = ocrPickUnit(p, b.unit), price = 0;
+  var qty = b.qty, money = b.money, u = ocrPickUnit(p, b.unit), price = 0, good = false;
   if (money.length >= 2) {
     var a = money[0], z = money[money.length - 1];
-    if (Math.abs(a * qty - z) <= Math.max(2, z * 0.02)) price = (a * qty !== z && z % qty === 0 && (z / qty) % 100 === 0) ? z / qty : a; // angka 0 sering terbaca 9
-    else if (Math.abs(z * qty - a) <= Math.max(2, a * 0.02)) price = z;
-    else { price = Math.min(a, z); var t = Math.max(a, z); if (qty === 1 || Math.abs(t / qty - price) > price * 0.02) qty = r2(t / price) || qty; }
+    if (a > z) { var tt = a; a = z; z = tt; }
+    var fx = ocrFix(qty, a, z); qty = fx.q; price = fx.p; good = !!fx.g;
   } else if (money.length === 1) {
     var v = money[0], lp = p && p.lastBuy ? nz(p.lastBuy) * unitOf(p, u).f : 0;
     price = v; if (qty > 1 && lp && Math.abs(v / qty - lp) < Math.abs(v - lp)) price = r2(v / qty);
   }
-  return { on: !!(p && price), raw: raw, name: b.name, pid: p ? p.id : '', score: m.s, qty: qty, unit: u, rawUnit: b.unit, price: price };
+  return { on: !!(p && price), raw: raw, name: b.name, pid: p ? p.id : '', score: m.s, qty: qty, unit: u, rawUnit: b.unit, price: price, full: good };
 }
-function ocrParse(text, supId) { return text.split(/\r?\n/).map(function (l) { return ocrLine(l, supId); }).filter(Boolean); }
+function ocrNameOnly(l) { return l.split(/\s+/).filter(function (t) { return /[a-z]{2}/i.test(t) && !ocrNum(t) && !ocrUnitOf(t); }).join(' '); }
+// nota bergaya kasir: nama barang di satu baris, "10 SAK 375,000 3,750,000" di baris berikutnya
+// angka 0 sering terbaca 9 (atau 6/8): cari harga & jumlah yang cocok dengan subtotal
+function ocrVar(v) {
+  var t = String(Math.round(v)), out = [v], idx = [];
+  for (var i = 0; i < t.length; i++) if (i > 0 && /[968]/.test(t[i])) idx.push(i);
+  idx = idx.slice(-4);
+  for (var m = 1; m < (1 << idx.length); m++) { var a = t.split(''); idx.forEach(function (k, j) { if (m & (1 << j)) a[k] = '0'; }); out.push(+a.join('')); }
+  return out;
+}
+function ocrFix(qty, a, z) {
+  var tol = 2, ok = function (q, p) { return q > 0 && p > 0 && Math.abs(q * p - z) <= tol; };
+  var ps0 = ocrVar(a), qs0 = ocrVar(qty), i0, j0;
+  for (i0 = 0; i0 < qs0.length; i0++) for (j0 = 0; j0 < ps0.length; j0++) if (ok(qs0[i0], ps0[j0])) return { q: qs0[i0], p: ps0[j0], g: 1 };
+  tol = Math.max(2, z * 0.0002);
+  if (ok(qty, a)) return { q: qty, p: a, g: 1 };
+  var ps = ocrVar(a), qs = ocrVar(qty), zs = ocrVar(z), i, j;
+  for (i = 0; i < qs.length; i++) for (j = 0; j < ps.length; j++) if (ok(qs[i], ps[j])) return { q: qs[i], p: ps[j], g: 1 };
+  for (i = 0; i < ps.length; i++) { var q = z / ps[i]; if (q >= 1 && Math.abs(q - Math.round(q * 2) / 2) < 0.005) return { q: Math.round(q * 2) / 2, p: ps[i], g: 1 }; }
+  if (qty > 1 && z % qty === 0 && (z / qty) % 100 === 0 && Math.abs(z / qty - a) < a * 0.1) return { q: qty, p: z / qty, g: 1 };
+  for (i = 0; i < zs.length; i++) for (j = 0; j < ps.length; j++) if (Math.abs(qty * ps[j] - zs[i]) < 2) return { q: qty, p: ps[j], g: 1 };
+  if (Math.abs(a * qty - z) <= z * 0.02) return { q: qty, p: a };
+  return { q: qty === 1 ? (Math.round(z / a * 100) / 100 || 1) : qty, p: a };
+}
+function ocrParse(text, supId) {
+  var out = [], prev = null;
+  text.split(/\r?\n/).map(function (l) { return l.replace(/[|“”"’'`]+/g, ' ').replace(/(\d)([.,])\s+(\d{3})(?!\d)/g, '$1$2$3').replace(/(\d)\s+([.,]\d{3})(?!\d)/g, '$1$2').trim(); }).filter(Boolean).forEach(function (l) {
+    var r = ocrLine(l, supId), money = /\d[.,]\d{3}/.test(l);
+    if (prev && money && !(prev.r && prev.r.full && prev.r.pid) && (!r || !r.pid)) {
+      var pn = ocrNameOnly(prev.l), r2 = pn ? ocrLine(pn + ' ' + l, supId) : null;
+      if (r2 && r2.pid && (!r || !r.pid || r2.score > r.score)) { r2.raw = prev.l + ' / ' + l; if (prev.r) out.splice(out.indexOf(prev.r), 1); out.push(r2); prev = null; return; }
+    }
+    if (r) out.push(r);
+    prev = { l: l, r: r };
+  });
+  return out;
+}
+function ocrQuality(rows) { return rows.filter(function (r) { return r.pid && r.price; }).length * 2 + rows.filter(function (r) { return r.pid && r.full; }).length; }
 
 /* ---------- gambar → teks ---------- */
 function ocrLib(cb) {
@@ -128,25 +168,54 @@ function ocrPrep(file, cb) {
   fr.onload = function () {
     var im = new Image();
     im.onload = function () {
-      var L0 = Math.max(im.width, im.height), sc = Math.min(2400 / L0, L0 < 1200 ? 2 : 1), w = Math.round(im.width * sc), h = Math.round(im.height * sc);
+      var L0 = Math.max(im.width, im.height), sc = Math.max(0.5, Math.min(2, 1800 / L0)), w = Math.round(im.width * sc), h = Math.round(im.height * sc);
       var c = document.createElement('canvas'); c.width = w; c.height = h; var x = c.getContext('2d');
       x.drawImage(im, 0, 0, w, h);
-      var d = x.getImageData(0, 0, w, h), a = d.data, hist = new Array(256).fill(0), i;
-      for (i = 0; i < a.length; i += 4) { var g = Math.round(a[i] * 0.299 + a[i + 1] * 0.587 + a[i + 2] * 0.114); a[i] = g; hist[g]++; }
-      var tot = w * h, lo = 0, hi = 255, acc = 0; for (i = 0; i < 256; i++) { acc += hist[i]; if (acc > tot * 0.01) { lo = i; break; } }
-      acc = 0; for (i = 255; i >= 0; i--) { acc += hist[i]; if (acc > tot * 0.01) { hi = i; break; } }
+      var d = x.getImageData(0, 0, w, h), a = d.data, n = w * h, g = new Float32Array(n), i;
+      for (i = 0; i < n; i++) g[i] = a[i * 4] * 0.299 + a[i * 4 + 1] * 0.587 + a[i * 4 + 2] * 0.114;
+      // haluskan sedikit: menghilangkan pola garis (moiré) dari foto layar & bintik JPEG
+      var r = Math.max(1, Math.round(Math.min(w, h) / 900)); g = ocrBox(ocrBox(g, w, h, r), w, h, r);
+      var bg = ocrBox(g, w, h, Math.round(Math.max(w, h) / 50)), dd = new Float32Array(n), hist = new Uint32Array(256);
+      var lo = 255, hi = 0;
+      for (i = 0; i < n; i++) { dd[i] = Math.max(0, bg[i] - g[i]); hist[Math.min(255, Math.round(dd[i]))]++; }
+      var acc = 0, top = 255; for (i = 255; i >= 0; i--) { acc += hist[i]; if (acc > n * 0.01) { top = Math.max(i, 8); break; } }
+      // varian A: ambang adaptif (hitam-putih), varian B: hanya dihaluskan + kontras
+      var cA = document.createElement('canvas'), cB = document.createElement('canvas'); cA.width = cB.width = w; cA.height = cB.height = h;
+      var dA = cA.getContext('2d').createImageData(w, h), dB = cB.getContext('2d').createImageData(w, h), th = top * 60 / 255;
+      for (i = 0; i < n; i++) { if (g[i] < lo) lo = g[i]; if (g[i] > hi) hi = g[i]; }
       var k = 255 / Math.max(1, hi - lo);
-      for (i = 0; i < a.length; i += 4) { var v = Math.max(0, Math.min(255, (a[i] - lo) * k)); a[i] = a[i + 1] = a[i + 2] = v; }
-      x.putImageData(d, 0, 0); cb(c, fr.result);
+      for (i = 0; i < n; i++) {
+        var vA = dd[i] > th ? 0 : 255, vB = Math.max(0, Math.min(255, (g[i] - lo) * k));
+        dA.data[i * 4] = dA.data[i * 4 + 1] = dA.data[i * 4 + 2] = vA; dA.data[i * 4 + 3] = 255;
+        dB.data[i * 4] = dB.data[i * 4 + 1] = dB.data[i * 4 + 2] = vB; dB.data[i * 4 + 3] = 255;
+      }
+      cA.getContext('2d').putImageData(dA, 0, 0); cB.getContext('2d').putImageData(dB, 0, 0);
+      cb([cA, cB], fr.result);
     };
     im.src = fr.result;
   };
   fr.readAsDataURL(file);
 }
-function ocrRead(canvas, prog) {
-  var base = new URL('js/vendor/ocr/', location.href).href;
-  return Tesseract.createWorker('ind', 1, { workerPath: base + 'worker.min.js', corePath: base, langPath: base + 'lang', gzip: false, logger: function (m) { if (m.status === 'recognizing text') prog(m.progress); } })
-    .then(function (w) { return w.setParameters({ tessedit_pageseg_mode: '4', preserve_interword_spaces: '1' }).then(function () { return w.recognize(canvas); }).then(function (r) { w.terminate(); return r.data.text; }); });
+// rata-rata kotak (box blur) memakai integral image
+function ocrBox(src, w, h, r) {
+  if (r < 1) return src;
+  var I = new Float64Array((w + 1) * (h + 1)), out = new Float32Array(w * h), x, y;
+  for (y = 0; y < h; y++) { var row = 0; for (x = 0; x < w; x++) { row += src[y * w + x]; I[(y + 1) * (w + 1) + x + 1] = I[y * (w + 1) + x + 1] + row; } }
+  for (y = 0; y < h; y++) { var y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
+    for (x = 0; x < w; x++) { var x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1);
+      out[y * w + x] = (I[y1 * (w + 1) + x1] - I[y0 * (w + 1) + x1] - I[y1 * (w + 1) + x0] + I[y0 * (w + 1) + x0]) / ((y1 - y0) * (x1 - x0)); } }
+  return out;
+}
+function ocrRead(canvases, prog) {
+  var base = new URL('js/vendor/ocr/', location.href).href, done = 0, n = canvases.length;
+  return Tesseract.createWorker('ind', 1, { workerPath: base + 'worker.min.js', corePath: base, langPath: base + 'lang', gzip: false, logger: function (m) { if (m.status === 'recognizing text') prog((done + m.progress) / n); } })
+    .then(function (w) {
+      return w.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' }).then(function () {
+        var texts = [], ch = Promise.resolve();
+        canvases.forEach(function (cv) { ch = ch.then(function () { return w.recognize(cv); }).then(function (r) { texts.push(r.data.text); done++; }); });
+        return ch.then(function () { w.terminate(); return texts; });
+      });
+    });
 }
 
 /* ---------- jendela ---------- */
@@ -160,12 +229,14 @@ function ocrStart(o) {
 ACT.ocFile = function (el) {
   var f = el.files[0]; if (!f) return;
   $('ocMsg').textContent = 'Menyiapkan gambar…';
-  ocrPrep(f, function (cv, url) {
+  ocrPrep(f, function (cvs, url) {
     $('ocImg').innerHTML = '<img src="' + url + '" style="max-width:100%;max-height:220px;border-radius:8px;margin-top:8px">';
     $('ocMsg').innerHTML = 'Memuat pembaca tulisan… <span class="mu">(pertama kali ± 9 MB, berikutnya lebih cepat)</span>';
     ocrLib(function () {
-      ocrRead(cv, function (p) { if ($('ocMsg')) $('ocMsg').innerHTML = 'Membaca tulisan… <b>' + Math.round(p * 100) + '%</b>'; })
-        .then(function (t) { OCR.text = t; ocrText(); })
+      ocrRead(cvs, function (p) { if ($('ocMsg')) $('ocMsg').innerHTML = 'Membaca tulisan… <b>' + Math.round(p * 100) + '%</b>'; })
+        .then(function (ts) { // pakai bacaan yang menghasilkan barang paling lengkap
+          var best = ts[0], bq = -1; ts.forEach(function (t) { var q = ocrQuality(ocrParse(t, OCR.o.supId)); if (q > bq) { bq = q; best = t; } });
+          OCR.text = best; ocrText(); })
         .catch(function (e) { if ($('ocMsg')) $('ocMsg').innerHTML = '<span class="bad">Gagal membaca: ' + esc(e && e.message || e) + '</span>'; });
     });
   });
