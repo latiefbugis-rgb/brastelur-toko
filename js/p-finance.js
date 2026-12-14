@@ -258,12 +258,18 @@ ACT.accSettle = function (el) {
   var a = DB.get('accounts', el.dataset.id), banks = accs().filter(function (x) { return x.type === 'bank'; });
   var since = a.lastSettle || 0, rows = sortBy(DB.all('cash').filter(function (c) { return c.acc === a.id && c.amt > 0 && c.kind !== 'transfer' && c.date > since; }), function (c) { return c.date; });
   modal('Catat pencairan ' + esc(a.name), '<p>Dana belum cair menurut aplikasi: <b>' + rp(a.balance) + '</b>' + (rows.length ? ' dari ' + rows.length + ' transaksi sejak ' + fdt(rows[0].date) : '') + '.</p>' +
-    '<p class="mu">Cocokkan dengan laporan settlement QRIS / mutasi rekening. Isi jumlah kotor yang dicairkan; potongan MDR dicatat sebagai biaya, sisanya menambah saldo rekening.</p>' +
-    '<div class="fr">' + fld('Jumlah kotor dicairkan', '<input type="number" step="any" id="seG" value="' + Math.max(0, r2(a.balance)) + '">') + fld('Potongan MDR (Rp)', '<input type="number" step="any" id="seF">') + fld('Masuk ke rekening', '<select id="seT">' + opt(banks.map(function (x) { return { v: x.id, l: x.name }; }), a.settleTo) + '</select>') + '</div>' +
+    '<p class="mu">Cocokkan dengan laporan settlement QRIS / mutasi rekening. Isi jumlah kotor yang dicairkan dan <b>uang yang benar-benar masuk</b> di mutasi; selisihnya otomatis menjadi potongan MDR (dicatat sebagai biaya). MDR tidak perlu ditebak.</p>' +
+    '<div class="fr">' + fld('Jumlah kotor dicairkan', '<input type="number" step="any" id="seG" value="' + Math.max(0, r2(a.balance)) + '">') + fld('Uang yang benar-benar masuk (lihat mutasi)', '<input type="number" step="any" id="seM" placeholder="isi dari mutasi bank">') + fld('Potongan MDR (Rp)', '<input type="number" step="any" id="seF">') + fld('Masuk ke rekening', '<select id="seT">' + opt(banks.map(function (x) { return { v: x.id, l: x.name }; }), a.settleTo) + '</select>') + '</div>' +
     '<div id="seN" class="alert ok"></div><div class="row end"><button class="btn g" id="seGo">Simpan pencairan</button></div>');
-  function upd(auto) { var g = nz($('seG').value); if (auto) $('seF').value = Math.round(g * nz(a.fee) / 100); $('seN').innerHTML = 'Masuk rekening bersih: <b>' + rp(g - nz($('seF').value)) + '</b>'; }
-  $('seG').oninput = function () { upd(true); }; $('seF').oninput = function () { upd(false); }; upd(true);
-  $('seGo').onclick = function () { try { L.settle(a.id, $('seT').value, $('seG').value, $('seF').value).then(function () { closeModal(); toast('Pencairan dicatat'); }); } catch (e) { toast(e.message, true); } };
+  function upd(auto) {
+    var g = nz($('seG').value);
+    if ($('seM').value !== '') $('seF').value = r2(g - nz($('seM').value)); else if (auto) $('seF').value = Math.round(g * nz(a.fee) / 100);
+    var f = nz($('seF').value);
+    $('seN').className = 'alert ' + (f < 0 ? 'bad' : 'ok');
+    $('seN').innerHTML = f < 0 ? 'Uang masuk lebih besar dari jumlah kotor. Periksa lagi: mungkin ada transaksi QRIS yang belum dicatat di kasir.' : 'Masuk rekening bersih: <b>' + rp(g - f) + '</b>' + (g > 0 ? ' · MDR ' + (Math.round(f / g * 10000) / 100).toString().replace('.', ',') + '%' : '') + (g > nz(a.balance) + 0.5 ? '<br>⚠ Jumlah kotor lebih besar dari dana belum cair (' + rp(a.balance) + '). Mungkin ada pembayaran QRIS yang dicatat dengan metode lain di kasir.' : '');
+  }
+  $('seG').oninput = function () { upd(true); }; $('seM').oninput = function () { upd(false); }; $('seF').oninput = function () { $('seM').value = ''; upd(false); }; upd(true);
+  $('seGo').onclick = function () { if (nz($('seF').value) < 0) return toast('Potongan MDR tidak boleh minus', true); try { L.settle(a.id, $('seT').value, $('seG').value, $('seF').value).then(function () { closeModal(); toast('Pencairan dicatat'); }); } catch (e) { toast(e.message, true); } };
 };
 ACT.accRecon = function (el) {
   var a = DB.get('accounts', el.dataset.id);

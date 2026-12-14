@@ -113,7 +113,7 @@ G('gabung', 'Barang', 'Gabung, pisah & pulihkan produk', 'boss', 'products',
 G('qris', 'Uang', 'Alur QRIS sampai dana masuk rekening', 'boss', 'finance',
   '<p>Pembayaran QRIS masuk ke akun <b>QRIS (belum cair)</b> dulu, jadi saldo bank di aplikasi tidak bertambah sebelum uangnya benar-benar masuk.</p><ol>' +
   '<li>Saat dana cair (biasanya H+1, satu transaksi gabungan di mutasi), buka <b>Keuangan → Ringkasan → Catat pencairan</b> pada kartu QRIS.</li>' +
-  '<li>Isi <b>jumlah kotor</b> (total QRIS hari itu), <b>potongan MDR</b> (selisih dengan uang yang masuk), dan rekening tujuan.</li>' +
+  '<li>Isi <b>jumlah kotor</b> (total QRIS yang dicairkan) dan <b>uang yang benar-benar masuk</b> (angka di mutasi bank). Potongan MDR terhitung otomatis dari selisihnya, jadi MDR yang berubah-ubah tidak perlu ditebak.</li>' +
   '<li>Saldo rekening bertambah sebesar uang bersih; MDR tercatat sebagai biaya.</li></ol>' +
   '<p class="mu">Cek harian: total QRIS di laporan shift = total di aplikasi merchant. Saldo akun QRIS seharusnya hanya berisi transaksi yang belum cair.</p>');
 G('cocok', 'Uang', 'Menyamakan saldo dengan uang asli', 'boss', 'finance',
