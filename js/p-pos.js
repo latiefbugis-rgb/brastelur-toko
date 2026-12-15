@@ -43,13 +43,19 @@ function posCats() {
     return '<button class="btn sm ' + (POS.cat === c ? 'a' : 'o') + '" data-act="posCat" data-c="' + esc(c) + '">' + esc(c || 'Semua') + '</button>';
   }).join('');
 }
+/* Karyawan hanya melihat status stok (Tersedia / Hampir habis / Habis), bukan jumlahnya,
+   supaya hasil stock opname tidak bisa "disesuaikan" dengan angka di aplikasi. Owner & manager tetap melihat angka. */
+function posStockTxt(p, low) {
+  if (isBoss()) return 'Stok: ' + fmtQty(p, p.stock);
+  return nz(p.stock) <= 0 ? 'Habis' : low ? 'Hampir habis' : 'Tersedia';
+}
 function posGrid() {
   var list = posProducts(), cust = DB.get('customers', POS.custId);
   $('posGrid').innerHTML = list.length ? list.slice(0, 120).map(function (p) {
-    var u = unitOf(p, defSaleUnit(p)), low = nz(p.minStock) > 0 && nz(p.stock) <= nz(p.minStock), su = saleUnits(p);
+    var u = unitOf(p, defSaleUnit(p)), low = minStockOf(p) > 0 && nz(p.stock) <= minStockOf(p), su = saleUnits(p);
     return '<button class="pcard" data-act="posAdd" data-id="' + p.id + '">' + (p.photo ? '<img src="' + esc(p.photo) + '" alt="">' : '<div class="ph">' + (p.icon || '📦') + '</div>') +
       '<b>' + esc(p.name) + '</b>' + (su.length > 1 ? '<div class="uchips">' + su.map(function (x) { return '<span class="uchip" data-act="posAddU" data-id="' + p.id + '" data-u="' + esc(x.n) + '" title="Tambah 1 ' + esc(x.n) + '">' + esc(x.n) + '<i>' + shortRp(priceOf(p, x.n, POS.tier, cust)) + '</i></span>'; }).join('') + '</div>' : '<div class="pr">' + rp(priceOf(p, u.n, POS.tier, cust)) + ' / ' + esc(u.n) + '</div>') +
-      '<div class="st ' + (nz(p.stock) <= 0 ? 'bad' : low ? 'warn' : '') + '">Stok: ' + esc(fmtQty(p, p.stock)) + '</div></button>';
+      '<div class="st ' + (nz(p.stock) <= 0 ? 'bad' : low ? 'warn' : '') + '">' + esc(posStockTxt(p, low)) + '</div></button>';
   }).join('') : empty('Produk tidak ditemukan');
 }
 function posCart() {
@@ -67,7 +73,7 @@ function posCart() {
     var p = prod(l.pid); if (!p) return;
     var it = c.items[i], warn = it && nz(p.stock) < it.base;
     h += '<div class="cl"><div class="r1"><b style="flex:1">' + esc(p.name) + '</b><span class="num">' + rp(it ? it.sub : 0) + '</span><button class="icon" data-act="posDel" data-i="' + i + '" aria-label="Hapus" style="font-size:15px">✕</button></div>' +
-      (warn ? '<div class="mu bad">Stok tersedia hanya ' + esc(fmtQty(p, p.stock)) + '</div>' : '') +
+      (warn ? '<div class="mu bad">' + (isBoss() ? 'Stok tersedia hanya ' + esc(fmtQty(p, p.stock)) : 'Stok di catatan tidak cukup') + '</div>' : '') +
       '<div class="r2"><input type="number" step="any" min="0" value="' + l.qty + '" data-ch="posLine" data-i="' + i + '" data-k="qty" aria-label="Jumlah">' +
       '<select data-ch="posLine" data-i="' + i + '" data-k="unit" aria-label="Satuan">' + opt(saleUnits(p).map(function (u) { return u.n; }).concat(saleUnits(p).some(function (u) { return u.n === l.unit; }) ? [] : [l.unit]), l.unit) + '</select>' +
       '<input type="number" step="any" value="' + l.price + '" data-ch="posLine" data-i="' + i + '" data-k="price" aria-label="Harga"' + (canPrice() ? '' : ' readonly title="Hanya owner/admin yang bisa ubah harga"') + '>' +
