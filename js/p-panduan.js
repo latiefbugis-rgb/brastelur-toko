@@ -103,7 +103,8 @@ G('utang', 'Barang', 'Utang supplier & pembayarannya', 'boss', 'purchases',
   '<li>Utang lama sebelum pakai aplikasi: buat pembelian dengan <b>📅 tanggal lama</b> dan centang <b>"Barang ini sudah termasuk stok yang saya input"</b>.</li></ul>');
 G('rusak', 'Barang', 'Telur pecah, barang rusak/hilang & stock opname', 'all', 'inventory',
   '<ul><li><b>Persediaan → Lapor rusak / hilang</b>: pilih barang, jumlah (telur pecah bisa per butir), dan alasannya. Stok berkurang dengan catatan sumbernya.</li>' +
-  '<li><b>Stock opname</b>: hitung fisik barang, isi jumlahnya. Selisih dicatat otomatis tanpa mengubah data penjualan atau saldo.</li>' +
+  '<li><b>Stock opname</b>: hitung fisik barang, isi jumlahnya. Selisih dicatat otomatis tanpa mengubah data penjualan atau saldo. Kekurangan barang masuk laporan Laba rugi sebagai barang hilang/susut.</li>' +
+  '<li><b>Menyamakan stok tanpa pengaruh keuangan</b> (masa penyesuaian data): di Stock opname centang <b>Penyesuaian data awal</b> sebelum menyimpan. Kas, rekening, utang, laporan penjualan, dan laba rugi tidak berubah; hanya stok (dan nilai persediaan) yang disamakan. Khusus owner/manager.</li>' +
   '<li>Riwayat semua perubahan stok ada di <b>Persediaan → Riwayat pergerakan</b>.</li></ul>');
 G('umur', 'Barang', 'Umur stok: barang terlalu lama', 'boss', 'inventory',
   '<p>Aplikasi menghitung berapa hari setiap kiriman barang sudah ada di toko, sejak dicatat di <b>Pembelian</b> / <b>Barang masuk</b> (atau stok awal).</p><ul>' +

@@ -402,18 +402,19 @@ L.openingStock = function (pid, qty, cost) {
   L.audit(ops, 'Stok awal', p.name, num(qty) + ' ' + baseUnit(p));
   return DB.commit(ops).then(L.afterTx);
 };
-L.opname = function (counts, note) {
-  var ops = [], ref = 'OP-' + dk(Date.now()), n = 0, ctx = L.ctx();
+// awal = true: penyesuaian data awal (menyamakan stok aplikasi dengan stok fisik), tidak dihitung untung/rugi
+L.opname = function (counts, note, awal) {
+  var ops = [], ref = (awal ? 'SA-' : 'OP-') + dk(Date.now()), n = 0, ctx = L.ctx(), tp = awal ? 'sesuai_awal' : 'opname';
   counts.forEach(function (c) {
     var p = prod(c.pid); if (!p || c.counted === '' || c.counted == null) return;
     var diff = rq(nz(c.counted) - nz(p.stock)); if (!diff) return;
     var uc = nz(p.cost);
-    if (diff < 0) uc = L.lotOut(ops, ctx, p.id, -diff).cost / -diff; else L.lotIn(ops, ctx, p.id, diff, uc, 'opname', '', ref);
-    L.move(ops, p.id, diff, 'opname', '', ref, uc, note || 'Stock opname'); n++;
+    if (diff < 0) uc = L.lotOut(ops, ctx, p.id, -diff).cost / -diff; else L.lotIn(ops, ctx, p.id, diff, uc, awal ? 'awal' : 'opname', '', ref);
+    L.move(ops, p.id, diff, tp, '', ref, uc, note || (awal ? 'Penyesuaian data awal' : 'Stock opname')); n++;
   });
   L.finishCost(ops, ctx);
   ops.push({ t: 'upd', c: 'settings', id: 'main', d: { lastOpname: Date.now() } });
-  L.audit(ops, 'Stock opname', ref, n + ' produk berubah');
+  L.audit(ops, awal ? 'Penyesuaian stok data awal' : 'Stock opname', ref, n + ' produk berubah' + (awal ? ' (tidak dihitung untung/rugi)' : ''));
   return DB.commit(ops).then(function () { L.afterTx(); return n; });
 };
 /* Kemas ulang: misal 100 kg kurma curah → 50 pack 1 kg + 100 pack 500 g.

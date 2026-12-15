@@ -396,3 +396,7 @@ Umur dihitung per kiriman, sejak barang dicatat masuk (Pembelian, Barang masuk, 
 ## Menghapus produk
 
 Owner: buka produk → **🗑 Hapus**, atau **Produk → 🗑 Hapus beberapa** untuk mencentang banyak produk sekaligus. Syaratnya stok sudah 0 (kosongkan lewat Stock opname atau Lapor rusak). Laporan penjualan lama tetap utuh dan backup terunduh otomatis. Kalau produknya sama dengan produk lain yang masih dipakai, lebih baik **Gabungkan produk**; kalau hanya berhenti dijual, cukup hapus centang **Produk aktif**.
+
+## Menyamakan stok tanpa pengaruh keuangan
+
+**Persediaan → Stock opname** → isi hasil hitung fisik → centang **Penyesuaian data awal** → Simpan. Stok disamakan dengan hitungan fisik; kas, rekening, utang, laporan penjualan, dan laba rugi tidak berubah (selisih tercatat di Riwayat pergerakan sebagai "Penyesuaian data awal"). Untuk opname rutin (barang hilang/susut), jangan dicentang supaya kerugiannya tercatat.
