@@ -157,6 +157,14 @@ G('samakan-stok', 'Barang', 'Menyamakan stok dengan toko tanpa pengaruh keuangan
   '<ul><li><b>Centang</b> saat penyesuaian data: stok awal belum tepat, data lama terlewat, satuan pernah salah input.</li>' +
   '<li><b>Jangan dicentang</b> untuk opname rutin, supaya barang hilang/susut tercatat sebagai kerugian di Laba rugi.</li>' +
   '<li>Tercatat di <b>Riwayat pergerakan</b> sebagai "Penyesuaian data awal" dan di Riwayat aktivitas. Khusus owner/manager.</li></ul>');
+G('stok-supplier', 'Barang', 'Stok per supplier (satu produk dari beberapa supplier)', 'boss', 'inventory',
+  '<p>Setiap kiriman yang dicatat di <b>Pembelian</b> / <b>Barang masuk</b> menyimpan supplier asalnya, jadi satu produk bisa punya stok dari beberapa supplier sekaligus.</p><ul>' +
+  '<li><b>Persediaan → Stok</b>: di bawah nama produk tertulis <i>dari: …</i>. Kalau dari lebih dari satu supplier, jumlah per supplier ikut tampil (misal <i>dari: CV Telur Makmur 10 rak · Pak Darman 4 rak</i>).</li>' +
+  '<li><b>Persediaan → Per supplier</b>: sisa stok dikelompokkan per supplier, lengkap dengan nilai stok (owner/manager) dan tombol WA. Pilih satu supplier di kotak pilihan untuk melihat barangnya saja.</li>' +
+  '<li><b>Lot</b> pada daftar stok: umur, modal, dan supplier tiap kiriman.</li>' +
+  '<li>Stok dianggap terjual dari kiriman paling lama lebih dulu (FIFO), jadi sisa stok selalu milik kiriman terbaru.</li>' +
+  '<li>Hasil kemas ulang/sortir mengikuti supplier bahannya. Stok awal dan penyesuaian masuk kelompok <i>Tanpa supplier</i>.</li>' +
+  '<li>Penjualan per supplier: <b>Laporan → Rekap penjualan → Tampilan per supplier</b>.</li></ul>');
 G('kemas', 'Barang', 'Kemas ulang (curah → kemasan)', 'all', 'kemas',
   '<ol><li>Owner/manager: <b>Persediaan → Kemas ulang</b>. Karyawan: menu <b>🔄 Kemas</b> di HP.</li>' +
   '<li>Pilih <b>bahan</b> (barang curah / belum disortir) dan jumlah yang dipakai.</li>' +

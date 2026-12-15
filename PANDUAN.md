@@ -410,3 +410,9 @@ Owner: buka produk → **🗑 Hapus**, atau **Produk → 🗑 Hapus beberapa** u
 ## Kemas ulang / sortir oleh karyawan
 
 Karyawan punya menu **🔄 Kemas** di HP: pilih bahan (misal Telur Belum Sortir atau kurma curah), jumlah yang dipakai, lalu jumlah hasil per produk. Modal dan biaya tidak terlihat; owner/manager tetap memakai **Persediaan → Kemas ulang** (bisa mengisi biaya kemasan/tenaga). Menu ini bisa dimatikan untuk karyawan di **Pengaturan → Pengguna & hak akses** (baris *Kemas ulang / sortir*).
+
+## Stok per supplier
+
+- **Persediaan → Stok**: tulisan *dari: …* di bawah nama produk menunjukkan supplier asal sisa stok; kalau lebih dari satu supplier, jumlahnya ikut tampil.
+- **Persediaan → Per supplier**: sisa stok dikelompokkan per supplier (dengan nilai stok dan tombol WA).
+- Stok dianggap terjual dari kiriman paling lama (FIFO). Hasil kemas ulang mengikuti supplier bahannya; stok awal masuk *Tanpa supplier*.

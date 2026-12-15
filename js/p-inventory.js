@@ -5,8 +5,8 @@ page('inventory', {
   title: 'Persediaan', icon: '🏬',
   render: function (q) {
     var t = q.tab || 'stok';
-    var h = tabs('inventory', t, [['stok', 'Stok'], ['alert', 'Peringatan (' + lowStock().length + ')'], ['umur', 'Umur stok' + (function (n) { return n ? ' (' + n + ')' : ''; })(ageBadgeCount())], ['moves', 'Riwayat pergerakan'], ['repack', 'Kemas ulang'], ['opname', 'Stock opname']]);
-    return h + ({ stok: invStock, alert: invAlert, umur: invAge, moves: invMoves, repack: invRepack, opname: invOpname }[t] || invStock)(q);
+    var h = tabs('inventory', t, [['stok', 'Stok'], ['alert', 'Peringatan (' + lowStock().length + ')'], ['umur', 'Umur stok' + (function (n) { return n ? ' (' + n + ')' : ''; })(ageBadgeCount())], ['sup', 'Per supplier'], ['moves', 'Riwayat pergerakan'], ['repack', 'Kemas ulang'], ['opname', 'Stock opname']]);
+    return h + ({ stok: invStock, alert: invAlert, umur: invAge, sup: invSup, moves: invMoves, repack: invRepack, opname: invOpname }[t] || invStock)(q);
   }
 });
 function invStock(q) {
@@ -16,9 +16,10 @@ function invStock(q) {
     '<div class="stat"><div class="k">Jumlah produk aktif</div><div class="v">' + list.length + '</div></div><div class="stat"><div class="k">Stok di bawah minimum</div><div class="v ' + (lowStock().length ? 'bad' : '') + '">' + lowStock().length + '</div></div></div>' : '');
   h += '<div class="card row"><input placeholder="Cari produk / lokasi" value="' + esc(q.s || '') + '" data-enter="invFind" style="flex:1"><button class="btn o" data-act="invAdj">± Sesuaikan / rusak / hilang</button></div>';
   h += '<div class="card flat"><div class="tw"><table><tr><th>Produk</th><th>Lokasi</th><th class="num">Stok</th><th class="num">Minimum</th>' + (cost ? '<th class="num">HPP rata-rata / satuan dasar</th><th class="num">Nilai</th>' : '') + '<th>Status</th><th></th></tr>';
+  var sm = stockBySup();
   list.forEach(function (p) {
     var st = nz(p.stock), mn = minStockOf(p);
-    h += '<tr><td><b>' + esc(p.name) + '</b><div class="mu">' + esc(p.sku || '') + '</div></td><td>' + esc(p.location || '-') + '</td><td class="num"><b>' + esc(fmtQty(p, st)) + '</b>' + (unitsOf(p).length > 1 ? '<div class="mu">' + num(st) + ' ' + esc(baseUnit(p)) + '</div>' : '') + '</td>' +
+    h += '<tr><td><b>' + esc(p.name) + '</b><div class="mu">' + esc(p.sku || '') + '</div>' + supLine(p, sm) + '</td><td>' + esc(p.location || '-') + '</td><td class="num"><b>' + esc(fmtQty(p, st)) + '</b>' + (unitsOf(p).length > 1 ? '<div class="mu">' + num(st) + ' ' + esc(baseUnit(p)) + '</div>' : '') + '</td>' +
       '<td class="num">' + (mn ? esc(fmtQty(p, mn)) + (minIsAuto(p) ? '<div class="mu">otomatis</div>' : '') : '-') + '</td>' + (cost ? '<td class="num">' + rp(p.cost) + '</td><td class="num">' + rp(Math.max(0, st) * nz(p.cost)) + '</td>' : '') +
       '<td>' + (st <= 0 ? '<span class="tag bad">Habis</span>' : mn && st <= mn ? '<span class="tag warn">Hampir habis</span>' : '<span class="tag ok">Aman</span>') + '</td>' +
       '<td class="row" style="flex-wrap:nowrap">' + (cost ? '<button class="btn o sm" data-act="invLots" data-id="' + p.id + '">Lot</button>' : '') + '<a class="btn o sm" href="' + link('inventory', { tab: 'moves', pid: p.id }) + '">Riwayat</a><button class="btn o sm" data-act="invAdj" data-id="' + p.id + '">±</button></td></tr>';
@@ -56,10 +57,11 @@ function invAlert() {
 var LOT_SRC = { beli: 'Pembelian', awal: 'Stok awal', opname: 'Stock opname', koreksi: 'Koreksi', retur_jual: 'Retur pelanggan', batal_jual: 'Batal jual', kemas_masuk: 'Kemas ulang', lama: 'Stok lama' };
 ACT.invLots = function (el) {
   var p = prod(el.dataset.id), lots = sortBy(DB.all('batches').filter(function (b) { return b.pid === p.id && b.rem > 0; }), function (b) { return b.date; });
+  var pu = lotSupMap();
   var tot = sum(lots, function (b) { return b.rem; }), val = sum(lots, function (b) { return b.rem * b.cost; });
   modal('Lot stok (FIFO): ' + esc(p.name), '<p class="mu">Setiap kiriman barang disimpan sebagai lot dengan harga modalnya sendiri. Saat dijual, lot <b>paling lama keluar duluan</b>, jadi HPP memakai modal lama sampai lot itu habis, baru memakai modal baru.</p>' +
     '<div class="tw"><table class="lotT"><tr><th>#</th><th>Masuk</th><th>Sumber</th><th class="num">Masuk awal</th><th class="num">Sisa</th><th class="num">Modal / ' + esc(baseUnit(p)) + '</th><th class="num">Nilai sisa</th><th>Kedaluwarsa</th></tr>' +
-    lots.map(function (b, i) { return '<tr' + (i === 0 ? ' style="background:#effaf3"' : '') + '><td>' + (i + 1) + (i === 0 ? ' <span class="tag ok">dijual berikutnya</span>' : '') + '</td><td>' + fdate(b.date) + '</td><td>' + esc(LOT_SRC[b.src] || b.src || '') + (b.refNo ? '<div class="mu">' + esc(b.refNo) + '</div>' : '') + '</td><td class="num">' + esc(fmtQty(p, b.qty)) + '</td><td class="num"><b>' + esc(fmtQty(p, b.rem)) + '</b></td><td class="num">' + rp(b.cost) + '</td><td class="num">' + rp(b.rem * b.cost) + '</td><td>' + (b.exp ? fdate(fromDk(b.exp)) : '-') + '</td></tr>'; }).join('') +
+    lots.map(function (b, i) { return '<tr' + (i === 0 ? ' style="background:#effaf3"' : '') + '><td>' + (i + 1) + (i === 0 ? ' <span class="tag ok">dijual berikutnya</span>' : '') + '</td><td>' + fdate(b.date) + '</td><td>' + esc(LOT_SRC[b.src] || b.src || '') + (b.src === 'beli' && pu[b.ref] ? ' · <b>' + esc(supLabel(pu[b.ref])) + '</b>' : '') + (b.refNo ? '<div class="mu">' + esc(b.refNo) + '</div>' : '') + '</td><td class="num">' + esc(fmtQty(p, b.qty)) + '</td><td class="num"><b>' + esc(fmtQty(p, b.rem)) + '</b></td><td class="num">' + rp(b.cost) + '</td><td class="num">' + rp(b.rem * b.cost) + '</td><td>' + (b.exp ? fdate(fromDk(b.exp)) : '-') + '</td></tr>'; }).join('') +
     '<tr><td colspan="4"><b>Total</b></td><td class="num"><b>' + esc(fmtQty(p, tot)) + '</b></td><td class="num">rata-rata ' + rp(tot ? val / tot : 0) + '</td><td class="num"><b>' + rp(val) + '</b></td><td></td></tr></table></div>' +
     (lots.length ? '' : empty('Belum ada lot (stok kosong)')) + (Math.abs(tot - nz(p.stock)) > 0.001 ? '<div class="alert">Stok tercatat ' + esc(fmtQty(p, p.stock)) + ' berbeda dengan total lot. Selisih terjadi kalau barang dijual saat stok minus; lakukan stock opname untuk merapikan.</div>' : ''), true);
 };
