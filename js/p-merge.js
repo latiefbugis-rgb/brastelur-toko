@@ -359,3 +359,31 @@ ACT.rbGo = function (el) {
   DB.commit(ops).then(function () { closeModal(); toast('Dipulihkan: ' + names.join(', ')); go(link('products', {})); })
     .catch(function (e) { el.disabled = false; toast('Gagal: ' + (e.message || e), true); });
 };
+
+/* ---------- hapus produk (owner) ---------- */
+// Riwayat penjualan/pembelian tetap ada (nota menyimpan nama & harga sendiri). Stok harus 0 dulu,
+// supaya nilai barang yang hilang tercatat lewat stock opname / lapor rusak, bukan lenyap begitu saja.
+ACT.prodDelete = function (el) {
+  if (ME.role !== 'owner') return toast('Hanya owner yang bisa menghapus produk', true);
+  var p = DB.get('products', el.dataset.id); if (!p) return;
+  var sold = DB.all('sales').filter(function (s) { return (s.items || []).some(function (it) { return it.pid === p.id; }); }).length;
+  if (Math.abs(nz(p.stock)) > 1e-9) {
+    return modal('Hapus ' + esc(p.name), '<p>Stok produk ini masih <b>' + esc(fmtQty(p, p.stock)) + '</b>. Kosongkan dulu stoknya supaya nilainya tercatat:</p><ul>' +
+      '<li>Barangnya sudah tidak ada / rusak → <b>Persediaan → Stock opname</b> (isi jumlah fisik 0) atau <b>Lapor rusak</b>.</li>' +
+      '<li>Barangnya sama dengan produk lain yang dipakai sekarang → lebih baik <b>🔗 Gabungkan produk</b>: stok dan riwayat pindah ke produk itu.</li></ul>' +
+      '<div class="row end"><button class="btn o" data-act="closeModal">Tutup</button><button class="btn" data-act="mgList">🔗 Gabungkan produk</button></div>');
+  }
+  modal('Hapus ' + esc(p.name) + '?', '<p>Produk <b>' + esc(p.name) + '</b> akan dihapus dari daftar produk, kasir, dan pembelian.</p><ul>' +
+    '<li>Laporan penjualan lama tetap utuh' + (sold ? ' (' + sold + ' transaksi tetap tercatat dengan nama ini)' : '') + '; omzet dan laba tidak berubah.</li>' +
+    '<li>Tidak bisa dibatalkan, kecuali dipulihkan dari file backup (♻ Pulihkan produk dari backup).</li>' +
+    '<li>Kalau hanya ingin berhenti menjual, cukup hapus centang <b>Produk aktif</b>.</li></ul>' +
+    '<label class="f inl"><input type="checkbox" id="pdBk" checked> Unduh backup dulu sebelum menghapus</label>' +
+    '<div class="row end"><button class="btn o" data-act="closeModal">Batal</button><button class="btn r" id="pdGo">🗑 Hapus produk</button></div>');
+  $('pdGo').onclick = function () {
+    if ($('pdBk').checked && ACT.bkDown) ACT.bkDown();
+    var ops = [{ t: 'del', c: 'products', id: p.id }];
+    DB.all('batches').forEach(function (b) { if (b.pid === p.id) ops.push({ t: 'del', c: 'batches', id: b.id }); });
+    L.audit(ops, 'Hapus produk', p.name, sold ? sold + ' transaksi lama tetap tercatat' : '');
+    DB.commit(ops).then(function () { closeModal(); toast('Produk ' + p.name + ' dihapus'); go('#/products'); });
+  };
+};

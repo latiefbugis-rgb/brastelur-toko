@@ -392,3 +392,7 @@ Umur dihitung per kiriman, sejak barang dicatat masuk (Pembelian, Barang masuk, 
 2. Saat telur datang: catat di **Pembelian / Barang masuk** sebagai Telur Belum Sortir, misal 100 rak × Rp43.000.
 3. Saat ditimbang (boleh dicicil): **Persediaan → Kemas ulang**, bahan Telur Belum Sortir (jumlah butir yang disortir), hasil per ukuran dengan isi 1 dan jumlah dalam butir. Selisih = telur pecah (susut).
 4. Modal per butir semua ukuran sama (harga rata dibagi 30); laba per ukuran mengikuti harga jualnya.
+
+## Menghapus produk
+
+Owner: buka produk → **🗑 Hapus**. Syaratnya stok sudah 0 (kosongkan lewat Stock opname atau Lapor rusak). Laporan penjualan lama tetap utuh dan backup terunduh otomatis. Kalau produknya sama dengan produk lain yang masih dipakai, lebih baik **Gabungkan produk**; kalau hanya berhenti dijual, cukup hapus centang **Produk aktif**.

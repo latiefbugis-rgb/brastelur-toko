@@ -137,11 +137,12 @@ G('kemas', 'Barang', 'Kemas ulang (curah → kemasan)', 'boss', 'inventory',
   '<ol><li><b>Persediaan → Kemas ulang</b>. Pilih barang curah dan jumlah yang dipakai.</li>' +
   '<li>Isi hasil kemasan (misal 1 kg, 500 g, 250 g), biaya kemasan/tenaga, dan susut bila ada.</li>' +
   '<li>Simpan: stok curah berkurang, stok kemasan bertambah, modal kemasan dihitung otomatis. Tidak ada stok ganda.</li></ol>');
-G('gabung', 'Barang', 'Gabung, pisah & pulihkan produk', 'boss', 'products',
+G('gabung', 'Barang', 'Gabung, pisah, hapus & pulihkan produk', 'boss', 'products',
   '<ul><li><b>Produk → 🔗 Gabungkan produk</b>: menyatukan produk yang terpisah (misal TA Kampung rak / ½ rak / butir). Riwayat & stok ikut pindah, omzet tidak berubah. Backup terunduh otomatis.</li>' +
   '<li><b>✂ Pisahkan</b>: kebalikan gabung, isi stok fisik tiap produk hasil pisah.</li>' +
   '<li><b>♻ Pulihkan produk dari backup</b>: mengembalikan produk yang terhapus karena digabung.</li>' +
-  '<li>Hanya ingin berhenti menjual? Hapus centang <b>Produk aktif</b>; laporan lama tetap ada.</li></ul>');
+  '<li>Hanya ingin berhenti menjual? Hapus centang <b>Produk aktif</b>; laporan lama tetap ada.</li>' +
+  '<li><b>🗑 Hapus</b> (owner, di formulir produk): untuk produk lama yang tidak dipakai lagi. Stok harus 0 dulu (stock opname / lapor rusak). Laporan penjualan lama tetap utuh. Backup terunduh otomatis.</li></ul>');
 
 /* ---------- Uang ---------- */
 G('qris', 'Uang', 'Alur QRIS sampai dana masuk rekening', 'boss', 'finance',
