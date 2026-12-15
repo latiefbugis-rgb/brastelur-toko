@@ -71,6 +71,18 @@ G('shift', 'Kasir', 'Buka & tutup shift (ganti kasir)', 'all', 'pos',
 G('retur', 'Kasir', 'Membatalkan & retur penjualan', 'all', 'pos',
   '<ul><li><b>Kasir → Riwayat transaksi</b> → buka nota.</li><li><b>Batalkan</b>: untuk transaksi yang salah input. Stok, uang, dan piutang dikembalikan.</li>' +
   '<li><b>Retur</b>: pelanggan mengembalikan sebagian barang. Pilih barangnya dan cara pengembalian uang.</li></ul>');
+G('salah-ambil', 'Kasir', 'Salah ambil barang (tercatat A, diberikan B)', 'all', 'pos',
+  '<p><b>A. Ketahuan cepat (hari itu juga): batalkan lalu input ulang</b> — cara paling rapi.</p><ol>' +
+  '<li><b>Kasir → Riwayat transaksi</b> → buka nota → <b>Batalkan</b>, alasan misal <i>"salah produk, seharusnya B"</i>. Stok A kembali, uang yang tercatat dikeluarkan dulu dari akunnya.</li>' +
+  '<li>Buat transaksi baru dengan <b>produk B</b> dan cara bayar yang sama. Stok B berkurang, uang tercatat lagi.</li>' +
+  '<li>Harga A dan B berbeda? Tagih kekurangannya atau kembalikan kelebihannya. Kalau tidak ditagih, beri <b>diskon</b> di transaksi baru supaya totalnya sama dengan yang sudah dibayar.</li></ol>' +
+  '<p class="mu">Hasil: stok A &amp; B benar, laporan penjualan mencatat B, saldo laci/rekening tetap cocok. Tombol Batalkan hanya untuk owner/manager; kasir cukup melapor.</p>' +
+  '<p><b>B. Baru ketahuan belakangan (misal saat stock opname)</b></p><ol>' +
+  '<li><b>Persediaan → Stock opname</b>: isi jumlah fisik produk A (stok aplikasi kurang) dan produk B (stok aplikasi lebih).</li>' +
+  '<li>Simpan <b>tanpa</b> mencentang <i>Penyesuaian data awal</i>, supaya selisih modal A dan B tercatat di laba rugi.</li></ol>' +
+  '<p class="mu">Kekurangan cara B: laporan penjualan tetap mencatat A yang terjual. Stok benar, rekap produk sedikit meleset.</p>' +
+  '<p><b>Supaya jarang terjadi</b></p><ul><li>Bedakan produk yang mirip dengan <b>kode kasir</b> (TRB, TRS) atau foto produk.</li>' +
+  '<li>Biasakan mencocokkan isi keranjang dengan barang yang diserahkan sebelum menekan <b>Bayar</b>.</li></ul>');
 G('piutang', 'Kasir', 'Piutang pelanggan & tagihan lewat WhatsApp', 'all', 'pos',
   '<ul><li>Daftar ada di <b>Kasir → Piutang pelanggan</b>.</li><li>Tekan tombol WhatsApp pada pelanggan (atau <b>Tagih utang via WA</b> di menu Pelanggan) untuk mengirim pengingat.</li>' +
   '<li>Saat pelanggan membayar: <b>Terima pembayaran</b>, pilih akun (laci/rekening). Bisa dicicil.</li></ul>');

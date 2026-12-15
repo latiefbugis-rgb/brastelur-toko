@@ -400,3 +400,9 @@ Owner: buka produk → **🗑 Hapus**, atau **Produk → 🗑 Hapus beberapa** u
 ## Menyamakan stok tanpa pengaruh keuangan
 
 **Persediaan → Stock opname** → isi hasil hitung fisik → centang **Penyesuaian data awal** → Simpan. Stok disamakan dengan hitungan fisik; kas, rekening, utang, laporan penjualan, dan laba rugi tidak berubah (selisih tercatat di Riwayat pergerakan sebagai "Penyesuaian data awal"). Untuk opname rutin (barang hilang/susut), jangan dicentang supaya kerugiannya tercatat.
+
+## Salah ambil barang (tercatat A, diberikan B)
+
+- **Ketahuan hari itu:** Kasir → Riwayat transaksi → buka nota → **Batalkan** (owner/manager), lalu buat transaksi baru dengan produk B. Selisih harga ditagih/dikembalikan, atau beri diskon supaya total sama.
+- **Ketahuan belakangan:** Persediaan → Stock opname, isi jumlah fisik A dan B, simpan tanpa centang *Penyesuaian data awal*. Laporan penjualan tetap mencatat A.
+- Cegah dengan kode kasir/foto produk dan cek keranjang sebelum Bayar.
