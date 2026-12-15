@@ -137,6 +137,15 @@ G('kemas', 'Barang', 'Kemas ulang (curah → kemasan)', 'boss', 'inventory',
   '<ol><li><b>Persediaan → Kemas ulang</b>. Pilih barang curah dan jumlah yang dipakai.</li>' +
   '<li>Isi hasil kemasan (misal 1 kg, 500 g, 250 g), biaya kemasan/tenaga, dan susut bila ada.</li>' +
   '<li>Simpan: stok curah berkurang, stok kemasan bertambah, modal kemasan dihitung otomatis. Tidak ada stok ganda.</li></ol>');
+G('hapus', 'Barang', 'Menghapus produk lama', 'boss', 'products',
+  '<p>Untuk produk yang namanya sudah diganti / tidak akan dipakai lagi. Tombol ini hanya untuk <b>owner</b>.</p><ol>' +
+  '<li>Buka <b>Produk</b> → pilih produk lama → tekan <b>🗑 Hapus</b> di bagian bawah formulir.</li>' +
+  '<li>Kalau stoknya belum 0, aplikasi menolak dan menampilkan sisa stok. Kosongkan dulu:<ul>' +
+  '<li>Barangnya sudah tidak ada → <b>Persediaan → Stock opname</b>, isi jumlah fisik <b>0</b>, atau <b>Lapor rusak</b>.</li>' +
+  '<li>Barangnya sama dengan produk bernama baru → pakai <b>🔗 Gabungkan produk</b> (stok &amp; riwayat pindah, nama lama tetap dikenali saat impor).</li></ul></li>' +
+  '<li>Periksa konfirmasi, biarkan centang <b>Unduh backup dulu</b>, lalu tekan <b>🗑 Hapus produk</b>.</li></ol>' +
+  '<p><b>Yang tetap aman:</b> omzet, laba, jumlah transaksi, rekap, dan riwayat kasir tidak berubah; transaksi lama tetap tercatat dengan nama lamanya.</p>' +
+  '<p class="mu">Terhapus tidak sengaja? Kembalikan lewat <b>Produk → 🔗 Gabungkan produk → ♻ Pulihkan produk dari backup</b> memakai file backup tadi. Hanya ingin berhenti menjual? Cukup hapus centang <b>Produk aktif</b>.</p>');
 G('gabung', 'Barang', 'Gabung, pisah, hapus & pulihkan produk', 'boss', 'products',
   '<ul><li><b>Produk → 🔗 Gabungkan produk</b>: menyatukan produk yang terpisah (misal TA Kampung rak / ½ rak / butir). Riwayat & stok ikut pindah, omzet tidak berubah. Backup terunduh otomatis.</li>' +
   '<li><b>✂ Pisahkan</b>: kebalikan gabung, isi stok fisik tiap produk hasil pisah.</li>' +
