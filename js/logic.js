@@ -119,7 +119,24 @@ function fmtQty(p, q) {
   return (neg ? '-' : '') + parts.join(' ');
 }
 function baseUnit(p) { return unitsOf(p)[0].n; }
-function lowStock() { return DB.all('products').filter(function (p) { return p.active !== false && nz(p.minStock) > 0 && nz(p.stock) <= nz(p.minStock); }); }
+/* Stok minimum otomatis = rata-rata terjual per hari (30 hari terakhir) × hari cadangan (bawaan 2 hari).
+   Produk yang belum punya riwayat penjualan memakai stok minimum manual dari data produk. */
+function minDays() { var s = DB.get('settings', 'main') || {}; return nz(s.minDays) > 0 ? nz(s.minDays) : 2; }
+var _perDayC = { k: '', m: {} };
+function perDayMap() {
+  var k = Object.keys(DB.cache.sales || {}).length + ':' + Object.keys(DB.cache.returns || {}).length + ':' + Math.floor(Date.now() / 600000);
+  if (_perDayC.k !== k) { var m = {}; L.productSales(period({ p: '30d' })).forEach(function (x) { m[x.pid] = Math.max(0, x.qty); }); _perDayC = { k: k, m: m }; }
+  return _perDayC.m;
+}
+// rata-rata terjual per hari (satuan dasar); produk baru dibagi umurnya (minimal 7 hari) supaya tidak terlalu kecil
+function perDayOf(p) {
+  var q = perDayMap()[p.id] || 0; if (!q) return 0;
+  var age = p.created ? Math.max(1, Math.ceil((Date.now() - p.created) / DAY)) : 30;
+  return q / Math.min(30, Math.max(7, age));
+}
+function minIsAuto(p) { return perDayOf(p) > 0; }
+function minStockOf(p) { var d = perDayOf(p); return d > 0 ? Math.ceil(d * minDays() - 1e-9) : nz(p.minStock); }
+function lowStock() { return DB.all('products').filter(function (p) { var mn = minStockOf(p); return p.active !== false && mn > 0 && nz(p.stock) <= mn; }); }
 function stockValue() { return sum(DB.all('products'), function (p) { return Math.max(0, nz(p.stock)) * nz(p.cost); }); }
 function findByCode(code) {
   code = String(code || '').trim().toLowerCase(); if (!code) return null;

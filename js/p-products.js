@@ -21,7 +21,7 @@ page('products', {
         '<td>' + unitsOf(p).map(function (x) { return esc(x.n) + (x.f !== 1 ? '=' + num(x.f) : ''); }).join(', ') + '</td>' +
         '<td class="num">' + rp(ret) + '<div class="mu">/' + esc(u.n) + '</div></td><td class="num">' + rp(priceOf(p, u.n, 'grosir')) + '</td><td class="num">' + rp(priceOf(p, u.n, 'reseller')) + '</td>' +
         (cost ? '<td class="num">' + rp(modal_) + '</td><td class="num ' + (ret && (ret - modal_) / ret < 0.05 ? 'bad' : '') + '">' + (ret ? pct((ret - modal_) / ret) : '-') + '</td>' : '') +
-        '<td class="num ' + (nz(p.stock) <= nz(p.minStock) ? 'bad' : '') + '">' + esc(fmtQty(p, p.stock)) + '</td></tr>';
+        '<td class="num ' + (nz(p.stock) <= minStockOf(p) ? 'bad' : '') + '">' + esc(fmtQty(p, p.stock)) + '</td></tr>';
     });
     return h + '</table>' + (list.length ? '' : empty('Belum ada produk. Klik "+ Produk".')) + '</div></div><div class="mu">' + list.length + ' produk</div>';
   }
@@ -54,7 +54,7 @@ function prodForm(isNew) {
   if (cost) h += pfCostBox(p, isNew);
   h += '<div class="fr" style="margin-top:10px">' + fld('Satuan default di kasir', '<select name="saleUnit">' + opt(p.units.map(function (u) { return u.n; }), p.saleUnit || p.units[0].n) + '</select>') +
     fld('Satuan default pembelian', '<select name="buyUnit">' + opt(p.units.map(function (u) { return u.n; }), p.buyUnit || p.units[p.units.length - 1].n) + '</select>') +
-    fld('Stok minimum (' + p.units[0].n + ')', inp('minStock', p.minStock || 0, 'number')) + fld('Lokasi simpan', inp('location', p.location || '', 'text', 'placeholder="Rak A / Gudang"')) + '</div>' +
+    fld('Stok minimum manual (' + p.units[0].n + ')', inp('minStock', p.minStock || 0, 'number') + (function () { var o = p.id && DB.get('products', p.id); return '<small class="mu" style="display:block;margin-top:3px">' + (o && minIsAuto(o) ? 'Sekarang otomatis: <b>' + esc(fmtQty(o, minStockOf(o))) + '</b> (rata-rata ' + esc(fmtQty(o, r2(perDayOf(o)))) + '/hari × ' + minDays() + ' hari). Angka manual dipakai kalau belum ada penjualan.' : 'Dipakai sampai ada data penjualan. Setelah itu dihitung otomatis dari rata-rata penjualan × ' + minDays() + ' hari.') + '</small>'; })()) + fld('Lokasi simpan', inp('location', p.location || '', 'text', 'placeholder="Rak A / Gudang"')) + '</div>' +
     '<div class="fr">' + fld('Umur ideal stok (hari)', inp('maxAge', p.maxAge || '', 'number', 'min="1" step="1" placeholder="ikut kategori: ' + ageOfCat(p.cat) + ' hari"')) + '<p class="mu" style="align-self:end;font-size:12px;margin:0 0 10px">Batas lama barang di toko sejak masuk dari supplier. Kosongkan untuk memakai umur ideal kategori (atur di Persediaan → Umur stok).</p></div>';
   h += '<div class="fr">' + fld('Ikon (emoji)', inp('icon', p.icon || '', 'text', 'maxlength="4" placeholder="🥚"')) + fld('Foto produk', '<div class="row"><label class="btn o sm">📷 Ambil foto<input type="file" accept="image/*" capture="environment" class="pfPh" hidden></label><label class="btn o sm">🖼 Dari galeri<input type="file" accept="image/*" class="pfPh" hidden></label></div>') +
     '<label class="f inl" style="margin-top:20px"><input type="checkbox" name="active"' + (p.active !== false ? ' checked' : '') + '> Produk aktif (dijual)</label></div>' +

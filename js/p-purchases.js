@@ -109,7 +109,7 @@ function puAutoPO() {
   var low = lowStock(); if (!low.length) return;
   var bySup = groupBy(low, function (p) { return p.lastSup || ''; }), sup = Object.keys(bySup)[0];
   PU = { id: '', supId: sup, items: bySup[sup].map(function (p) {
-    var u = unitOf(p, p.buyUnit), need = Math.max(nz(p.minStock) * 2 - nz(p.stock), u.f);
+    var u = unitOf(p, p.buyUnit), need = Math.max(minStockOf(p) * 2 - nz(p.stock), u.f);
     return { pid: p.id, unit: u.n, qty: Math.ceil(need / u.f), price: r2(nz(p.lastBuy) * u.f), exp: '' };
   }), extra: {}, disc: 0, note: 'Dari peringatan stok minimum', payAmt: 0, payAcc: accFor('transfer'), dueDate: '' };
   puForm();

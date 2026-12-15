@@ -17,9 +17,9 @@ function invStock(q) {
   h += '<div class="card row"><input placeholder="Cari produk / lokasi" value="' + esc(q.s || '') + '" data-enter="invFind" style="flex:1"><button class="btn o" data-act="invAdj">± Sesuaikan / rusak / hilang</button></div>';
   h += '<div class="card flat"><div class="tw"><table><tr><th>Produk</th><th>Lokasi</th><th class="num">Stok</th><th class="num">Minimum</th>' + (cost ? '<th class="num">HPP rata-rata / satuan dasar</th><th class="num">Nilai</th>' : '') + '<th>Status</th><th></th></tr>';
   list.forEach(function (p) {
-    var st = nz(p.stock), mn = nz(p.minStock);
+    var st = nz(p.stock), mn = minStockOf(p);
     h += '<tr><td><b>' + esc(p.name) + '</b><div class="mu">' + esc(p.sku || '') + '</div></td><td>' + esc(p.location || '-') + '</td><td class="num"><b>' + esc(fmtQty(p, st)) + '</b>' + (unitsOf(p).length > 1 ? '<div class="mu">' + num(st) + ' ' + esc(baseUnit(p)) + '</div>' : '') + '</td>' +
-      '<td class="num">' + (mn ? esc(fmtQty(p, mn)) : '-') + '</td>' + (cost ? '<td class="num">' + rp(p.cost) + '</td><td class="num">' + rp(Math.max(0, st) * nz(p.cost)) + '</td>' : '') +
+      '<td class="num">' + (mn ? esc(fmtQty(p, mn)) + (minIsAuto(p) ? '<div class="mu">otomatis</div>' : '') : '-') + '</td>' + (cost ? '<td class="num">' + rp(p.cost) + '</td><td class="num">' + rp(Math.max(0, st) * nz(p.cost)) + '</td>' : '') +
       '<td>' + (st <= 0 ? '<span class="tag bad">Habis</span>' : mn && st <= mn ? '<span class="tag warn">Hampir habis</span>' : '<span class="tag ok">Aman</span>') + '</td>' +
       '<td class="row" style="flex-wrap:nowrap">' + (cost ? '<button class="btn o sm" data-act="invLots" data-id="' + p.id + '">Lot</button>' : '') + '<a class="btn o sm" href="' + link('inventory', { tab: 'moves', pid: p.id }) + '">Riwayat</a><button class="btn o sm" data-act="invAdj" data-id="' + p.id + '">±</button></td></tr>';
   });
@@ -27,15 +27,16 @@ function invStock(q) {
 }
 ACT.invFind = function (el) { go(link('inventory', Object.assign({}, CUR.q, { s: el.value }))); };
 function invAlert() {
-  var low = sortBy(lowStock(), function (p) { return nz(p.stock) / Math.max(1, nz(p.minStock)); });
-  var h = '<div class="card"><h3>Stok di bawah batas minimum</h3>';
+  var low = sortBy(lowStock(), function (p) { return nz(p.stock) / Math.max(1, minStockOf(p)); });
+  var h = '<div class="card"><h3>Stok di bawah batas minimum</h3><p class="mu">Batas minimum dihitung otomatis: rata-rata terjual per hari (30 hari terakhir) × hari cadangan. Produk yang belum pernah terjual memakai stok minimum manual di data produk.</p>' +
+    (isBoss() ? '<div class="row" style="margin-bottom:10px"><label class="f" style="margin:0"><span>Cadangan stok (hari)</span><input type="number" id="minDaysIn" min="1" max="30" step="1" value="' + minDays() + '" style="width:90px"></label><button class="btn o sm" data-act="minDaysSave" style="align-self:end">Simpan</button></div>' : '');
   if (!low.length) h += '<p class="mu">Semua stok aman.</p>';
   else {
     h += '<div class="tw"><table><tr><th>Produk</th><th class="num">Stok</th><th class="num">Minimum</th><th class="num">Rata-rata terjual / hari (30 hr)</th><th class="num">Cukup untuk</th><th>Supplier terakhir</th></tr>';
     var ps = L.productSales(period({ p: '30d' })), bym = {}; ps.forEach(function (x) { bym[x.pid] = x; });
     low.forEach(function (p) {
-      var perDay = (bym[p.id] ? bym[p.id].qty : 0) / 30, sup = DB.get('suppliers', p.lastSup);
-      h += '<tr><td><b>' + esc(p.name) + '</b></td><td class="num bad">' + esc(fmtQty(p, p.stock)) + '</td><td class="num">' + esc(fmtQty(p, p.minStock)) + '</td><td class="num">' + (perDay ? esc(fmtQty(p, r2(perDay))) : '-') + '</td>' +
+      var perDay = perDayOf(p), sup = DB.get('suppliers', p.lastSup);
+      h += '<tr><td><b>' + esc(p.name) + '</b></td><td class="num bad">' + esc(fmtQty(p, p.stock)) + '</td><td class="num">' + esc(fmtQty(p, minStockOf(p))) + (minIsAuto(p) ? '' : '<div class="mu">manual</div>') + '</td><td class="num">' + (perDay ? esc(fmtQty(p, r2(perDay))) : '-') + '</td>' +
         '<td class="num">' + (perDay ? num(Math.max(0, p.stock) / perDay, 0) + ' hari' : '-') + '</td><td>' + (sup ? esc(sup.name) + (sup.wa ? ' <a target="_blank" rel="noopener" href="' + esc(waLink(sup.wa, 'Assalamualaikum, mau pesan ' + p.name + '. Apakah ready?')) + '">WA</a>' : '') : '-') + '</td></tr>';
     });
     h += '</table></div><div class="row end" style="margin-top:10px"><a class="btn" href="' + link('purchases', { tab: 'po', auto: 1 }) + '">Buat PO dari daftar ini</a></div>';
@@ -182,3 +183,7 @@ ACT.opPrint = function () {
 
 /* Kemas ulang / sortir untuk karyawan (tanpa modal & biaya). Owner/manager memakai tab Persediaan → Kemas ulang. */
 page('kemas', { title: 'Kemas ulang / sortir', icon: '🔄', short: 'Kemas', render: function () { return invRepack(); } });
+ACT.minDaysSave = function () {
+  var d = Math.round(nz($('minDaysIn').value)); if (d < 1 || d > 30) return toast('Isi 1–30 hari', true);
+  DB.upd('settings', 'main', { minDays: d }).then(function () { _perDayC.k = ''; toast('Stok minimum sekarang untuk ' + d + ' hari penjualan'); rerender(); });
+};
