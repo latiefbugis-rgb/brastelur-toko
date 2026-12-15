@@ -126,7 +126,7 @@ G('umur', 'Barang', 'Umur stok: barang terlalu lama', 'boss', 'inventory',
   '<li><b>🐢 Lambat</b>: dengan kecepatan jual 30 hari terakhir, stok baru habis setelah lewat umur ideal. Kurangi jumlah pembelian berikutnya.</li>' +
   '<li>Ketuk nama produk untuk melihat umur tiap kiriman. Barang lama yang sudah rusak/habis dicatat lewat Lapor rusak atau Stock opname.</li></ul>' +
   '<p class="mu">Peringatan juga muncul di dashboard dan angka merah di menu Persediaan.</p>');
-G('sortir', 'Barang', 'Telur datang belum disortir (harga rata)', 'boss', 'inventory',
+G('sortir', 'Barang', 'Telur datang belum disortir (harga rata)', 'all', 'kemas',
   '<p>Untuk kiriman telur dengan harga rata (misal 100 rak × Rp43.000) yang baru ditimbang/disortir setelah datang, bahkan esok harinya.</p>' +
   '<p><b>Sekali saja: buat produk "Telur Belum Sortir"</b></p><ol>' +
   '<li><b>Produk → + Produk</b>. Nama <i>Telur Belum Sortir</i>, kategori <i>Telur</i>.</li>' +
@@ -137,7 +137,7 @@ G('sortir', 'Barang', 'Telur datang belum disortir (harga rata)', 'boss', 'inven
   '<li><b>Pembelian</b> atau <b>Barang masuk</b>: pilih <i>Telur Belum Sortir</i>, isi 100 rak × 43.000, pembayaran / jatuh tempo.</li>' +
   '<li>Utang supplier, stok, dan modal langsung benar walaupun telur belum ditimbang.</li></ul>' +
   '<p><b>2. Saat ditimbang &amp; disortir (boleh dicicil beberapa hari)</b></p><ol>' +
-  '<li><b>Persediaan → Kemas ulang</b>. Bahan: <i>Telur Belum Sortir</i>, isi jumlah butir yang sudah disortir (misal 1.200 butir = 40 rak).</li>' +
+  '<li><b>Persediaan → Kemas ulang</b> (karyawan: menu <b>🔄 Kemas</b>). Bahan: <i>Telur Belum Sortir</i>, isi jumlah butir yang sudah disortir (misal 1.200 butir = 40 rak).</li>' +
   '<li>Tambah <b>Produk hasil</b> per ukuran. Isi per satuan dasar = <b>1</b>; jumlah hasil dalam butir (misal Jumbo 300, Besar 540, Sedang 330, Kecil 24).</li>' +
   '<li>Selisih dengan bahan (telur pecah/retak) otomatis tercatat sebagai <b>susut</b>.</li>' +
   '<li><b>Simpan kemas ulang</b>. Stok belum sortir berkurang, stok tiap ukuran bertambah, tidak dobel. Sisa yang belum ditimbang tetap di Telur Belum Sortir untuk disortir berikutnya.</li></ol>' +
@@ -145,7 +145,7 @@ G('sortir', 'Barang', 'Telur datang belum disortir (harga rata)', 'boss', 'inven
   '<li>Modal per butir semua ukuran sama (43.000 ÷ 30 = Rp1.433), ditambah bagian dari telur yang pecah. Laba tiap ukuran berbeda karena harga jualnya berbeda.</li>' +
   '<li>Rekap penjualan per supplier tetap menghitung semua ukuran ke supplier telur itu.</li>' +
   '<li>Umur stok hasil sortir dihitung dari tanggal kemas ulang, jadi sortir secepatnya.</li></ul>' +
-  '<p class="mu">Kemas ulang hanya bisa dibuka owner/manager. Kalau karyawan yang menimbang, catat hasil timbangan di kertas/WA lalu owner/manager memasukkannya.</p>');
+  '<p class="mu">Karyawan bisa mencatat sendiri lewat menu <b>🔄 Kemas</b> di HP (hanya jumlah; modal dan biaya tidak terlihat). Owner/manager memakai <b>Persediaan → Kemas ulang</b>.</p>');
 G('samakan-stok', 'Barang', 'Menyamakan stok dengan toko tanpa pengaruh keuangan', 'boss', 'inventory',
   '<p>Untuk masa penyesuaian data: stok di aplikasi disamakan dengan barang yang benar-benar ada di toko, tanpa mengubah keuangan.</p><ol>' +
   '<li>Buka <b>Persediaan → Stock opname</b>. Saring per kategori bila perlu.</li>' +
@@ -157,10 +157,13 @@ G('samakan-stok', 'Barang', 'Menyamakan stok dengan toko tanpa pengaruh keuangan
   '<ul><li><b>Centang</b> saat penyesuaian data: stok awal belum tepat, data lama terlewat, satuan pernah salah input.</li>' +
   '<li><b>Jangan dicentang</b> untuk opname rutin, supaya barang hilang/susut tercatat sebagai kerugian di Laba rugi.</li>' +
   '<li>Tercatat di <b>Riwayat pergerakan</b> sebagai "Penyesuaian data awal" dan di Riwayat aktivitas. Khusus owner/manager.</li></ul>');
-G('kemas', 'Barang', 'Kemas ulang (curah → kemasan)', 'boss', 'inventory',
-  '<ol><li><b>Persediaan → Kemas ulang</b>. Pilih barang curah dan jumlah yang dipakai.</li>' +
-  '<li>Isi hasil kemasan (misal 1 kg, 500 g, 250 g), biaya kemasan/tenaga, dan susut bila ada.</li>' +
-  '<li>Simpan: stok curah berkurang, stok kemasan bertambah, modal kemasan dihitung otomatis. Tidak ada stok ganda.</li></ol>');
+G('kemas', 'Barang', 'Kemas ulang (curah → kemasan)', 'all', 'kemas',
+  '<ol><li>Owner/manager: <b>Persediaan → Kemas ulang</b>. Karyawan: menu <b>🔄 Kemas</b> di HP.</li>' +
+  '<li>Pilih <b>bahan</b> (barang curah / belum disortir) dan jumlah yang dipakai.</li>' +
+  '<li>Isi <b>produk hasil</b>, isi per satuan, dan jumlah hasil (misal 1 kg, 500 g, 250 g; atau telur per ukuran). Selisihnya tercatat sebagai susut.</li>' +
+  '<li>Owner/manager bisa mengisi biaya kemasan/tenaga; karyawan cukup mengisi jumlah.</li>' +
+  '<li>Simpan: stok bahan berkurang, stok hasil bertambah, modal hasil dihitung otomatis. Tidak ada stok ganda.</li></ol>' +
+  '<p class="mu">Produk hasil harus sudah dibuat di menu Produk (oleh owner/manager). Menu Kemas untuk karyawan bisa dimatikan di Pengaturan → Pengguna &amp; hak akses.</p>');
 G('hapus', 'Barang', 'Menghapus produk lama', 'boss', 'products',
   '<p>Untuk produk yang namanya sudah diganti / tidak akan dipakai lagi. Tombol ini hanya untuk <b>owner</b>.</p><ol>' +
   '<li>Buka <b>Produk</b> → pilih produk lama → tekan <b>🗑 Hapus</b> di bagian bawah formulir.</li>' +

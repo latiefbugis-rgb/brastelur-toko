@@ -19,6 +19,15 @@ function navBadges() {
 function loadScript(src) { return new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { bad(new Error('Gagal memuat ' + src)); }; document.head.appendChild(s); }); }
 function startApp() {
   DB.onChange = rerender;
+  // sekali saja: menu baru "Kemas ulang / sortir" diizinkan untuk karyawan (owner bisa mematikannya di Pengaturan → Pengguna & hak akses)
+  try {
+    var st = DB.get('settings', 'main');
+    if (ME.role === 'owner' && st && st.roles && st.roles.karyawan && !st.kemasInit) {
+      var roles = JSON.parse(JSON.stringify(st.roles));
+      if (roles.karyawan.mods.indexOf('kemas') < 0) roles.karyawan.mods.push('kemas');
+      DB.commit([{ t: 'upd', c: 'settings', id: 'main', d: { roles: roles, kemasInit: true } }]);
+    }
+  } catch (e) { console.warn(e); }
   render();
 }
 function showLogin(msg) {

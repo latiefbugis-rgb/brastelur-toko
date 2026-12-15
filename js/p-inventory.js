@@ -116,7 +116,7 @@ function invRepack() {
         '<td><button class="icon" data-act="rpDel" data-i="' + i + '">✕</button></td></tr>';
     });
     h += '</table><button class="btn o sm" data-act="rpAdd">+ Hasil kemasan</button>';
-    h += '<div class="fr" style="margin-top:10px">' + fld('Biaya kemasan (Rp)', '<input type="number" step="any" id="rpK" value="' + (RP.extra.kemasan || '') + '" data-ch="rpChange">') +
+    if (isBoss()) h += '<div class="fr" style="margin-top:10px">' + fld('Biaya kemasan (Rp)', '<input type="number" step="any" id="rpK" value="' + (RP.extra.kemasan || '') + '" data-ch="rpChange">') +
       fld('Biaya tenaga (Rp)', '<input type="number" step="any" id="rpT" value="' + (RP.extra.tenaga || '') + '" data-ch="rpChange">') + fld('Biaya lain (Rp)', '<input type="number" step="any" id="rpL" value="' + (RP.extra.lain || '') + '" data-ch="rpChange">') +
       fld('Biaya dibayar dari', '<select id="rpAcc">' + opt(accs().map(function (a) { return { v: a.id, l: a.name }; }), '', 'Tidak (sudah dibayar sebelumnya)') + '</select>') + '</div>';
     var c = L.calcRepack(RP);
@@ -145,7 +145,8 @@ ACT.rpChange = function () { rpRead(); render(); };
 ACT.rpAdd = function () { rpRead(); RP.outs.push({ pid: '', size: 0, qty: 0 }); render(); };
 ACT.rpDel = function (el) { rpRead(); RP.outs.splice(+el.dataset.i, 1); render(); };
 ACT.rpSave = function () {
-  rpRead(); var d = Object.assign({}, RP, { payAcc: $('rpAcc').value });
+  rpRead(); var d = Object.assign({}, RP, { payAcc: $('rpAcc') ? $('rpAcc').value : '' });
+  if (!isBoss()) d.extra = {};
   try { L.repack(d).then(function () { RP = { src: '', qty: 0, outs: [], extra: {} }; toast('Kemas ulang tersimpan'); render(); }); } catch (e) { toast(e.message, true); }
 };
 
@@ -178,3 +179,6 @@ ACT.opPrint = function () {
   printHTML('<div style="padding:10mm;font:12px sans-serif;color:#000"><h2>Lembar stock opname ' + esc(S().storeName) + ' · ' + fdate(Date.now()) + '</h2><table border="1" cellspacing="0" cellpadding="4" style="width:100%"><tr><th>Lokasi</th><th>Produk</th><th>Satuan</th><th>Hasil hitung</th><th>Catatan</th></tr>' +
     ps.map(function (p) { return '<tr><td>' + esc(p.location || '') + '</td><td>' + esc(p.name) + '</td><td>' + esc(baseUnit(p)) + '</td><td style="width:25%"></td><td style="width:25%"></td></tr>'; }).join('') + '</table></div>');
 };
+
+/* Kemas ulang / sortir untuk karyawan (tanpa modal & biaya). Owner/manager memakai tab Persediaan → Kemas ulang. */
+page('kemas', { title: 'Kemas ulang / sortir', icon: '🔄', short: 'Kemas', render: function () { return invRepack(); } });

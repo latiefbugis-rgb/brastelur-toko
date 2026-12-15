@@ -406,3 +406,7 @@ Owner: buka produk → **🗑 Hapus**, atau **Produk → 🗑 Hapus beberapa** u
 - **Ketahuan hari itu:** Kasir → Riwayat transaksi → buka nota → **Batalkan** (owner/manager), lalu buat transaksi baru dengan produk B. Selisih harga ditagih/dikembalikan, atau beri diskon supaya total sama.
 - **Ketahuan belakangan:** Persediaan → Stock opname, isi jumlah fisik A dan B, simpan tanpa centang *Penyesuaian data awal*. Laporan penjualan tetap mencatat A.
 - Cegah dengan kode kasir/foto produk dan cek keranjang sebelum Bayar.
+
+## Kemas ulang / sortir oleh karyawan
+
+Karyawan punya menu **🔄 Kemas** di HP: pilih bahan (misal Telur Belum Sortir atau kurma curah), jumlah yang dipakai, lalu jumlah hasil per produk. Modal dan biaya tidak terlihat; owner/manager tetap memakai **Persediaan → Kemas ulang** (bisa mengisi biaya kemasan/tenaga). Menu ini bisa dimatikan untuk karyawan di **Pengaturan → Pengguna & hak akses** (baris *Kemas ulang / sortir*).

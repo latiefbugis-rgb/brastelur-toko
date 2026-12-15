@@ -194,7 +194,7 @@ DB.listen = function () {
 var MODULES = [
   { id: 'dashboard', l: 'Dashboard' }, { id: 'pos', l: 'Kasir (POS)' }, { id: 'products', l: 'Produk' }, { id: 'inventory', l: 'Persediaan' },
   { id: 'purchases', l: 'Pembelian & Supplier' }, { id: 'finance', l: 'Keuangan' }, { id: 'customers', l: 'Pelanggan' }, { id: 'resellers', l: 'Reseller & Dropship' },
-  { id: 'terima', l: 'Barang masuk (input cepat)' }, { id: 'marketing', l: 'Pemasaran' }, { id: 'team', l: 'Karyawan' }, { id: 'control', l: 'Kontrol tugas' }, { id: 'kasbon', l: 'Kasbon' }, { id: 'antar', l: 'Pengantaran' }, { id: 'mytasks', l: 'Tugas saya' }, { id: 'sop', l: 'SOP & alur kerja' }, { id: 'ops', l: 'Operasional' },
+  { id: 'terima', l: 'Barang masuk (input cepat)' }, { id: 'kemas', l: 'Kemas ulang / sortir' }, { id: 'marketing', l: 'Pemasaran' }, { id: 'team', l: 'Karyawan' }, { id: 'control', l: 'Kontrol tugas' }, { id: 'kasbon', l: 'Kasbon' }, { id: 'antar', l: 'Pengantaran' }, { id: 'mytasks', l: 'Tugas saya' }, { id: 'sop', l: 'SOP & alur kerja' }, { id: 'ops', l: 'Operasional' },
   { id: 'reports', l: 'Laporan' }, { id: 'settings', l: 'Pengaturan' }
 ];
 /* Tiga tingkat pengguna:
@@ -225,7 +225,7 @@ var DEFAULT_SETTINGS = {
   kasbonMax: 0,
   roles: {
     manager: { mods: MODULES.map(function (m) { return m.id; }).filter(function (x) { return x !== 'settings'; }), cost: true, price: true },
-    karyawan: { mods: ['pos', 'terima', 'antar', 'mytasks', 'sop', 'ops', 'kasbon'], cost: false, price: false }
+    karyawan: { mods: ['pos', 'terima', 'kemas', 'antar', 'mytasks', 'sop', 'ops', 'kasbon'], cost: false, price: false }
   },
   checklists: {
     buka: ['Buka rolling door & nyalakan lampu', 'Cek uang modal di laci', 'Bersihkan lantai & etalase', 'Cek stok etalase', 'Nyalakan HP/laptop kasir'],
@@ -262,7 +262,7 @@ var PAGES = {}, ACT = {}, CUR = { page: '', q: {} };
 var NAV = [
   { g: 'Utama', items: ['dashboard', 'pos'] },
   { g: 'Panduan', items: ['panduan'] },
-  { g: 'Barang', items: ['products', 'inventory', 'purchases', 'terima'] },
+  { g: 'Barang', items: ['products', 'inventory', 'kemas', 'purchases', 'terima'] },
   { g: 'Uang', items: ['finance', 'reports'] },
   { g: 'Orang', items: ['customers', 'resellers', 'marketing', 'team', 'control', 'kasbon'] },
   { g: 'Toko', items: ['ops', 'antar', 'mytasks', 'sop', 'settings'] }
@@ -288,7 +288,7 @@ function renderNav() {
     return '<a href="#/' + m.id + '" class="' + (CUR.page === m.id ? 'on' : '') + '"><i>' + PAGES[m.id].icon + '</i><span>' + esc(PAGES[m.id].short || PAGES[m.id].title) + '</span>' + (badges[m.id] ? '<b class="n">' + badges[m.id] + '</b>' : '') + '</a>';
   }).join('') : '';
   $('nav').innerHTML = NAV.map(function (g) {
-    var items = g.items.filter(function (id) { return PAGES[id] && can(id); });
+    var items = g.items.filter(function (id) { return PAGES[id] && can(id) && !(id === 'kemas' && can('inventory')); }); // yang punya Persediaan memakai tab Kemas ulang di sana
     if (!items.length) return '';
     return '<div class="grp">' + g.g + '</div>' + items.map(function (id) {
       if (id === 'panduan' && typeof navGuide === 'function') return navGuide();
