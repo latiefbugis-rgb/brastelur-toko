@@ -113,6 +113,26 @@ G('umur', 'Barang', 'Umur stok: barang terlalu lama', 'boss', 'inventory',
   '<li><b>🐢 Lambat</b>: dengan kecepatan jual 30 hari terakhir, stok baru habis setelah lewat umur ideal. Kurangi jumlah pembelian berikutnya.</li>' +
   '<li>Ketuk nama produk untuk melihat umur tiap kiriman. Barang lama yang sudah rusak/habis dicatat lewat Lapor rusak atau Stock opname.</li></ul>' +
   '<p class="mu">Peringatan juga muncul di dashboard dan angka merah di menu Persediaan.</p>');
+G('sortir', 'Barang', 'Telur datang belum disortir (harga rata)', 'boss', 'inventory',
+  '<p>Untuk kiriman telur dengan harga rata (misal 100 rak × Rp43.000) yang baru ditimbang/disortir setelah datang, bahkan esok harinya.</p>' +
+  '<p><b>Sekali saja: buat produk "Telur Belum Sortir"</b></p><ol>' +
+  '<li><b>Produk → + Produk</b>. Nama <i>Telur Belum Sortir</i>, kategori <i>Telur</i>.</li>' +
+  '<li>Satuan: <b>butir = 1</b> (baris pertama) dan <b>rak = 30</b>. Hapus centang <b>Dijual di kasir</b> kalau telur campur tidak dijual langsung.</li>' +
+  '<li><b>Satuan default pembelian</b> = rak. <b>Umur ideal stok</b> = 2 hari (supaya ada peringatan kalau sortiran tertunda).</li>' +
+  '<li>Simpan. Jendela Stok awal boleh ditutup. Pastikan produk hasil sortir (Jumbo, Besar, Sedang, Kecil, …) juga sudah ada.</li></ol>' +
+  '<p><b>1. Saat telur datang: langsung catat</b></p><ul>' +
+  '<li><b>Pembelian</b> atau <b>Barang masuk</b>: pilih <i>Telur Belum Sortir</i>, isi 100 rak × 43.000, pembayaran / jatuh tempo.</li>' +
+  '<li>Utang supplier, stok, dan modal langsung benar walaupun telur belum ditimbang.</li></ul>' +
+  '<p><b>2. Saat ditimbang &amp; disortir (boleh dicicil beberapa hari)</b></p><ol>' +
+  '<li><b>Persediaan → Kemas ulang</b>. Bahan: <i>Telur Belum Sortir</i>, isi jumlah butir yang sudah disortir (misal 1.200 butir = 40 rak).</li>' +
+  '<li>Tambah <b>Produk hasil</b> per ukuran. Isi per satuan dasar = <b>1</b>; jumlah hasil dalam butir (misal Jumbo 300, Besar 540, Sedang 330, Kecil 24).</li>' +
+  '<li>Selisih dengan bahan (telur pecah/retak) otomatis tercatat sebagai <b>susut</b>.</li>' +
+  '<li><b>Simpan kemas ulang</b>. Stok belum sortir berkurang, stok tiap ukuran bertambah, tidak dobel. Sisa yang belum ditimbang tetap di Telur Belum Sortir untuk disortir berikutnya.</li></ol>' +
+  '<p><b>Modal &amp; laporan</b></p><ul>' +
+  '<li>Modal per butir semua ukuran sama (43.000 ÷ 30 = Rp1.433), ditambah bagian dari telur yang pecah. Laba tiap ukuran berbeda karena harga jualnya berbeda.</li>' +
+  '<li>Rekap penjualan per supplier tetap menghitung semua ukuran ke supplier telur itu.</li>' +
+  '<li>Umur stok hasil sortir dihitung dari tanggal kemas ulang, jadi sortir secepatnya.</li></ul>' +
+  '<p class="mu">Kemas ulang hanya bisa dibuka owner/manager. Kalau karyawan yang menimbang, catat hasil timbangan di kertas/WA lalu owner/manager memasukkannya.</p>');
 G('kemas', 'Barang', 'Kemas ulang (curah → kemasan)', 'boss', 'inventory',
   '<ol><li><b>Persediaan → Kemas ulang</b>. Pilih barang curah dan jumlah yang dipakai.</li>' +
   '<li>Isi hasil kemasan (misal 1 kg, 500 g, 250 g), biaya kemasan/tenaga, dan susut bila ada.</li>' +

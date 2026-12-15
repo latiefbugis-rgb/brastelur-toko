@@ -385,3 +385,10 @@ Umur dihitung per kiriman, sejak barang dicatat masuk (Pembelian, Barang masuk, 
 - **Umur ideal per kategori** diatur di halaman yang sama (bawaan: Telur 14, Beras 60, Kurma 90, Sembako 90, lainnya 60 hari). Produk tertentu bisa diberi umur sendiri lewat kolom **Umur ideal stok (hari)** di formulir produk.
 - Dashboard menampilkan peringatan, dan menu Persediaan memberi angka merah.
 - Stok dianggap terjual dari kiriman paling lama lebih dulu (FIFO). Jual juga barang lama lebih dulu secara fisik.
+
+## Telur datang belum disortir (harga rata)
+
+1. Sekali saja: buat produk **Telur Belum Sortir** (kategori Telur, butir = 1, rak = 30, hapus centang *Dijual di kasir* bila tidak dijual campur, satuan pembelian rak, umur ideal 2 hari).
+2. Saat telur datang: catat di **Pembelian / Barang masuk** sebagai Telur Belum Sortir, misal 100 rak × Rp43.000.
+3. Saat ditimbang (boleh dicicil): **Persediaan → Kemas ulang**, bahan Telur Belum Sortir (jumlah butir yang disortir), hasil per ukuran dengan isi 1 dan jumlah dalam butir. Selisih = telur pecah (susut).
+4. Modal per butir semua ukuran sama (harga rata dibagi 30); laba per ukuran mengikuti harga jualnya.
