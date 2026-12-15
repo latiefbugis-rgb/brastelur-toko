@@ -134,6 +134,17 @@ G('sortir', 'Barang', 'Telur datang belum disortir (harga rata)', 'boss', 'inven
   '<li>Rekap penjualan per supplier tetap menghitung semua ukuran ke supplier telur itu.</li>' +
   '<li>Umur stok hasil sortir dihitung dari tanggal kemas ulang, jadi sortir secepatnya.</li></ul>' +
   '<p class="mu">Kemas ulang hanya bisa dibuka owner/manager. Kalau karyawan yang menimbang, catat hasil timbangan di kertas/WA lalu owner/manager memasukkannya.</p>');
+G('samakan-stok', 'Barang', 'Menyamakan stok dengan toko tanpa pengaruh keuangan', 'boss', 'inventory',
+  '<p>Untuk masa penyesuaian data: stok di aplikasi disamakan dengan barang yang benar-benar ada di toko, tanpa mengubah keuangan.</p><ol>' +
+  '<li>Buka <b>Persediaan → Stock opname</b>. Saring per kategori bila perlu.</li>' +
+  '<li>Isi kolom <b>Hasil hitung</b> dengan jumlah fisik dalam <b>satuan dasar</b> (telur 5 rak 10 butir = <b>160</b> butir; beras 3 karung = <b>75</b> kalau satuan dasarnya kg). Kosongkan produk yang tidak dihitung. Selisih langsung terlihat.</li>' +
+  '<li>Centang <b>Penyesuaian data awal</b>, lalu <b>Simpan hasil opname</b>.</li></ol>' +
+  '<table><tr><th></th><th>Berubah?</th></tr><tr><td>Stok produk &amp; nilai persediaan</td><td>✔ disamakan</td></tr>' +
+  '<tr><td>Kas laci &amp; rekening</td><td>✘</td></tr><tr><td>Utang supplier &amp; piutang</td><td>✘</td></tr>' +
+  '<tr><td>Laporan penjualan &amp; omzet</td><td>✘</td></tr><tr><td>Laba rugi</td><td>✘ (selisih tidak dihitung untung/rugi)</td></tr></table>' +
+  '<ul><li><b>Centang</b> saat penyesuaian data: stok awal belum tepat, data lama terlewat, satuan pernah salah input.</li>' +
+  '<li><b>Jangan dicentang</b> untuk opname rutin, supaya barang hilang/susut tercatat sebagai kerugian di Laba rugi.</li>' +
+  '<li>Tercatat di <b>Riwayat pergerakan</b> sebagai "Penyesuaian data awal" dan di Riwayat aktivitas. Khusus owner/manager.</li></ul>');
 G('kemas', 'Barang', 'Kemas ulang (curah → kemasan)', 'boss', 'inventory',
   '<ol><li><b>Persediaan → Kemas ulang</b>. Pilih barang curah dan jumlah yang dipakai.</li>' +
   '<li>Isi hasil kemasan (misal 1 kg, 500 g, 250 g), biaya kemasan/tenaga, dan susut bila ada.</li>' +
