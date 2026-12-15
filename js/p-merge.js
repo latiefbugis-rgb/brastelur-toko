@@ -387,3 +387,46 @@ ACT.prodDelete = function (el) {
     DB.commit(ops).then(function () { closeModal(); toast('Produk ' + p.name + ' dihapus'); go('#/products'); });
   };
 };
+
+/* ---------- hapus beberapa produk sekaligus (owner) ---------- */
+ACT.pdBulk = function () {
+  if (ME.role !== 'owner') return toast('Hanya owner yang bisa menghapus produk', true);
+  var ps = sortBy(DB.all('products'), function (p) { return (Math.abs(nz(p.stock)) > 1e-9 ? '1' : '0') + (p.active === false ? '0' : '1') + p.name.toLowerCase(); }); // yang bisa dihapus (stok 0) di atas
+  var h = '<p class="mu">Centang produk lama yang tidak dipakai lagi. Produk yang stoknya belum 0 tidak bisa dipilih (kosongkan dulu lewat Stock opname / Lapor rusak, atau gabungkan). Laporan penjualan lama tetap utuh.</p>' +
+    '<div class="row" style="gap:6px;flex-wrap:wrap"><input id="pbQ" type="search" placeholder="🔍 Cari nama / kategori" style="flex:1;min-width:160px"><button class="btn o sm" id="pbAll">Centang yang tampil</button><button class="btn o sm" id="pbNone">Kosongkan</button></div>' +
+    '<label class="f inl" style="margin:6px 0"><input type="checkbox" id="pbOff"> Tampilkan hanya produk nonaktif</label>' +
+    '<div id="pbL" style="max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:6px">' +
+    ps.map(function (p) {
+      var has = Math.abs(nz(p.stock)) > 1e-9;
+      return '<label class="pbI" data-s="' + esc((p.name + ' ' + (p.cat || '') + ' ' + (p.brand || '')).toLowerCase()) + '" data-off="' + (p.active === false ? 1 : 0) + '" style="display:flex;gap:10px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);' + (has ? 'opacity:.55' : '') + '">' +
+        '<input type="checkbox" value="' + p.id + '"' + (has ? ' disabled' : '') + '><span style="flex:1"><b>' + esc(p.name) + '</b>' + (p.active === false ? ' <span class="tag">nonaktif</span>' : '') +
+        '<div class="mu" style="font-size:12px">' + esc(p.cat || '-') + ' · ' + (has ? '<span class="bad">stok ' + esc(fmtQty(p, p.stock)) + '</span>' : 'stok 0') + '</div></span></label>';
+    }).join('') + '</div>' +
+    '<label class="f inl" style="margin-top:8px"><input type="checkbox" id="pbBk" checked> Unduh backup dulu sebelum menghapus</label>' +
+    '<div class="row end"><span id="pbN" class="mu" style="margin-right:auto">0 dipilih</span><button class="btn o" data-act="closeModal">Batal</button><button class="btn r" id="pbGo" disabled>🗑 Hapus yang dicentang</button></div>';
+  modal('Hapus beberapa produk', h);
+  function boxes() { return Array.prototype.slice.call(document.querySelectorAll('#pbL input[type=checkbox]')); }
+  function count() { var n = boxes().filter(function (b) { return b.checked; }).length; $('pbN').textContent = n + ' dipilih'; $('pbGo').disabled = !n; $('pbGo').textContent = '🗑 Hapus ' + (n || '') + ' produk'; }
+  function filter() {
+    var t = $('pbQ').value.trim().toLowerCase(), off = $('pbOff').checked;
+    document.querySelectorAll('.pbI').forEach(function (l) { l.hidden = (t && t.split(/\s+/).some(function (w) { return l.dataset.s.indexOf(w) < 0; })) || (off && l.dataset.off !== '1'); });
+  }
+  $('pbQ').oninput = filter; $('pbOff').onchange = filter;
+  $('pbL').onchange = count;
+  $('pbAll').onclick = function () { boxes().forEach(function (b) { if (!b.disabled && !b.closest('.pbI').hidden) b.checked = true; }); count(); };
+  $('pbNone').onclick = function () { boxes().forEach(function (b) { b.checked = false; }); count(); };
+  $('pbGo').onclick = function () {
+    var ids = boxes().filter(function (b) { return b.checked; }).map(function (b) { return b.value; });
+    var list = ids.map(function (id) { return DB.get('products', id); }).filter(function (p) { return p && Math.abs(nz(p.stock)) <= 1e-9; });
+    if (!list.length) return;
+    var bk = $('pbBk').checked;
+    confirmBox('Hapus <b>' + list.length + ' produk</b>: ' + list.slice(0, 8).map(function (p) { return esc(p.name); }).join(', ') + (list.length > 8 ? ', …' : '') + '?<br><span class="mu">Laporan penjualan lama tetap utuh. Tidak bisa dibatalkan kecuali dipulihkan dari backup.</span>', 'Hapus ' + list.length + ' produk', function () {
+      if (bk && ACT.bkDown) ACT.bkDown();
+      var del = {}; list.forEach(function (p) { del[p.id] = 1; });
+      var ops = list.map(function (p) { return { t: 'del', c: 'products', id: p.id }; });
+      DB.all('batches').forEach(function (b) { if (del[b.pid]) ops.push({ t: 'del', c: 'batches', id: b.id }); });
+      L.audit(ops, 'Hapus produk', list.length + ' produk', list.map(function (p) { return p.name; }).join(', ').slice(0, 400));
+      DB.commit(ops).then(function () { toast(list.length + ' produk dihapus'); rerender(); });
+    });
+  };
+};

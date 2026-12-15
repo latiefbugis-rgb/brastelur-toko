@@ -1,7 +1,7 @@
 /* p-products.js: manajemen produk (SKU, satuan bertingkat, harga eceran/grosir/reseller, foto, barcode) */
 page('products', {
   title: 'Produk', icon: '📦',
-  top: function () { return (ME.role === 'owner' ? '<button class="btn o" data-act="mgList">🔗 Gabungkan produk</button> ' : '') + '<button class="btn a" data-act="prodEdit">+ Produk</button>'; },
+  top: function () { return (ME.role === 'owner' ? '<button class="btn o" data-act="mgList">🔗 Gabungkan produk</button> <button class="btn o" data-act="pdBulk">🗑 Hapus beberapa</button> ' : '') + '<button class="btn a" data-act="prodEdit">+ Produk</button>'; },
   render: function (q) {
     var s = (q.s || '').toLowerCase(), cost = canCost();
     var list = sortBy(DB.all('products').filter(function (p) {

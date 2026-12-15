@@ -144,6 +144,7 @@ G('hapus', 'Barang', 'Menghapus produk lama', 'boss', 'products',
   '<li>Barangnya sudah tidak ada → <b>Persediaan → Stock opname</b>, isi jumlah fisik <b>0</b>, atau <b>Lapor rusak</b>.</li>' +
   '<li>Barangnya sama dengan produk bernama baru → pakai <b>🔗 Gabungkan produk</b> (stok &amp; riwayat pindah, nama lama tetap dikenali saat impor).</li></ul></li>' +
   '<li>Periksa konfirmasi, biarkan centang <b>Unduh backup dulu</b>, lalu tekan <b>🗑 Hapus produk</b>.</li></ol>' +
+  '<p><b>Hapus banyak sekaligus:</b> <b>Produk → 🗑 Hapus beberapa</b> → cari / centang produknya (bisa <i>Centang yang tampil</i> atau <i>Tampilkan hanya produk nonaktif</i>) → <b>🗑 Hapus … produk</b>. Produk yang stoknya belum 0 tampil abu-abu dan tidak bisa dicentang.</p>' +
   '<p><b>Yang tetap aman:</b> omzet, laba, jumlah transaksi, rekap, dan riwayat kasir tidak berubah; transaksi lama tetap tercatat dengan nama lamanya.</p>' +
   '<p class="mu">Terhapus tidak sengaja? Kembalikan lewat <b>Produk → 🔗 Gabungkan produk → ♻ Pulihkan produk dari backup</b> memakai file backup tadi. Hanya ingin berhenti menjual? Cukup hapus centang <b>Produk aktif</b>.</p>');
 G('gabung', 'Barang', 'Gabung, pisah, hapus & pulihkan produk', 'boss', 'products',
