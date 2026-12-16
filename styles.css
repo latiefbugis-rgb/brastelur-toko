@@ -218,3 +218,20 @@ body.staff #staffNav a { position: relative; }
   body.staff #app { padding-bottom: 84px; }
   body.staff #cartFab { bottom: 72px; }
 }
+
+/* tabel bertumpuk di HP: tiap baris jadi kartu, pilihan selebar layar */
+.stN { display: none; }
+@media (max-width: 820px) {
+  table.stack, table.stack tbody, table.stack tr, table.stack td { display: block; width: 100%; }
+  table.stack tr:first-child { display: none; }
+  table.stack tr { border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; margin-bottom: 10px; background: #fff; }
+  table.stack td { border: 0; padding: 3px 0; text-align: left; white-space: normal; }
+  table.stack td.num[data-l], table.stack td[data-l]:not(.stW) { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; }
+  table.stack td[data-l]:not(.stW) > * { max-width: 100%; }
+  .tw:has(> table.stack) { overflow-x: visible; }
+  table.stack td[data-l]::before { content: attr(data-l); color: var(--mu); font-size: 13px; font-weight: 400; }
+  table.stack td.stW::before { display: block; margin-top: 6px; }
+  table.stack td.stH { font-size: 16px; padding-bottom: 6px; border-bottom: 1px dashed var(--line); margin-bottom: 4px; }
+  table.stack select, table.stack input:not([type=checkbox]) { width: 100% !important; min-width: 0 !important; font-size: 16px; }
+  table.stack .stN { display: block; font-size: 13px; margin-top: 3px; color: var(--ok); }
+}

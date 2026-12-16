@@ -266,7 +266,7 @@ function posImport() {
     return esc(g.list.map(function (x) { return x.k.name; }).join(', ')) + ' <button class="btn sm" data-act="ijBulkGo" data-i="' + i + '">Jadikan satu produk "' + esc(ijBulkName(g)) + '"</button>';
   }).join('<br>') + '<div class="mu" style="margin-top:4px">Stok dicatat dalam kg. Penjualan per kg, per liter, dan per karung mengurangi stok yang sama.</div></div>';
   h += '<div class="card"><h3>Produk (' + keys.length + ')</h3><p class="mu">Nama di spreadsheet dicocokkan dengan produk di aplikasi. ' + (nNew ? '<b>' + nNew + ' produk baru</b> akan dibuat (stok 0, harga jual = harga yang paling sering dipakai, modal = modal terakhir). ' : '') +
-    'Harga di bawah harga normal dicatat sebagai <b>potongan harga</b>.</p><div class="tw"><table><tr><th>Di spreadsheet</th><th class="num">Terjual</th><th class="num">Harga normal</th><th>Modal</th><th>Masuk ke produk</th><th>Satuan</th><th>Kategori / modal di aplikasi</th></tr>' +
+    'Harga di bawah harga normal dicatat sebagai <b>potongan harga</b>.</p><div class="tw"><table class="stack"><tr><th>Di spreadsheet</th><th class="num">Terjual</th><th class="num">Harga normal</th><th>Modal</th><th>Masuk ke produk</th><th>Satuan</th><th>Kategori / modal di aplikasi</th></tr>' +
     keys.map(function (k, i) {
       var m = IJ.match[k.key], p = prod(m.pid), disc = k.priceN > 1 ? IJ.rows.filter(function (r) { return r.key === k.key && r.price < k.normal; }).length : 0;
       var cost = k.costs.length ? rp(k.costs[0].c) + (k.costChanges.length ? ' → ' + k.costChanges.map(function (x) { return rp(x.c) + ' <span class="mu">(' + fdate(x.ts) + ')</span>'; }).join(' → ') : '') : '<span class="mu">tidak ada</span>';
@@ -280,8 +280,8 @@ function posImport() {
         right = '<span class="mu">' + esc(p.cat || '') + ' · jual ' + rp(priceOf(p, m.unit, 'retail')) + ' · modal ' + rp(appC) + '</span>' + (diff ? '<label class="check" style="margin-top:4px"><input type="checkbox" data-ch="ijUp" data-k="' + esc(k.key) + '"' + (IJ.upCost[k.key] ? ' checked' : '') + '> Ubah modal ' + (stock ? 'stok sekarang' : 'produk') + ' menjadi ' + rp(k.lastCost) + '</label>' : '');
       }
       var units = p ? '<select data-ch="ijUnit" data-k="' + esc(k.key) + '">' + opt(unitsOf(p).map(function (u) { return u.n; }), m.unit) + '</select>' : '<input value="' + esc(m.unit) + '" data-ch="ijUnit" data-k="' + esc(k.key) + '" list="ijUnits" style="width:90px">';
-      return '<tr><td><b>' + esc(k.name) + '</b>' + (k.unit ? ' <span class="mu">' + esc(k.unit) + '</span>' : '') + '</td><td class="num">' + num(k.qty, 2) + '</td><td class="num">' + rp(k.normal) + (disc ? '<div class="mu">' + disc + '× dipotong</div>' : '') + '</td><td>' + cost + '</td>' +
-        '<td><select data-ch="ijProd" data-k="' + esc(k.key) + '">' + opt(pOpts, m.pid) + '</select></td><td>' + units + '</td><td>' + right + '</td></tr>';
+      return '<tr><td class="stH"><b>' + esc(k.name) + '</b>' + (k.unit ? ' <span class="mu">' + esc(k.unit) + '</span>' : '') + '</td><td class="num" data-l="Terjual">' + num(k.qty, 2) + '</td><td class="num" data-l="Harga normal">' + rp(k.normal) + (disc ? '<div class="mu">' + disc + '× dipotong</div>' : '') + '</td><td data-l="Modal">' + cost + '</td>' +
+        '<td data-l="Masuk ke produk" class="stW"><select data-ch="ijProd" data-k="' + esc(k.key) + '" title="' + esc(p ? p.name : 'Produk baru') + '">' + opt(pOpts, m.pid) + '</select>' + (p ? '<div class="stN">→ <b>' + esc(p.name) + '</b></div>' : '') + '</td><td data-l="Satuan" class="stW">' + units + '</td><td data-l="Di aplikasi" class="stW">' + right + '</td></tr>';
     }).join('') + '</table></div><datalist id="ijCats">' + opt(S().categories) + '</datalist><datalist id="ijUnits">' + opt(S().units) + '</datalist></div>';
 
   // transaksi
