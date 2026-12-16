@@ -215,6 +215,17 @@ G('kas', 'Uang', 'Pengeluaran, setor modal, ambil pribadi, pindah dana', 'boss',
   '<li><b>+ Setor modal</b>: uang owner masuk ke usaha (bukan omzet). <b>− Ambil pribadi</b>: uang usaha dipakai pribadi (bukan biaya).</li>' +
   '<li><b>⇄ Pindah dana</b>: misal setor uang laci ke BRI.</li>' +
   '<li>Pengeluaran kecil dari laci selama shift: <b>Laci kasir → Pengeluaran laci</b>.</li></ul>');
+G('prive', 'Uang', 'Uang keluar dari rekening yang bukan untuk toko', 'boss', 'finance',
+  '<p>Contoh: kebutuhan pribadi/keluarga, bayar cicilan pribadi, sumbangan pribadi yang memakai rekening atau laci toko.</p>' +
+  '<ol><li>Buka <b>Keuangan</b> → <b>− Ambil pribadi</b>.</li>' +
+  '<li>Isi jumlah, pilih <b>Dibayar dari</b> (rekening BRI/Mandiri atau laci), tanggal, dan keterangan (misal "bayar sekolah anak").</li>' +
+  '<li>Simpan → saldo rekening berkurang, tetapi <b>tidak dihitung sebagai biaya toko</b>, jadi laba bersih tetap akurat.</li></ol>' +
+  '<p>Bedakan dengan:</p><ul><li><b>Pengeluaran operasional</b> — listrik, gaji, plastik, bensin antar (mengurangi laba).</li>' +
+  '<li><b>Pembelian / bayar utang supplier</b> — lewat menu Pembelian.</li>' +
+  '<li><b>⇄ Pindah dana</b> — uang hanya pindah antar-akun toko (rekening ke laci, BRI ke Mandiri).</li>' +
+  '<li><b>Bayar pinjaman</b> — cicilan utang toko ke orang lain (lihat topik Pinjaman).</li></ul>' +
+  '<p class="mu">Total yang sudah diambil pribadi terlihat di Keuangan (bagian modal: "diambil (prive)"). Kalau uang dikembalikan ke toko, catat sebagai <b>+ Setor modal</b>.</p>');
+
 G('pinjaman', 'Uang', 'Pinjaman toko & cicilannya', 'boss', 'finance',
   '<ul><li><b>Keuangan → Pinjaman → + Terima pinjaman</b>: nama, WA, jumlah, akun tujuan, jatuh tempo. Bukan omzet.</li>' +
   '<li><b>Bayar</b>: pokok mengurangi sisa pinjaman (bukan biaya); bunga diisi terpisah dan menjadi biaya.</li>' +

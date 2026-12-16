@@ -421,3 +421,6 @@ Karyawan punya menu **🔄 Kemas** di HP: pilih bahan (misal Telur Belum Sortir 
 Kasir → pilih pelanggan → masukkan barang & harga saat itu → Bayar → 📅 Transaksi tanggal lalu → isi tanggal → centang "Stok & uangnya sudah termasuk stok awal / saldo awal" → Bayar nanti (tempo) → Simpan. Stok dan saldo tidak berubah; tagihan muncul di Kasir → Piutang pelanggan. Omzet tercatat di tanggal lama.
 
 Harga di tombol satuan kasir kini tampil persis (mis. 12.500), tidak dibulatkan.
+
+## Uang keluar dari rekening yang bukan untuk toko (prive)
+Keuangan → − Ambil pribadi → isi jumlah, akun asal, keterangan. Saldo berkurang, tetapi tidak dihitung sebagai biaya, jadi laba bersih tetap akurat. Uang dikembalikan ke toko → + Setor modal.
