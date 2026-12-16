@@ -221,6 +221,9 @@ body.staff #staffNav a { position: relative; }
 
 /* tabel bertumpuk di HP: tiap baris jadi kartu, pilihan selebar layar */
 .stN { display: none; }
+table.stack select[data-ch="ijProd"] { min-width: 230px; }
+table.stack select[data-ch="ijUnit"], table.stack input[data-ch="ijUnit"] { min-width: 100px; }
+table.stack td[data-l="Modal"] { max-width: 260px; }
 @media (max-width: 820px) {
   table.stack, table.stack tbody, table.stack tr, table.stack td { display: block; width: 100%; }
   table.stack tr:first-child { display: none; }
