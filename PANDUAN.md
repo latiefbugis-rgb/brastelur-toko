@@ -433,3 +433,6 @@ Keuangan → − Ambil pribadi → isi jumlah, akun asal, keterangan. Saldo berk
 - **Kasir & shift**: Riwayat transaksi punya kolom Kasir serta filter Kasir dan Shift; shift lama tetap tersimpan.
 - **Dua modal satu produk**: Persediaan → Stok → Lot.
 - **Ubah modal/harga jual**: tidak mengubah nota pembelian, utang supplier, atau laporan lama. Atur modal menyamakan modal semua sisa stok.
+
+## Tutup bulan
+Laporan → 📅 Tutup bulan: omzet, HPP, laba kotor, operasional, gaji pegawai, laba bersih, pengeluaran laci sebulan, prive/setor modal, dan modal berputar (uang + QRIS belum cair + stok + piutang − utang supplier − utang perorangan). Modal berputar = posisi saat dibuka; kirim ke WA/cetak di akhir bulan sebagai arsip.

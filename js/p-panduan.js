@@ -253,6 +253,13 @@ G('data-lama', 'Uang', 'Memasukkan transaksi yang sudah lewat', 'boss', 'pos',
   '<li>Setelah semua data lama masuk, lakukan <b>stock opname</b> sekali dan <b>cocokkan saldo</b>.</li></ul>');
 
 /* ---------- Laporan ---------- */
+G('tutup-bulan', 'Laporan', 'Tutup bulan: omzet, laba, gaji, laci, modal berputar', 'boss', 'reports',
+  '<p><b>Laporan → 📅 Tutup bulan</b> (pilih <i>Bulan ini</i> / <i>Bulan lalu</i> / rentang tanggal). Satu halaman berisi:</p><ol>' +
+  '<li><b>Penjualan & laba</b>: omzet, HPP, laba kotor, biaya operasional per kategori, <b>gaji pegawai</b> (pengeluaran kategori Gaji, termasuk kasbon), laba bersih.</li>' +
+  '<li><b>Pengeluaran laci kasir</b> sebulan, dirinci per keperluan. Setoran uang besar ke owner tidak dihitung (hanya pindah tempat).</li>' +
+  '<li><b>Uang pribadi owner</b>: prive & setor modal.</li>' +
+  '<li><b>Modal berputar</b> (posisi hari ini): uang tunai + rekening + QRIS belum cair + stok + piutang − utang supplier − utang perorangan.</li></ol>' +
+  '<p>Modal berputar selalu posisi <b>saat dibuka</b>, jadi buka halaman ini di hari terakhir bulan lalu tekan <b>Kirim ke WhatsApp</b> atau <b>Cetak</b> sebagai arsip. Supaya gaji terpisah dari operasional, catat gaji dengan kategori <b>Gaji</b>.</p>');
 G('laporan', 'Laporan', 'Membaca laporan', 'boss', 'reports',
   '<ul><li><b>Omzet</b>: penjualan harian/mingguan/bulanan/tahunan.</li>' +
   '<li><b>Rekap penjualan</b>: per hari, minggu, bulan, tahun; per produk, kategori, atau supplier; bisa diunduh CSV.</li>' +
