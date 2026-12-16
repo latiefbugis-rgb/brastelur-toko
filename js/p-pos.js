@@ -31,14 +31,14 @@ page('pos', {
 function posProducts() {
   var q = POS.search.toLowerCase();
   return sortBy(DB.all('products').filter(function (p) {
-    if (p.active === false) return false;
+    if (p.active === false || noSell(p)) return false;
     if (POS.cat && p.cat !== POS.cat) return false;
     if (!q) return true;
     return (p.name + ' ' + (p.sku || '') + ' ' + (p.brand || '') + ' ' + unitsOf(p).map(function (u) { return u.barcode || ''; }).join(' ')).toLowerCase().indexOf(q) >= 0;
   }), function (p) { return -nz(p.soldQty); });
 }
 function posCats() {
-  var cats = {}; DB.all('products').forEach(function (p) { if (p.active !== false && p.cat) cats[p.cat] = 1; });
+  var cats = {}; DB.all('products').forEach(function (p) { if (p.active !== false && p.cat && !noSell(p)) cats[p.cat] = 1; });
   $('posCats').innerHTML = ['', ].concat(Object.keys(cats).sort()).map(function (c) {
     return '<button class="btn sm ' + (POS.cat === c ? 'a' : 'o') + '" data-act="posCat" data-c="' + esc(c) + '">' + esc(c || 'Semua') + '</button>';
   }).join('');
@@ -122,6 +122,7 @@ function posAddProduct(p, unit, qty) {
 ACT.posSearch = function (el) { POS.search = el.value; posGrid(); };
 ACT.posEnter = function (el) {
   var f = findByCode(el.value);
+  if (f && noSell(f.p)) return toast(f.p.name + ' tidak dijual di kasir (bahan)', true);
   if (f) { posAddProduct(f.p, f.u); el.value = ''; POS.search = ''; posGrid(); return; }
   var list = posProducts(); if (list.length === 1) { posAddProduct(list[0]); el.value = ''; POS.search = ''; posGrid(); }
   else if (!list.length) toast('Kode tidak ditemukan', true);

@@ -91,6 +91,7 @@ L.finishCost = function (ops, ctx) {
 function prod(id) { return DB.get('products', id); }
 function unitsOf(p) { return p && p.units && p.units.length ? p.units : [{ n: (p && p.baseUnit) || 'pcs', f: 1 }]; }
 // satuan yang dijual di kasir (satuan bisa disembunyikan dari kasir, misal butir untuk telur selain ukuran besar)
+function noSell(p) { var u = unitsOf(p); return u.length > 0 && u.every(function (x) { return x.off; }); }
 function saleUnits(p) { var u = unitsOf(p).filter(function (x) { return !x.off; }); return u.length ? u : unitsOf(p); }
 function defSaleUnit(p) { var u = unitOf(p, p.saleUnit); return u.off ? saleUnits(p)[0].n : u.n; }
 function unitOf(p, n) { var u = unitsOf(p); for (var i = 0; i < u.length; i++) if (u[i].n === n) return u[i]; return u[0]; }
