@@ -38,12 +38,22 @@ G('satuan', 'Mulai', 'Aturan satuan (butir, rak, kg, liter, karung)', 'boss', 'p
   '<ul><li>Kalau satuan dasarnya karung, satuan kecil diisi pecahan: kg = <b>1/25</b>.</li>' +
   '<li>Hapus centang <b>Dijual di kasir</b> untuk satuan yang tidak dijual (misal butir untuk telur selain ukuran besar).</li>' +
   '<li>Isi <b>Kode kasir</b> (misal TRB, TBB). Beberapa kode dipisah koma.</li>' +
+  '<li><b>Paket isi beberapa butir</b> (misal paket 3 butir Telur E): di produk Telur E tekan <b>+ Satuan</b> → <i>+ Satuan baru…</i> "paket 3", isi <b>3</b> (kalau satuan dasar rak: <b>3/30</b>), isi harga & kode (misal TE3). Stoknya tetap satu: tiap paket terjual mengurangi 3 butir. Kalau paket dikemas lebih dulu dan mau punya stok sendiri, buat produk terpisah lalu isi lewat <b>Kemas ulang</b>.</li>' +
+  '<li><b>Produk bahan</b> (misal Telur Belum Sortir): boleh hapus centang <b>Dijual di kasir</b> di semua satuan. Produk tidak tampil di kasir, tetapi tetap ada di Persediaan, Pembelian, Stock opname, dan Kemas ulang.</li>' +
+  '<li>Kolom <b>Isi</b> di baris pertama terkunci di 1 (satuan dasar). Kalau baris pertama terlanjur "rak", ganti menjadi "butir", lalu tambah baris rak = 30.</li>' +
   '<li>Satuan dasar salah nama (misal "kg" padahal karung)? Ganti di baris pertama lalu Simpan → pilih <b>Ganti</b>; stok & riwayat ikut berganti.</li></ul>');
 G('modal', 'Mulai', 'Stok awal & harga modal', 'boss', 'products',
   '<ul><li><b>Barang yang sudah ada di toko</b>: buka produk → <b>Stok awal</b> → isi jumlah, satuan (misal rak), dan harga modal per satuan itu.</li>' +
   '<li><b>Barang dari supplier</b>: modal tercatat otomatis dari <b>Pembelian</b> (termasuk ongkir & bongkar muat).</li>' +
   '<li><b>Membetulkan modal</b>: produk → kotak 💰 <b>Harga modal → ✎ Atur modal</b>.</li>' +
-  '<li>Harga beli berubah? Sisa stok lama tetap memakai modal lama, stok baru memakai modal baru (FIFO). Tidak perlu membuat produk baru.</li></ul>');
+  '<li>Harga beli berubah? Sisa stok lama tetap memakai modal lama, stok baru memakai modal baru (FIFO). Tidak perlu membuat produk baru.</li></ul>' +
+  '<p><b>Melihat satu produk dengan dua modal</b> (misal Telur A 44.000 dan 43.000): <b>Persediaan → Stok</b> → tombol <b>Lot</b> pada produk. Tampil tiap kiriman: tanggal, supplier, sisa, modal. Lot paling lama terjual lebih dulu; kolom HPP rata-rata hanya rata-rata sisa.</p>' +
+  '<p><b>Mengubah harga modal / harga jual di menu Produk</b></p><table><tr><th>Yang diubah</th><th>Berpengaruh ke</th><th>Tidak berpengaruh ke</th></tr>' +
+  '<tr><td>Harga jual</td><td>Transaksi kasir berikutnya</td><td>Nota & laporan lama, data pembelian</td></tr>' +
+  '<tr><td>✎ Atur modal</td><td>Modal <b>semua sisa stok</b> (semua lot disamakan) & laba penjualan berikutnya</td><td>Nota pembelian, utang supplier, HPP & laba penjualan lama</td></tr></table>' +
+  '<ul><li>Barang datang dengan harga beda → catat lewat <b>Pembelian</b>, jangan Atur modal (supaya modal per kiriman tetap tersimpan).</li>' +
+  '<li>Harga beli di nota salah ketik → betulkan di nota <b>Pembelian</b> itu, supaya utang supplier ikut benar.</li>' +
+  '<li>Setiap perubahan modal tercatat di <b>Pengaturan → Riwayat aktivitas</b>.</li></ul>');
 
 /* ---------- Kasir ---------- */
 G('jual', 'Kasir', 'Melayani penjualan', 'all', 'pos',
@@ -67,7 +77,9 @@ G('shift', 'Kasir', 'Buka & tutup shift (ganti kasir)', 'all', 'pos',
   '<li><b>Kasir → Laci kasir → Mulai shift</b>: hitung uang di laci, isi jumlahnya.</li>' +
   '<li>Uang yang diambil dari laci selama shift dicatat lewat <b>Pengeluaran laci</b> + keterangan.</li>' +
   '<li><b>Tutup shift</b>: isi <b>uang besar</b> (disetor) dan <b>uang kecil</b> (modal tinggal di laci). Selisih langsung terlihat.</li>' +
-  '<li>Kirim laporan ke grup WhatsApp, lalu <b>Mulai shift berikutnya</b> untuk kasir berikutnya.</li></ol>');
+  '<li>Kirim laporan ke grup WhatsApp, lalu <b>Mulai shift berikutnya</b> untuk kasir berikutnya.</li></ol>' +
+  '<p><b>Transaksi shift sebelumnya tidak hilang.</b> Di <b>Kasir → Riwayat transaksi</b> ada kolom <b>Kasir</b> dan filter <b>Kasir</b> &amp; <b>Shift</b> (misal "16/12 07:45 – 14:10 · Andi") untuk melihat transaksi satu orang atau satu shift saja. Nama kasir juga ada di detail transaksi dan nota.</p>' +
+  '<p class="mu">Nama kasir diambil dari akun yang login, jadi setiap karyawan sebaiknya memakai akunnya sendiri.</p>');
 G('retur', 'Kasir', 'Membatalkan & retur penjualan', 'all', 'pos',
   '<ul><li><b>Kasir → Riwayat transaksi</b> → buka nota.</li><li><b>Batalkan</b>: untuk transaksi yang salah input. Stok, uang, dan piutang dikembalikan.</li>' +
   '<li><b>Retur</b>: pelanggan mengembalikan sebagian barang. Pilih barangnya dan cara pengembalian uang.</li></ul>');
@@ -142,7 +154,8 @@ G('sortir', 'Barang', 'Telur datang belum disortir (harga rata)', 'all', 'kemas'
   '<li><b>Produk → + Produk</b>. Nama <i>Telur Belum Sortir</i>, kategori <i>Telur</i>.</li>' +
   '<li>Satuan: <b>butir = 1</b> (baris pertama) dan <b>rak = 30</b>. Hapus centang <b>Dijual di kasir</b> kalau telur campur tidak dijual langsung.</li>' +
   '<li><b>Satuan default pembelian</b> = rak. <b>Umur ideal stok</b> = 2 hari (supaya ada peringatan kalau sortiran tertunda).</li>' +
-  '<li>Simpan. Jendela Stok awal boleh ditutup. Pastikan produk hasil sortir (Jumbo, Besar, Sedang, Kecil, …) juga sudah ada.</li></ol>' +
+  '<li>Simpan. Kalau muncul peringatan, pastikan aplikasi sudah versi terbaru (produk bahan boleh tanpa centang Dijual di kasir). Jendela Stok awal boleh ditutup. Pastikan produk hasil sortir (Jumbo, Besar, Sedang, Kecil, …) juga sudah ada.</li></ol>' +
+  '<p><b>Melihat stoknya:</b> <b>Persediaan → Stok</b>, ketik "sortir". Kosong = produknya belum dibuat. <b>Mengisi stok yang sudah ada tanpa mengubah keuangan:</b> Persediaan → Stock opname → isi jumlah → centang <b>Penyesuaian data awal</b>.</p>' +
   '<p><b>1. Saat telur datang: langsung catat</b></p><ul>' +
   '<li><b>Pembelian</b> atau <b>Barang masuk</b>: pilih <i>Telur Belum Sortir</i>, isi 100 rak × 43.000, pembayaran / jatuh tempo.</li>' +
   '<li>Utang supplier, stok, dan modal langsung benar walaupun telur belum ditimbang.</li></ul>' +
@@ -181,6 +194,7 @@ G('kemas', 'Barang', 'Kemas ulang (curah → kemasan)', 'all', 'kemas',
   '<li>Isi <b>produk hasil</b>, isi per satuan, dan jumlah hasil (misal 1 kg, 500 g, 250 g; atau telur per ukuran). Selisihnya tercatat sebagai susut.</li>' +
   '<li>Owner/manager bisa mengisi biaya kemasan/tenaga; karyawan cukup mengisi jumlah.</li>' +
   '<li>Simpan: stok bahan berkurang, stok hasil bertambah, modal hasil dihitung otomatis. Tidak ada stok ganda.</li></ol>' +
+  '<p><b>Contoh beras:</b> MawarKu 10 kg & 5 kg diisi dari Bunga Mawar 25 kg. Buat 3 produk terpisah (jangan digabung). Pembelian dicatat di Bunga Mawar. Kemas ulang: bahan Bunga Mawar <b>25 kg</b> → hasil MawarKu 10 kg × 2 dan MawarKu 5 kg × 1, isi biaya karung/tenaga. Di kasir ketiganya tampil sebagai produk sendiri dengan harga & stok masing-masing. Kemas dulu sebelum dijual supaya stok hasil tidak minus.</p>' +
   '<p class="mu">Produk hasil harus sudah dibuat di menu Produk (oleh owner/manager). Menu Kemas untuk karyawan bisa dimatikan di Pengaturan → Pengguna &amp; hak akses.</p>');
 G('hapus', 'Barang', 'Menghapus produk lama', 'boss', 'products',
   '<p>Untuk produk yang namanya sudah diganti / tidak akan dipakai lagi. Tombol ini hanya untuk <b>owner</b>.</p><ol>' +
@@ -231,7 +245,7 @@ G('pinjaman', 'Uang', 'Pinjaman toko & cicilannya', 'boss', 'finance',
   '<li><b>Bayar</b>: pokok mengurangi sisa pinjaman (bukan biaya); bunga diisi terpisah dan menjadi biaya.</li>' +
   '<li>Pinjaman sebelum pakai aplikasi: <b>+ Pinjaman lama</b> (saldo tidak berubah).</li></ul>');
 G('data-lama', 'Uang', 'Memasukkan transaksi yang sudah lewat', 'boss', 'pos',
-  '<ul><li><b>Penjualan lama</b>: Kasir → masukkan barang → <b>Bayar → 📅 Transaksi tanggal lalu</b>. Centang "Stok & uangnya sudah termasuk stok/saldo awal" bila memang sudah.</li>' +
+  '<ul><li><b>Penjualan lama</b>: Kasir → masukkan barang → <b>Bayar → 📅 Transaksi tanggal lalu</b>. Centang "Stok & uangnya sudah termasuk stok/saldo awal" bila memang sudah: penjualan masuk laporan omzet/laba tanggal itu, tetapi <b>stok, laci, dan rekening tidak berubah</b>. Tidak dicentang = stok berkurang & uang masuk seperti penjualan biasa, hanya tanggalnya mundur.</li>' +
   '<li><b>Pembelian lama / utang lama</b>: Pembelian → isi <b>📅 Tanggal barang diterima</b> → centang "Barang ini sudah termasuk stok".</li>' +
   '<li><b>Banyak penjualan dari spreadsheet</b>: Kasir → <b>📥 Impor penjualan lama</b>. Salah impor? Batalkan lewat <b>Riwayat impor</b>, lalu impor ulang.</li>' +
   '<li>Setelah semua data lama masuk, lakukan <b>stock opname</b> sekali dan <b>cocokkan saldo</b>.</li></ul>');

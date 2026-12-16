@@ -424,3 +424,12 @@ Harga di tombol satuan kasir kini tampil persis (mis. 12.500), tidak dibulatkan.
 
 ## Uang keluar dari rekening yang bukan untuk toko (prive)
 Keuangan → − Ambil pribadi → isi jumlah, akun asal, keterangan. Saldo berkurang, tetapi tidak dihitung sebagai biaya, jadi laba bersih tetap akurat. Uang dikembalikan ke toko → + Setor modal.
+
+## Tambahan panduan (Desember)
+- **Transaksi tanggal lalu**: centang "Stok & uangnya sudah termasuk…" → masuk laporan, stok/laci/rekening tidak berubah.
+- **Kemas ulang beras**: MawarKu 10 kg & 5 kg dari Bunga Mawar 25 kg = 3 produk terpisah; stok dipindah lewat Kemas ulang.
+- **Telur Belum Sortir**: lihat di Persediaan → Stok; isi stok awal lewat Stock opname + Penyesuaian data awal. Produk bahan boleh tanpa centang "Dijual di kasir" (tidak tampil di kasir).
+- **Paket 3 butir**: tambah satuan "paket 3" isi 3 (atau 3/30 bila satuan dasar rak).
+- **Kasir & shift**: Riwayat transaksi punya kolom Kasir serta filter Kasir dan Shift; shift lama tetap tersimpan.
+- **Dua modal satu produk**: Persediaan → Stok → Lot.
+- **Ubah modal/harga jual**: tidak mengubah nota pembelian, utang supplier, atau laporan lama. Atur modal menyamakan modal semua sisa stok.
