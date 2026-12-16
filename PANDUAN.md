@@ -416,3 +416,8 @@ Karyawan punya menu **🔄 Kemas** di HP: pilih bahan (misal Telur Belum Sortir 
 - **Persediaan → Stok**: tulisan *dari: …* di bawah nama produk menunjukkan supplier asal sisa stok; kalau lebih dari satu supplier, jumlahnya ikut tampil.
 - **Persediaan → Per supplier**: sisa stok dikelompokkan per supplier (dengan nilai stok dan tombol WA).
 - Stok dianggap terjual dari kiriman paling lama (FIFO). Hasil kemas ulang mengikuti supplier bahannya; stok awal masuk *Tanpa supplier*.
+
+## Mencatat piutang lama (tanpa mengurangi stok)
+Kasir → pilih pelanggan → masukkan barang & harga saat itu → Bayar → 📅 Transaksi tanggal lalu → isi tanggal → centang "Stok & uangnya sudah termasuk stok awal / saldo awal" → Bayar nanti (tempo) → Simpan. Stok dan saldo tidak berubah; tagihan muncul di Kasir → Piutang pelanggan. Omzet tercatat di tanggal lama.
+
+Harga di tombol satuan kasir kini tampil persis (mis. 12.500), tidak dibulatkan.

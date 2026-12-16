@@ -88,6 +88,16 @@ G('piutang', 'Kasir', 'Piutang pelanggan & tagihan lewat WhatsApp', 'all', 'pos'
   '<li>Saat pelanggan membayar: <b>Terima pembayaran</b>, pilih akun (laci/rekening). Bisa dicicil.</li></ul>');
 
 /* ---------- Barang ---------- */
+G('piutang-lama', 'Kasir', 'Mencatat piutang lama (tanpa mengurangi stok)', 'boss', 'pos',
+  '<p>Untuk pelanggan yang dulu mengambil barang tapi belum bayar, dan transaksinya belum tercatat di aplikasi.</p>' +
+  '<ol><li>Buka <b>Kasir</b>, pilih <b>Pelanggan</b> yang berutang (wajib, supaya bisa ditagih).</li>' +
+  '<li>Masukkan barang yang dulu diambil, dengan jumlah & harga saat itu.</li>' +
+  '<li>Tekan <b>Bayar</b> → <b>📅 Transaksi tanggal lalu</b> → isi tanggal pengambilan.</li>' +
+  '<li><b>Centang</b> "Stok & uangnya sudah termasuk stok awal / saldo awal" → stok dan saldo <b>tidak berubah</b>.</li>' +
+  '<li>Tekan <b>Bayar nanti (tempo)</b> (atau isi uang muka jika sudah dibayar sebagian) → Simpan.</li></ol>' +
+  '<p>Hasil: muncul di <b>Kasir → Piutang pelanggan</b> dan bisa ditagih lewat WA. Saat dibayar, pakai <b>Terima pembayaran</b> → uang masuk ke laci/rekening.</p>' +
+  '<p class="mu">Catatan: penjualannya ikut terhitung omzet di tanggal lama tersebut (memang terjadi penjualan saat itu).</p>');
+
 G('beli', 'Barang', 'Mencatat pembelian dari supplier', 'boss', 'purchases',
   '<ol><li><b>Pembelian → + Pembelian</b>. Pilih supplier (atau <b>+</b> untuk supplier baru).</li>' +
   '<li>Isi barang, jumlah, satuan (misal karung/rak) dan <b>harga per satuan itu</b>. Ongkir & bongkar muat diisi di <b>Biaya tambahan</b> (masuk ke modal).</li>' +

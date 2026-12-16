@@ -54,7 +54,7 @@ function posGrid() {
   $('posGrid').innerHTML = list.length ? list.slice(0, 120).map(function (p) {
     var u = unitOf(p, defSaleUnit(p)), low = minStockOf(p) > 0 && nz(p.stock) <= minStockOf(p), su = saleUnits(p);
     return '<button class="pcard" data-act="posAdd" data-id="' + p.id + '">' + (p.photo ? '<img src="' + esc(p.photo) + '" alt="">' : '<div class="ph">' + (p.icon || '📦') + '</div>') +
-      '<b>' + esc(p.name) + '</b>' + (su.length > 1 ? '<div class="uchips">' + su.map(function (x) { return '<span class="uchip" data-act="posAddU" data-id="' + p.id + '" data-u="' + esc(x.n) + '" title="Tambah 1 ' + esc(x.n) + '">' + esc(x.n) + '<i>' + shortRp(priceOf(p, x.n, POS.tier, cust)) + '</i></span>'; }).join('') + '</div>' : '<div class="pr">' + rp(priceOf(p, u.n, POS.tier, cust)) + ' / ' + esc(u.n) + '</div>') +
+      '<b>' + esc(p.name) + '</b>' + (su.length > 1 ? '<div class="uchips">' + su.map(function (x) { return '<span class="uchip" data-act="posAddU" data-id="' + p.id + '" data-u="' + esc(x.n) + '" title="Tambah 1 ' + esc(x.n) + '">' + esc(x.n) + '<i>' + num(Math.round(priceOf(p, x.n, POS.tier, cust)), 0) + '</i></span>'; }).join('') + '</div>' : '<div class="pr">' + rp(priceOf(p, u.n, POS.tier, cust)) + ' / ' + esc(u.n) + '</div>') +
       '<div class="st ' + (nz(p.stock) <= 0 ? 'bad' : low ? 'warn' : '') + '">' + esc(posStockTxt(p, low)) + '</div></button>';
   }).join('') : empty('Produk tidak ditemukan');
 }
