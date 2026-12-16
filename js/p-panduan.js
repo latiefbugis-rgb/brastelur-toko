@@ -78,6 +78,8 @@ G('shift', 'Kasir', 'Buka & tutup shift (ganti kasir)', 'all', 'pos',
   '<li>Uang yang diambil dari laci selama shift dicatat lewat <b>Pengeluaran laci</b> + keterangan.</li>' +
   '<li><b>Tutup shift</b>: isi <b>uang besar</b> (disetor) dan <b>uang kecil</b> (modal tinggal di laci). Selisih langsung terlihat.</li>' +
   '<li>Kirim laporan ke grup WhatsApp, lalu <b>Mulai shift berikutnya</b> untuk kasir berikutnya.</li></ol>' +
+  '<p><b>Isi laporan ke grup:</b> 1. Modal awal · 2. Transaksi cash · 3. Transaksi QRIS · 4. Transaksi transfer (dirinci per rekening tujuan), lalu total penjualan, pengeluaran laci, uang besar, uang kecil, dan selisih.</p>' +
+  '<p><b>Uang kecil dari tas kecil:</b> tas kecil dianggap bagian dari laci. Buka shift: ambil modal (misal 500.000) dari tas → Mulai shift isi 500.000. Tutup shift: uang besar = semua uang − 500.000 (disetor ke Kas Owner), uang kecil = 500.000. Menukar pecahan dengan owner/tas tidak perlu dicatat karena jumlahnya sama.</p>' +
   '<p><b>Transaksi shift sebelumnya tidak hilang.</b> Di <b>Kasir → Riwayat transaksi</b> ada kolom <b>Kasir</b> dan filter <b>Kasir</b> &amp; <b>Shift</b> (misal "16/12 07:45 – 14:10 · Andi") untuk melihat transaksi satu orang atau satu shift saja. Nama kasir juga ada di detail transaksi dan nota.</p>' +
   '<p class="mu">Nama kasir diambil dari akun yang login, jadi setiap karyawan sebaiknya memakai akunnya sendiri.</p>');
 G('retur', 'Kasir', 'Membatalkan & retur penjualan', 'all', 'pos',
