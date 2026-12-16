@@ -13,7 +13,7 @@ function invStock(q) {
   var cost = canCost(), s = (q.s || '').toLowerCase();
   var list = sortBy(DB.all('products').filter(function (p) { return p.active !== false && (!s || (p.name + ' ' + p.sku + ' ' + (p.location || '')).toLowerCase().indexOf(s) >= 0); }), function (p) { return (p.cat || '') + p.name; });
   var h = (cost ? '<div class="grid g3" style="margin-bottom:14px"><div class="stat"><div class="k">Nilai persediaan (HPP)</div><div class="v">' + rp(stockValue()) + '</div></div>' +
-    '<div class="stat"><div class="k">Jumlah produk aktif</div><div class="v">' + list.length + '</div></div><div class="stat"><div class="k">Stok di bawah minimum</div><div class="v ' + (lowStock().length ? 'bad' : '') + '">' + lowStock().length + '</div></div></div>' : '');
+    '<div class="stat"><div class="k">' + (s ? 'Hasil pencarian' : 'Jumlah produk aktif') + '</div><div class="v">' + list.length + '</div></div><div class="stat"><div class="k">Stok di bawah minimum</div><div class="v ' + (lowStock().length ? 'bad' : '') + '">' + lowStock().length + '</div></div></div>' : '');
   h += '<div class="card row"><input placeholder="Cari produk / lokasi" value="' + esc(q.s || '') + '" data-enter="invFind" style="flex:1"><button class="btn o" data-act="invAdj">± Sesuaikan / rusak / hilang</button></div>';
   h += '<div class="card flat"><div class="tw"><table><tr><th>Produk</th><th>Lokasi</th><th class="num">Stok</th><th class="num">Minimum</th>' + (cost ? '<th class="num">HPP rata-rata / satuan dasar</th><th class="num">Nilai</th>' : '') + '<th>Status</th><th></th></tr>';
   var sm = stockBySup();
@@ -24,7 +24,14 @@ function invStock(q) {
       '<td>' + (st <= 0 ? '<span class="tag bad">Habis</span>' : mn && st <= mn ? '<span class="tag warn">Hampir habis</span>' : '<span class="tag ok">Aman</span>') + '</td>' +
       '<td class="row" style="flex-wrap:nowrap">' + (cost ? '<button class="btn o sm" data-act="invLots" data-id="' + p.id + '">Lot</button>' : '') + '<a class="btn o sm" href="' + link('inventory', { tab: 'moves', pid: p.id }) + '">Riwayat</a><button class="btn o sm" data-act="invAdj" data-id="' + p.id + '">±</button></td></tr>';
   });
-  return h + '</table></div></div>';
+  h += '</table></div></div>';
+  if (s && !list.length) {
+    var off = DB.all('products').filter(function (p) { return p.active === false && (p.name + ' ' + p.sku).toLowerCase().indexOf(s) >= 0; });
+    h += '<div class="card"><b>Tidak ada produk aktif bernama "' + esc(q.s) + '".</b>' +
+      (off.length ? '<p>Ada produk <b>nonaktif</b>: ' + off.map(function (p) { return esc(p.name); }).join(', ') + '. Aktifkan lagi di menu Produk.</p>' : '<p>Produknya belum dibuat. Buat dulu di menu Produk, lalu isi stoknya lewat Stock opname.</p>') +
+      (isBoss() ? '<a class="btn g" href="' + link('products') + '">Buka menu Produk</a>' : '') + '</div>';
+  }
+  return h;
 }
 ACT.invFind = function (el) { go(link('inventory', Object.assign({}, CUR.q, { s: el.value }))); };
 function invAlert() {
