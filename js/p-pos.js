@@ -347,15 +347,24 @@ ACT.rcPrint = function (el) { printHTML(receiptHTML(DB.get('sales', el.dataset.i
 /* ---------- riwayat & detail ---------- */
 function posHistory(q) {
   var pr = period(Object.assign({ p: 'today' }, q)), s = (q.s || '').toLowerCase();
-  var list = sortBy(DB.all('sales').filter(function (x) { return inPeriod(x.date, pr) && (!q.ch || x.channel === q.ch) && (!s || (x.no + ' ' + (x.custName || '')).toLowerCase().indexOf(s) >= 0); }), function (x) { return x.date; }, true);
+  var inP = DB.all('sales').filter(function (x) { return inPeriod(x.date, pr); });
+  var sh = q.sh ? DB.get('shifts', q.sh) : null;
+  var list = sortBy(inP.filter(function (x) { return (!q.ch || x.channel === q.ch) && (!q.k || (x.by || '') === q.k) && (!sh || (x.date >= sh.date && x.date <= (sh.closeAt || Date.now()))) && (!s || (x.no + ' ' + (x.custName || '')).toLowerCase().indexOf(s) >= 0); }), function (x) { return x.date; }, true);
   var h = periodBar('pos', Object.assign({ p: 'today' }, q));
-  h += '<div class="card flat"><div class="tw"><table><tr><th>No / waktu</th><th>Pelanggan</th><th>Sumber</th><th>Bayar</th><th class="num">Total</th><th>Status</th></tr>';
+  var ks = {}; inP.forEach(function (x) { if (x.by) ks[x.by] = x.byName || x.by; });
+  var shs = sortBy(DB.all('shifts').filter(function (z) { return z.date <= pr.to && (z.closeAt || Date.now()) >= pr.from; }), function (z) { return z.date; }, true);
+  if (sh && !shs.some(function (z) { return z.id === sh.id; })) shs.unshift(sh);
+  h += '<div class="card row"><label class="f" style="flex:1;min-width:150px"><span>Kasir</span><select data-ch="posHF" data-k="k">' + opt([{ v: '', l: 'Semua kasir' }].concat(Object.keys(ks).map(function (k) { return { v: k, l: ks[k] }; })), q.k || '') + '</select></label>' +
+    '<label class="f" style="flex:2;min-width:200px"><span>Shift</span><select data-ch="posHF" data-k="sh">' + opt([{ v: '', l: 'Semua shift' }].concat(shs.map(function (z) {
+      var ac = DB.get('accounts', z.acc); return { v: z.id, l: fdt(z.date) + ' – ' + (z.closeAt ? fdt(z.closeAt) : 'masih buka') + ' · ' + (z.byName || z.by || '') + (z.closeByName && z.closeByName !== z.byName ? ' → ' + z.closeByName : '') + (ac ? ' · ' + ac.name : '') }; })), q.sh || '') + '</select></label></div>';
+  h += '<div class="card flat"><div class="tw"><table><tr><th>No / waktu</th><th>Pelanggan</th><th>Kasir</th><th>Sumber</th><th>Bayar</th><th class="num">Total</th><th>Status</th></tr>';
   list.forEach(function (x) {
-    h += '<tr class="click" data-act="saleView" data-id="' + x.id + '"><td><b>' + esc(x.no) + '</b><div class="mu">' + fdt(x.date) + '</div></td><td>' + esc(x.custName || 'Umum') + '</td><td>' + esc(x.channel) + '</td><td>' +
+    h += '<tr class="click" data-act="saleView" data-id="' + x.id + '"><td><b>' + esc(x.no) + '</b><div class="mu">' + fdt(x.date) + '</div></td><td>' + esc(x.custName || 'Umum') + '</td><td>' + esc(x.byName || x.by || '-') + '</td><td>' + esc(x.channel) + '</td><td>' +
       (x.pays || []).map(function (p) { return '<span class="tag">' + p.m + '</span>'; }).join(' ') + '</td><td class="num">' + rp(x.total) + '</td><td>' + saleStatus(x) + '</td></tr>';
   });
   return h + '</table>' + (list.length ? '' : empty('Belum ada transaksi')) + '</div></div><div class="mu">' + list.length + ' transaksi · ' + rp(sum(list.filter(function (x) { return x.status !== 'batal'; }), function (x) { return x.total; })) + '</div>';
 }
+ACT.posHF = function (el) { var o = {}; o[el.dataset.k] = el.value; go(link('pos', Object.assign({}, CUR.q, o))); };
 function saleStatus(x) {
   if (x.status === 'batal') return '<span class="tag bad">Batal</span>';
   var t = x.due > 0 ? '<span class="tag warn">Tempo ' + rp(x.due) + '</span>' : '<span class="tag ok">Lunas</span>';
