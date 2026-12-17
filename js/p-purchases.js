@@ -49,11 +49,11 @@ function puDebts() {
   var h = '<div class="grid g3" style="margin-bottom:14px"><div class="stat"><div class="k">Total utang</div><div class="v">' + rp(sum(list, function (p) { return p.due; })) + '</div></div>' +
     '<div class="stat"><div class="k">Lewat jatuh tempo</div><div class="v bad">' + rp(sum(list.filter(function (p) { return p.dueDate < now; }), function (p) { return p.due; })) + '</div></div>' +
     '<div class="stat"><div class="k">Jatuh tempo ' + S().dueWarnDays + ' hari ke depan</div><div class="v warn">' + rp(sum(list.filter(function (p) { return p.dueDate >= now && p.dueDate <= soon; }), function (p) { return p.due; })) + '</div></div></div>';
-  h += '<div class="card flat"><div class="tw"><table><tr><th>Supplier</th><th>No</th><th>Jatuh tempo</th><th class="num">Total</th><th class="num">Sudah dibayar</th><th class="num">Sisa</th><th></th></tr>';
+  h += '<div class="card flat"><div class="tw"><table><tr><th>Supplier</th><th>No</th><th>Jatuh tempo</th><th class="num">Total</th><th class="num">Sudah dibayar</th><th class="num">Sisa</th><th class="num">Sesuai laku</th><th></th></tr>';
   list.forEach(function (p) {
-    var late = p.dueDate < now;
+    var sx = puSold(p), late = p.dueDate < now;
     h += '<tr><td><b>' + esc(p.supName) + '</b></td><td><a href="#" data-act="puView" data-id="' + p.id + '">' + esc(p.no) + '</a></td><td class="' + (late ? 'bad' : p.dueDate <= soon ? 'warn' : '') + '">' + fdate(p.dueDate) + (late ? ' (lewat ' + daysBetween(p.dueDate, now) + ' hr)' : ' (' + daysBetween(now, p.dueDate) + ' hr lagi)') + '</td>' +
-      '<td class="num">' + rp(p.total) + '</td><td class="num">' + rp(p.paid) + '</td><td class="num"><b>' + rp(p.due) + '</b></td><td><button class="btn sm" data-act="puPay" data-id="' + p.id + '">Bayar</button></td></tr>';
+      '<td class="num">' + rp(p.total) + '</td><td class="num">' + rp(p.paid) + '</td><td class="num"><b>' + rp(p.due) + '</b></td><td class="num">' + (sx ? rp(sx.now) : '<span class="mu">–</span>') + '</td><td><button class="btn sm" data-act="puPay" data-id="' + p.id + '">Bayar</button></td></tr>';
   });
   return h + '</table>' + (list.length ? '' : empty('Tidak ada utang ke supplier')) + '</div></div>';
 }
@@ -229,10 +229,36 @@ function puReport(id, kind, r) {
     (sup.wa ? '<a class="btn o" target="_blank" rel="noopener" href="' + esc(waLink(sup.wa, puReportText(p, kind, r, true))) + '">Kirim ke supplier</a>' : '') + '<button class="btn o" data-act="closeModal">Tutup</button></div>');
 }
 ACT.puReportBtn = function (el) { var p = DB.get('purchases', el.dataset.id); puReport(p.id, (p.pays || []).length && p.paid > 0 ? 'bayar' : 'terima'); };
+// tagihan sesuai barang yang sudah laku (dari lot pembelian ini yang sudah keluar)
+function puSold(p) {
+  if (p.hist || p.status !== 'diterima') return null;
+  var lots = DB.all('batches').filter(function (b) { return b.ref === p.id && b.src === 'beli'; });
+  if (!lots.length) return null;
+  var rows = (p.items || []).map(function (it) {
+    var ls = lots.filter(function (b) { return b.pid === it.pid; }), got = sum(ls, function (b) { return nz(b.qty); }), rem = sum(ls, function (b) { return Math.max(0, nz(b.rem)); });
+    var out = Math.max(0, rq(got - rem)), pr = prod(it.pid);
+    return { it: it, p: pr, got: got, out: out, rem: rem, val: r2(out * nz(it.landed)) };
+  });
+  var val = Math.max(0, Math.round(sum(rows, function (r) { return r.val; }) - nz(p.returned)));
+  return { rows: rows, val: val, now: Math.max(0, Math.min(nz(p.due), val - nz(p.paid))) };
+}
+function puSoldBox(p, x) {
+  if (!x) return '<p class="mu" style="font-size:13px">' + (p.hist ? 'Pembelian data lama: stoknya tidak dicatat per kiriman, jadi barang yang sudah laku tidak bisa dihitung.' : 'Belum bisa menghitung barang yang laku untuk pembelian ini.') + '</p>';
+  var qf = function (pr, v) { return v <= 1e-9 ? '0' : pr ? fmtQty(pr, r2(v)) : num(r2(v)); };
+  return '<div class="card flat" style="margin:8px 0"><b>📦 Tagihan sesuai yang sudah laku</b><div class="tw"><table><tr><th>Produk</th><th class="num">Diterima</th><th class="num">Sudah laku</th><th class="num">Sisa di toko</th><th class="num">Nilai laku</th></tr>' +
+    x.rows.map(function (r) { return '<tr><td>' + esc(r.p ? r.p.name : r.it.name) + '</td><td class="num">' + esc(qf(r.p, r.got)) + '</td><td class="num"><b>' + esc(qf(r.p, r.out)) + '</b></td><td class="num mu">' + esc(qf(r.p, r.rem)) + '</td><td class="num">' + rp(r.val) + '</td></tr>'; }).join('') +
+    '</table></div><div class="mu" style="font-size:13px">Nilai laku ' + rp(x.val) + (nz(p.returned) ? ' (sudah dikurangi retur ' + rp(p.returned) + ')' : '') + ' − sudah dibayar ' + rp(p.paid) + ' = <b>' + rp(x.now) + '</b></div>' +
+    '<p class="mu" style="font-size:12px;margin:4px 0 0">"Sudah laku" = barang dari kiriman ini yang sudah keluar (terjual, dikemas ulang, rusak/hilang), dihitung dari kiriman paling lama lebih dulu. Harga sesuai nota termasuk ongkir/diskon.</p></div>';
+}
 ACT.puPay = function (el) {
   var p = DB.get('purchases', el.dataset.id);
-  modal('Bayar ' + p.supName, '<p>' + esc(p.no) + ' · sisa <b>' + rp(p.due) + '</b> · jatuh tempo ' + fdate(p.dueDate) + '</p><div class="fr">' + fld('Jumlah (boleh cicil)', '<input type="number" step="any" id="ppA" value="' + p.due + '">') +
+  var x = puSold(p);
+  modal('Bayar ' + p.supName, '<p>' + esc(p.no) + ' · sisa <b>' + rp(p.due) + '</b> · jatuh tempo ' + fdate(p.dueDate) + '</p>' + puSoldBox(p, x) +
+    '<div class="row" style="margin-bottom:6px"><button class="btn o sm" id="ppAll">Bayar semua ' + rp(p.due) + '</button>' + (x ? '<button class="btn o sm" id="ppSold"' + (x.now ? '' : ' disabled') + '>Bayar sesuai laku ' + rp(x.now) + '</button>' : '') + '</div>' +
+    '<div class="fr">' + fld('Jumlah (boleh cicil)', '<input type="number" step="any" id="ppA" value="' + p.due + '">') +
     fld('Dari akun', '<select id="ppAcc">' + opt(accs().map(function (a) { return { v: a.id, l: a.name + ' (' + rp(a.balance) + ')' }; }), accFor('transfer')) + '</select>') + '</div><div class="row end"><button class="btn" id="ppGo">Simpan pembayaran</button></div>');
+  $('ppAll').onclick = function () { $('ppA').value = p.due; };
+  if ($('ppSold')) $('ppSold').onclick = function () { $('ppA').value = x.now; };
   $('ppGo').onclick = function () { try { L.payPurchase(p, $('ppAcc').value, $('ppA').value).then(function (r) { closeModal(); toast('Pembayaran tersimpan'); setTimeout(function () { puReport(p.id, 'bayar', r); }, 80); }); } catch (e) { toast(e.message, true); } };
 };
 ACT.puRet = function (el) {

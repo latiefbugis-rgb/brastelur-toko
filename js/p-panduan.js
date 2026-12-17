@@ -144,6 +144,8 @@ G('barang-masuk', 'Barang', 'Barang masuk dari HP (karyawan)', 'all', 'terima',
 G('utang', 'Barang', 'Utang supplier & pembayarannya', 'boss', 'purchases',
   '<ul><li><b>Pembelian → Utang supplier</b>: daftar tagihan dan jatuh tempo. Dashboard mengingatkan yang mendekati jatuh tempo.</li>' +
   '<li><b>Bayar</b>: isi jumlah (boleh cicil) dan akun asal uang. Laporan pembayaran bisa dikirim ke supplier lewat WA.</li>' +
+  '<li><b>Bayar sesuai yang laku</b>: di jendela Bayar ada tabel <b>Tagihan sesuai yang sudah laku</b> — per produk: jumlah diterima, sudah laku, sisa di toko, dan nilainya (harga nota termasuk ongkir/diskon). Tekan <b>Bayar sesuai laku</b> untuk mengisi jumlahnya otomatis (nilai laku dikurangi yang sudah dibayar). Kolom <b>Sesuai laku</b> juga ada di daftar Utang supplier.</li>' +
+  '<li>"Sudah laku" dihitung dari kiriman paling lama lebih dulu dan mencakup barang yang keluar karena dikemas ulang atau rusak/hilang. Pembelian <b>data lama</b> tidak bisa dihitung karena stoknya tidak dicatat per kiriman.</li>' +
   '<li>Utang lama sebelum pakai aplikasi: buat pembelian dengan <b>📅 tanggal lama</b> dan centang <b>"Barang ini sudah termasuk stok yang saya input"</b>.</li></ul>');
 G('rusak', 'Barang', 'Telur pecah, barang rusak/hilang & stock opname', 'all', 'inventory',
   '<ul><li><b>Persediaan → Lapor rusak / hilang</b>: pilih barang, jumlah (telur pecah bisa per butir), dan alasannya. Stok berkurang dengan catatan sumbernya.</li>' +

@@ -446,3 +446,6 @@ Kasir → 📋 Pricelist: atur judul, jenis harga (eceran/grosir/reseller), satu
 
 ### Persediaan → Per supplier: semua supplier tampil
 Semua supplier muncul di kotak pilihan. Yang bertanda "tidak ada sisa stok" berarti stoknya sudah habis terjual, pembeliannya dicatat sebagai data lama (stoknya dihitung di "Tanpa supplier (stok awal / penyesuaian)"), atau PO belum diterima. Pilih supplier itu untuk melihat alasannya.
+
+### Bayar utang supplier sesuai barang yang sudah laku
+Pembelian → Utang supplier → Bayar: tabel "Tagihan sesuai yang sudah laku" menampilkan per produk jumlah diterima, sudah laku, sisa di toko dan nilainya. Tombol "Bayar sesuai laku" mengisi jumlah = nilai laku − yang sudah dibayar. Kolom "Sesuai laku" juga tampil di daftar utang. Tidak berlaku untuk pembelian data lama.
