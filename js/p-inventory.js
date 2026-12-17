@@ -119,13 +119,15 @@ function invRepack() {
     fld('Bahan dipakai' + (src ? ' (' + baseUnit(src) + ')' : ''), '<input type="number" step="any" id="rpQty" value="' + (RP.qty || '') + '" data-ch="rpChange">') + '</div>';
   if (src) {
     h += '<table><tr><th>Produk hasil</th><th>Isi per ' + '1 satuan dasar hasil (' + esc(baseUnit(src)) + ')</th><th>Jumlah hasil</th><th></th></tr>';
+    RP.outs.forEach(function (o) { var op = prod(o.pid); if (op && !o.size && baseUnit(op) === baseUnit(src)) o.size = 1; }); // satuan sama (mis. butir → butir): isi = 1
     RP.outs.forEach(function (o, i) {
       var op = prod(o.pid);
       h += '<tr><td><select class="rpP" data-i="' + i + '" data-ch="rpChange">' + opt(ps.filter(function (p) { return p.id !== src.id; }).map(function (p) { return { v: p.id, l: p.name }; }), o.pid, 'Pilih') + '</select></td>' +
-        '<td><input type="number" step="any" class="rpS" value="' + (o.size || '') + '" data-ch="rpChange" style="width:110px"></td><td><input type="number" step="any" class="rpQ" value="' + (o.qty || '') + '" data-ch="rpChange" style="width:110px"> ' + esc(op ? baseUnit(op) : '') + '</td>' +
+        '<td><input type="number" step="any" class="rpS" value="' + (o.size || '') + '" data-ch="rpChange" style="width:110px"></td><td><input type="number" step="any" class="rpQ" value="' + (o.qty || '') + '" data-ch="rpChange" style="width:110px"> ' + esc(op ? baseUnit(op) : '') +
+          (op && o.qty && unitsOf(op).length > 1 ? '<div class="mu" style="font-size:12px">= ' + esc(fmtQty(op, o.qty)) + '</div>' : '') + '</td>' +
         '<td><button class="icon" data-act="rpDel" data-i="' + i + '">✕</button></td></tr>';
     });
-    h += '</table><button class="btn o sm" data-act="rpAdd">+ Hasil kemasan</button>';
+    h += '</table><p class="mu" style="font-size:12px;margin:4px 0">• <b>Isi per 1 satuan dasar hasil</b>: berapa ' + esc(baseUnit(src)) + ' bahan untuk 1 satuan dasar produk hasil. Satuan dasarnya sama (misal butir → butir) = <b>1</b>. Contoh lain: beras kg → kemasan 5 kg (satuan dasar pcs) = <b>5</b>.<br>• <b>Jumlah hasil</b>: banyaknya hasil dalam satuan dasar produk hasil (tertulis di samping kotak). Telur dengan satuan dasar butir: 2 rak = <b>60</b>.</p><button class="btn o sm" data-act="rpAdd">+ Hasil kemasan</button>';
     if (isBoss()) h += '<div class="fr" style="margin-top:10px">' + fld('Biaya kemasan (Rp)', '<input type="number" step="any" id="rpK" value="' + (RP.extra.kemasan || '') + '" data-ch="rpChange">') +
       fld('Biaya tenaga (Rp)', '<input type="number" step="any" id="rpT" value="' + (RP.extra.tenaga || '') + '" data-ch="rpChange">') + fld('Biaya lain (Rp)', '<input type="number" step="any" id="rpL" value="' + (RP.extra.lain || '') + '" data-ch="rpChange">') +
       fld('Biaya dibayar dari', '<select id="rpAcc">' + opt(accs().map(function (a) { return { v: a.id, l: a.name }; }), '', 'Tidak (sudah dibayar sebelumnya)') + '</select>') + '</div>';
