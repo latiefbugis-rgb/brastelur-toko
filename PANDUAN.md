@@ -490,3 +490,9 @@ Penjualan per kg/liter dari karung 25 kg tidak perlu kemas ulang.
 3. Hitung uang modal di laci (misal 500.000) → Mulai shift → ketik hasil hitungan sendiri (500000) → Mulai shift. Muncul "🟢 Shift berjalan: nama".
 4. Selama shift: jual di Kasir; uang keluar laci → Laci kasir → − Pengeluaran laci; barang rusak → ⚠️ Lapor rusak/hilang.
 5. Selesai: Laci kasir → Laporan & ganti shift, isi uang besar & kecil, kirim laporan ke grup.
+
+### Tutup kasir: cek transfer & QRIS
+Saat Laporan & ganti shift, kasir mengisi uang besar, uang kecil, lalu "Cek transfer & QRIS": jumlah yang benar-benar masuk untuk tiap rekening/QRIS (Transfer BRI, Transfer Mandiri, QRIS BRI, QRIS Mandiri). Langsung tampil cocok ✔ / kurang / lebih. Laporan ke grup: modal awal, uang masuk, uang besar, uang kecil, tiap rekening/QRIS dengan tanda ✔ atau ⚠️ selisih.
+
+### Salah input: membatalkan catatan uang
+Keuangan → Kas masuk & keluar → Batalkan (owner/manager) untuk pengeluaran, pindah dana, setor tunai, setor modal, prive, koreksi manual. Dibuat catatan kebalikan; catatan asli tetap terlihat bertanda "dibatalkan". Lalu catat ulang yang benar. Penjualan: Riwayat transaksi → Batalkan/Retur. Pembelian: Retur ke supplier / pembelian tambahan.

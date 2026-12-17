@@ -104,12 +104,35 @@ G('mulai-shift', 'Kasir', 'Tutorial karyawan: memulai shift kasir', 'all', 'pos'
   '<li>Berjualan saat masih login akun orang lain → transaksi tercatat atas nama orang lain.</li>' +
   '<li>Lupa tutup shift sebelum pulang → kasir berikutnya tidak bisa memulai shiftnya sendiri.</li>' +
   '<li>Mengetik 500.000 dengan titik atau "500rb" → ketik angka saja: <b>500000</b>.</li></ul>');
+G('tutup-kasir', 'Kasir', 'Tutorial karyawan: tutup kasir & laporan ke grup', 'all', 'pos',
+  '<p>Lakukan di akhir shift, sebelum menyerahkan uang ke owner.</p><ol>' +
+  '<li><b>Kasir → Laci kasir → Laporan &amp; ganti shift</b>. Di atas tampil hitungan aplikasi: modal awal, penjualan tunai, pengeluaran laci, dan <b>Seharusnya di laci</b>.</li>' +
+  '<li><b>Hitung uang di laci</b>, pisahkan:<ul><li><b>Uang besar</b> = yang diserahkan ke owner.</li><li><b>Uang kecil</b> = modal kembalian yang tinggal di laci (biasanya sama dengan modal awal).</li></ul>Ketik keduanya. Muncul <b>Total dihitung</b> dan <b>selisih</b> — harus <b>cocok</b>. Kalau kurang/lebih, hitung ulang dulu.</li>' +
+  '<li><b>Cek transfer &amp; QRIS</b>: untuk setiap baris (Transfer BRI, Transfer Mandiri, QRIS BRI, QRIS Mandiri) lihat notifikasi / mutasi / aplikasi QRIS, ketik jumlah yang <b>benar-benar masuk</b> selama shift (tidak ada = 0). Samping kotak harus <b>cocok ✔</b>. Kalau <b>kurang/lebih</b>: cari transaksi yang salah metode/rekening, atau tulis di <b>Catatan shift</b>.</li>' +
+  '<li><b>Uang besar disetor ke</b>: pilih <b>Kas Owner</b> (uang tunai belum masuk bank).</li>' +
+  '<li>Tekan <b>Tutup shift &amp; buat laporan</b>.</li>' +
+  '<li>Serahkan <b>uang besar</b> ke owner. Owner menghitung lalu menekan <b>Terima</b>.</li>' +
+  '<li>Di jendela <b>Laporan shift</b>: tekan <b>💬 Kirim ke grup WhatsApp</b> (atau <b>📋 Salin</b> lalu tempel di grup).</li>' +
+  '<li>Kasir berikutnya: <b>Mulai shift berikutnya</b>.</li></ol>' +
+  '<p><b>Isi laporan ke grup</b></p><pre style="white-space:pre-wrap;background:#f5faf7;padding:8px;border-radius:8px;font-size:12px">🧾 LAPORAN TUTUP KASIR\n• Modal awal\n• Uang masuk (tunai)\n• Uang besar (diserahkan ke Kas Owner)\n• Uang kecil (tinggal di laci)\n• Transfer BRI Toko ✔\n• Transfer Mandiri Toko ✔\n• QRIS BRI ✔\n• QRIS Mandiri ✔\nTotal penjualan, pengeluaran laci, selisih laci\n✅ Semua data cocok.</pre>' +
+  '<p class="mu">Kalau ada yang tidak cocok, laporan menulis ⚠️ beserta selisihnya supaya owner bisa langsung mengecek.</p>');
+G('koreksi', 'Uang', 'Salah input: cara memperbaiki data', 'boss', 'finance',
+  '<p>Prinsipnya: data yang salah <b>tidak dihapus</b>, tapi <b>dibatalkan</b> lalu dicatat ulang. Catatan aslinya tetap terlihat (bertanda dibatalkan) supaya jejaknya jelas.</p>' +
+  '<div class="tw"><table><tr><th>Yang salah</th><th>Cara memperbaiki</th></tr>' +
+  '<tr><td>Transaksi penjualan (produk, jumlah, harga, metode bayar)</td><td><b>Kasir → Riwayat transaksi</b> → buka nota → <b>Batalkan</b> → input ulang yang benar. Sebagian barang dikembalikan → <b>Retur</b>.</td></tr>' +
+  '<tr><td>Pengeluaran, pindah dana, setor tunai, setor modal, ambil pribadi, koreksi manual</td><td><b>Keuangan → Kas masuk &amp; keluar</b> → cari barisnya → <b>Batalkan</b> (isi alasan) → catat ulang. Pindah dana/setor tunai dibatalkan kedua sisinya sekaligus.</td></tr>' +
+  '<tr><td>Pembelian dari supplier</td><td>Masih PO (belum diterima): buka PO lalu ubah saat <b>Terima barang</b>. Sudah diterima: jumlah/harga <b>kelebihan</b> → buka nota → <b>Retur ke supplier</b> untuk bagian yang salah (stok &amp; utang ikut turun); <b>kekurangan</b> → catat pembelian tambahan untuk selisihnya. Salah semua → retur seluruhnya lalu input ulang. Salah akun bayar → <b>Pindah dana</b> antar akun.</td></tr>' +
+  '<tr><td>Stok tidak cocok</td><td><b>Persediaan → Stock opname</b> (centang <i>Penyesuaian data awal</i> kalau tidak boleh memengaruhi laba).</td></tr>' +
+  '<tr><td>Saldo akun beda dengan saldo asli (selisih yang tidak ketemu)</td><td><b>Keuangan → Akun &amp; rekonsiliasi → Cocokkan saldo</b>: ketik saldo asli, selisih dicatat sebagai koreksi.</td></tr>' +
+  '<tr><td>Setoran kasir jumlahnya beda</td><td>Saat <b>Terima</b> setoran, isi jumlah yang benar-benar diterima.</td></tr>' +
+  '<tr><td>Kemas ulang / sortir</td><td>Owner menyesuaikan lewat <b>Stock opname</b> untuk bahan dan hasilnya.</td></tr></table></div>' +
+  '<p class="mu">Catatan yang berasal dari penjualan, pembelian, shift, kemas ulang, pinjaman, dan kasbon tidak punya tombol Batalkan di Kas masuk &amp; keluar — perbaiki lewat menunya masing-masing. Tombol Batalkan hanya untuk owner/manager.</p>');
 G('shift', 'Kasir', 'Buka & tutup shift (ganti kasir)', 'all', 'pos',
   '<p>Jam pergantian bebas: shift dimulai saat ditekan <b>Mulai shift</b> dan selesai saat ditekan <b>Tutup shift</b>. Satu shift sehari juga boleh.</p><ol>' +
   '<li><b>Login</b> dengan akun karyawan sendiri (di HP/tablet kasir), supaya namanya tercatat di setiap transaksi.</li>' +
   '<li><b>Mulai shift</b>: di layar <b>Kasir</b> muncul kotak kuning <b>Laci belum dibuka</b> → tekan <b>Mulai shift</b> (atau lewat <b>Kasir → Laci kasir</b>). Hitung uang modal di laci, isi jumlahnya, simpan. Setelah itu tertulis 🟢 <b>Shift berjalan</b> dengan nama kasir.</li>' +
   '<li>Layani penjualan di tab <b>Kasir</b>. Uang yang diambil dari laci selama shift (es, parkir, dll.) dicatat lewat <b>Kasir → Laci kasir → Pengeluaran laci</b> + keterangan.</li>' +
-  '<li><b>Tutup shift</b> (<b>Kasir → Laci kasir → Laporan &amp; ganti shift</b>): isi <b>uang besar</b> (disetor) dan <b>uang kecil</b> (modal tinggal di laci). Selisih langsung terlihat.</li>' +
+  '<li><b>Tutup shift</b> (<b>Kasir → Laci kasir → Laporan &amp; ganti shift</b>): isi uang besar &amp; uang kecil, lalu bagian <b>Cek transfer &amp; QRIS</b>: untuk setiap rekening/QRIS (Transfer BRI, Transfer Mandiri, QRIS BRI, QRIS Mandiri) ketik jumlah yang <b>benar-benar masuk</b> menurut notifikasi/mutasi/aplikasi QRIS (boleh 0). Di sampingnya langsung tertulis <b>cocok ✔</b> atau <b>kurang/lebih</b> dibanding catatan kasir. Selain itu isi <b>uang besar</b> (disetor) dan <b>uang kecil</b> (modal tinggal di laci). Selisih langsung terlihat.</li>' +
   '<li>Kirim laporan ke grup WhatsApp, lalu <b>Mulai shift berikutnya</b> untuk kasir berikutnya.</li></ol>' +
   '<p><b>Sebelum shift pertama (owner):</b> samakan dulu catatan laci dengan uang yang benar-benar ada. Misal catatan laci masih berisi uang dari impor penjualan lama: kalau uangnya sudah dipegang owner → <b>Keuangan → ⇄ Pindah dana</b> dari Laci Kasir ke Kas Owner/rekening; kalau hanya ingin menyamakan → <b>Keuangan → Cocokkan saldo</b> pada Laci Kasir. Kalau tidak, modal yang diisi kasir saat Mulai shift akan tampak selisih besar.</p>' +
   '<p><b>Owner menerima setoran:</b> kartu <b>💵 Konfirmasi setoran kasir</b> selalu ada di <b>Kasir → Laci kasir</b> (hanya terlihat oleh owner/manager). Setelah kasir tutup shift dengan uang besar lebih dari Rp0, kartu berubah menjadi <b>Setoran kasir menunggu diterima</b> di Laci kasir (dan peringatan di Dashboard). Owner menghitung uang yang diserahkan → <b>✔ Terima</b> → isi jumlah yang benar-benar diterima. Kalau beda, selisihnya dicatat di Kas Owner dan tampil di riwayat shift.</p>' +

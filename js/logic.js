@@ -531,6 +531,24 @@ L.settle = function (from, to, gross, fee, note) {
   L.audit(ops, 'Pencairan dana', accName(from) + ' → ' + accName(to), rp(gross) + (fee ? ' (MDR ' + rp(fee) + ')' : ''));
   return DB.commit(ops).then(L.afterTx);
 };
+// batalkan catatan uang manual (pengeluaran, pindah dana, setor modal, prive, koreksi, lainnya): dibuat catatan kebalikan pada tanggal yang sama
+var VOIDABLE = { biaya: 1, modal: 1, prive: 1, lain: 1, transfer: 1, koreksi: 1 };
+L.cashGroup = function (c) {
+  if (!c || !VOIDABLE[c.kind] || c.void || c.voidOf) return null;
+  if (c.ref && ['sales', 'purchases', 'shifts', 'repacks', 'loans', 'kasbon', 'returns'].some(function (k) { return DB.get(k, c.ref); })) return null; // dari fitur lain: perbaiki lewat fiturnya
+  var g = c.ref ? DB.all('cash').filter(function (x) { return x.ref === c.ref && !x.void && !x.voidOf; }) : [c];
+  return g.length ? g : null;
+};
+L.voidCash = function (c, why) {
+  var g = L.cashGroup(c); if (!g) throw new Error('Catatan ini tidak bisa dibatalkan di sini');
+  var ops = [];
+  g.forEach(function (e) {
+    L.cash(ops, e.acc, -nz(e.amt), e.kind, e.ref, e.refNo, 'BATAL: ' + (e.note || '') + (why ? ' (' + why + ')' : ''), { date: nz(e.date) + 1, cat: e.cat || '', voidOf: e.id });
+    ops.push({ t: 'upd', c: 'cash', id: e.id, d: { void: Date.now(), voidBy: ME.email, voidWhy: why || '' } });
+  });
+  L.audit(ops, 'Batalkan catatan uang', CASH_KINDS[c.kind] || c.kind, rp(Math.abs(c.amt)) + (why ? ' · ' + why : ''));
+  return DB.commit(ops).then(L.afterTx);
+};
 L.transfer = function (from, to, amt, note) {
   amt = nz(amt); if (amt <= 0 || !from || !to || from === to) throw new Error('Periksa akun dan jumlah');
   var ops = [], ref = newId();

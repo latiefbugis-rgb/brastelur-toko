@@ -40,13 +40,21 @@ function finCash(q) {
     '<select data-ch="finF" data-k="kind" style="width:auto">' + opt(Object.keys(CASH_KINDS).map(function (k) { return { v: k, l: CASH_KINDS[k] }; }), q.kind, 'Semua jenis') + '</select><span class="sp"></span><button class="btn o" data-act="cashCSV">⬇ CSV</button></div>';
   var tin = sum(list.filter(function (c) { return c.amt > 0; }), function (c) { return c.amt; }), tout = -sum(list.filter(function (c) { return c.amt < 0; }), function (c) { return c.amt; });
   h += '<div class="grid g3" style="margin-bottom:14px"><div class="stat"><div class="k">Masuk</div><div class="v ok">' + rp(tin) + '</div></div><div class="stat"><div class="k">Keluar</div><div class="v bad">' + rp(tout) + '</div></div><div class="stat"><div class="k">Bersih</div><div class="v">' + rp(tin - tout) + '</div></div></div>';
-  h += '<div class="card flat"><div class="tw"><table><tr><th>Waktu</th><th>Akun</th><th>Jenis</th><th>Keterangan</th><th class="num">Masuk</th><th class="num">Keluar</th><th>Oleh</th></tr>';
+  h += '<div class="card flat"><div class="tw"><table><tr><th>Waktu</th><th>Akun</th><th>Jenis</th><th>Keterangan</th><th class="num">Masuk</th><th class="num">Keluar</th><th>Oleh</th>' + (isBoss() ? '<th></th>' : '') + '</tr>';
   list.slice(0, 500).forEach(function (c) {
     h += '<tr><td>' + fdt(c.date) + '</td><td>' + esc(accName(c.acc)) + '</td><td>' + esc(CASH_KINDS[c.kind] || c.kind) + (c.cat ? '<div class="mu">' + esc(c.cat) + '</div>' : '') + '</td><td>' + (c.refNo ? esc(c.refNo) + ' · ' : '') + esc(c.note || '') + '</td>' +
-      '<td class="num ok">' + (c.amt > 0 ? rp(c.amt) : '') + '</td><td class="num bad">' + (c.amt < 0 ? rp(-c.amt) : '') + '</td><td class="mu">' + esc((c.by || '').split('@')[0]) + '</td></tr>';
+      '<td class="num ok">' + (c.amt > 0 ? rp(c.amt) : '') + '</td><td class="num bad">' + (c.amt < 0 ? rp(-c.amt) : '') + '</td><td class="mu">' + esc((c.by || '').split('@')[0]) + '</td>' +
+      (isBoss() ? '<td>' + (c.void ? '<span class="tag bad">dibatalkan</span>' : c.voidOf ? '<span class="tag">pembatalan</span>' : L.cashGroup(c) ? '<button class="btn o sm" data-act="cashVoid" data-id="' + c.id + '">Batalkan</button>' : '') + '</td>' : '') + '</tr>';
   });
   return h + '</table>' + (list.length ? '' : empty('Tidak ada catatan')) + '</div></div>';
 }
+ACT.cashVoid = function (el) {
+  var c = DB.get('cash', el.dataset.id), g = L.cashGroup(c); if (!g) return toast('Catatan ini tidak bisa dibatalkan di sini', true);
+  modal('Batalkan catatan uang', '<p>Catatan berikut akan dibatalkan. Saldo akun dikembalikan seperti sebelum dicatat; catatan asli tetap terlihat dengan tanda <b>dibatalkan</b>.</p><table>' +
+    g.map(function (e) { return '<tr><td>' + fdt(e.date) + '</td><td>' + esc(accName(e.acc)) + '</td><td>' + esc(e.note || CASH_KINDS[e.kind] || '') + '</td><td class="num ' + (e.amt < 0 ? 'bad' : 'ok') + '">' + rp(e.amt) + '</td></tr>'; }).join('') + '</table>' +
+    fld('Alasan', '<input id="cvW" placeholder="misal: salah jumlah, seharusnya 15.000">') + '<p class="mu" style="font-size:12px">Setelah dibatalkan, catat ulang dengan data yang benar.</p><div class="row end"><button class="btn o" data-act="closeModal">Tidak</button><button class="btn r" id="cvGo">Batalkan catatan</button></div>');
+  $('cvGo').onclick = function () { this.disabled = true; L.voidCash(c, $('cvW').value).then(function () { closeModal(); toast('Catatan dibatalkan'); }); };
+};
 ACT.finF = function (el) { var q = Object.assign({}, CUR.q); q[el.dataset.k] = el.value; go(link('finance', q)); };
 ACT.cashCSV = function () {
   var pr = period(CUR.q), rows = [['Tanggal', 'Akun', 'Jenis', 'Kategori', 'Referensi', 'Keterangan', 'Jumlah', 'Oleh']];
@@ -78,7 +86,7 @@ ACT.cashTransfer = function () {
 var EXP_KINDS = { biaya: 1, prive: 1, beli: 1, utang: 1, kemas: 1 };
 function shiftSummary(sh, end) {
   end = end || Date.now();
-  var cs = DB.all('cash').filter(function (c) { return c.acc === sh.acc && c.date >= sh.date && c.date <= end; });
+  var cs = DB.all('cash').filter(function (c) { return c.acc === sh.acc && c.date >= sh.date && c.date <= end && !c.void && !c.voidOf; }); // catatan dibatalkan + pembatalannya saling meniadakan
   var f = function (k) { return sum(cs.filter(function (c) { return c.kind === k; }), function (c) { return c.amt; }); };
   var exps = sortBy(cs.filter(function (c) { return EXP_KINDS[c.kind] && c.amt < 0; }), function (c) { return c.date; });
   // uang tunai keluar dari laci yang sudah dibayar pelanggan lewat transfer/QRIS (ongkir kurir, tarik tunai)
@@ -158,21 +166,58 @@ ACT.shClose = function (el) {
     (m.outTotal ? '<tr><td>Tunai keluar (dibayar pelanggan lewat transfer/QRIS)</td><td class="num bad">−' + rp(m.outTotal) + '</td></tr>' + m.outs.map(function (c) { return '<tr><td class="mu" style="padding-left:18px">• ' + esc(c.note) + '</td><td class="num mu">' + rp(-c.amt) + '</td></tr>'; }).join('') : '') +
     (m.transfers || m.other ? '<tr><td>Setoran / pindah dana / lainnya</td><td class="num">' + rp(m.transfers + m.other) + '</td></tr>' : '') +
     '<tr><td><b>Seharusnya di laci</b></td><td class="num"><b>' + rp(a.balance) + '</b></td></tr></table>';
+  var nc = shiftNonCash(m);
   h += '<h3 style="margin-top:12px">Hitung uang</h3><div class="fr">' + fld('Uang besar (disetor)', '<input type="number" step="any" inputmode="numeric" id="scB">') + fld('Uang kecil (modal tinggal di laci)', '<input type="number" step="any" inputmode="numeric" id="scK" value="' + (sh.openCount || '') + '">') + '</div>' +
-    '<div id="scD"></div><div class="fr">' + fld('Uang besar disetor ke', '<select id="scT">' + opt(others.map(function (x) { return { v: x.id, l: x.name }; }), dest) + '</select>') + fld('Catatan shift', '<input id="scN" placeholder="misal: uang 50rb robek 1 lembar">') + '</div>' +
+    '<div id="scD"></div>' +
+    (nc.length ? '<h3 style="margin-top:12px">Cek transfer &amp; QRIS</h3><p class="mu" style="font-size:13px">Cocokkan dengan notifikasi / mutasi / aplikasi QRIS. Isi jumlah yang benar-benar masuk selama shift ini (boleh 0).</p><table>' +
+      nc.map(function (r, i) { return '<tr><td>' + esc(r.l) + '<div class="mu" style="font-size:12px">tercatat ' + rp(r.rec) + (r.n ? ' · ' + r.n + ' transaksi' : '') + '</div></td><td style="width:150px"><input type="number" step="any" inputmode="numeric" class="scX" data-i="' + i + '"></td><td style="width:90px" class="scXd"></td></tr>'; }).join('') + '</table>' : '') +
+    '<div class="fr">' + fld('Uang besar disetor ke', '<select id="scT">' + opt(others.map(function (x) { return { v: x.id, l: x.name }; }), dest) + '</select>') + fld('Catatan shift', '<input id="scN" placeholder="misal: uang 50rb robek 1 lembar">') + '</div>' +
     '<button class="btn big r" id="scGo" style="width:100%">Tutup shift & buat laporan</button>';
   modal('Laporan & ganti shift', h);
   function upd() { var b = nz($('scB').value), k = nz($('scK').value), t = b + k, d = t - nz(a.balance); $('scD').innerHTML = $('scB').value === '' ? '' : '<div class="alert ' + (d < 0 ? 'bad' : d > 0 ? '' : 'ok') + '">Total dihitung <b>' + rp(t) + '</b> · selisih <b>' + rp(d) + '</b>' + (d < 0 ? ' (uang kurang)' : d > 0 ? ' (uang lebih)' : ' (cocok)') + '</div>'; }
   $('scB').oninput = upd; $('scK').oninput = upd;
+  document.querySelectorAll('.scX').forEach(function (x) { x.oninput = function () { var r = nc[+x.dataset.i], d = r2(nz(x.value) - r.rec), td = x.parentNode.nextSibling; td.innerHTML = x.value === '' ? '' : d ? '<span class="tag bad">' + (d < 0 ? 'kurang ' : 'lebih ') + rp(Math.abs(d)) + '</span>' : '<span class="tag ok">cocok ✔</span>'; }; });
   $('scGo').onclick = function () {
     if ($('scB').value === '' || $('scK').value === '') return toast('Isi uang besar dan uang kecil (boleh 0)', true);
+    var xs = [].slice.call(document.querySelectorAll('.scX')); if (xs.some(function (x) { return x.value === ''; })) return toast('Isi semua cek transfer & QRIS (boleh 0)', true);
+    var ncs = nc.map(function (r, i) { return { k: r.k, l: r.l, rec: r.rec, n: r.n, chk: nz(xs[i].value) }; });
     var b = nz($('scB').value), k = nz($('scK').value);
     if (b > 0 && !$('scT').value) return toast('Pilih tujuan setoran', true);
-    L.closeShift(sh, b + k, { to: $('scT').value, amt: b }, { big: b, small: k, note: $('scN').value, depositTo: $('scT').value, sum: { cashSales: m.cashSales, arIn: m.arIn, expTotal: m.expTotal, exps: m.exps.map(function (c) { return { note: expLabel(c), amt: -c.amt }; }), salesCount: m.salesCount, salesTotal: m.salesTotal, byMethod: m.byMethod, cnt: m.cnt, byAcc: m.byAcc, expected: nz(a.balance), transfers: m.transfers + m.other, outTotal: m.outTotal, outs: m.outs.map(function (c) { return { note: c.note, amt: -c.amt }; }) } })
+    L.closeShift(sh, b + k, { to: $('scT').value, amt: b }, { big: b, small: k, note: $('scN').value, depositTo: $('scT').value, nc: ncs, sum: { cashSales: m.cashSales, arIn: m.arIn, expTotal: m.expTotal, exps: m.exps.map(function (c) { return { note: expLabel(c), amt: -c.amt }; }), salesCount: m.salesCount, salesTotal: m.salesTotal, byMethod: m.byMethod, cnt: m.cnt, byAcc: m.byAcc, expected: nz(a.balance), transfers: m.transfers + m.other, outTotal: m.outTotal, outs: m.outs.map(function (c) { return { note: c.note, amt: -c.amt }; }) } })
       .then(function () { closeModal(); toast('Shift ditutup'); setTimeout(function () { shiftReport(sh.id, true); }, 80); });
   };
 };
+// daftar transfer & QRIS yang dicek kasir saat tutup shift (semua rekening/QRIS toko, termasuk yang 0)
+function shiftNonCash(m) {
+  var ba = m.byAcc || {}, rows = [], seen = {};
+  accs().forEach(function (a) {
+    var k = a.type === 'tertunda' ? 'qris|' + a.id : (a.type === 'bank' || a.type === 'ewallet') ? 'transfer|' + a.id : ''; if (!k) return;
+    seen[k] = 1; rows.push({ k: k, l: (a.type === 'tertunda' || /qris/i.test(a.name) ? '' : 'Transfer ') + a.name, rec: r2(nz(ba[k])) });
+  });
+  Object.keys(ba).forEach(function (k) { if (seen[k]) return; var p = k.split('|'); rows.push({ k: k, l: (p[0] === 'qris' ? 'QRIS ' : 'Transfer ') + accName(p[1]), rec: r2(nz(ba[k])) }); });
+  var cn = m.cntAcc || {};
+  return rows.map(function (r, i) { r.o = (r.k.indexOf('qris|') === 0 ? 1000 : 0) + i; return r; }).sort(function (x, y) { return x.o - y.o; });
+}
 function shiftText(s) {
+  if (s.nc) return shiftText2(s);
+  return shiftText1(s);
+}
+function shiftText2(s) {
+  var m = s.sum || {}, d = nz(s.closeDiff), uin = nz(m.cashSales) + nz(m.arIn);
+  var ok = s.nc.every(function (r) { return Math.abs(r.chk - r.rec) < 0.5; }) && !d;
+  return '🧾 *LAPORAN TUTUP KASIR*\n' + S().storeName + '\nKasir: ' + (s.byName || s.by) + '\nShift: ' + fdt(s.date) + ' – ' + ftime(s.closeAt) + '\n\n' +
+    '• Modal awal: *' + rp(s.openCount) + '*\n' +
+    '• Uang masuk (tunai): *' + rp(uin) + '*' + (m.arIn ? ' (termasuk bayar piutang ' + rp(m.arIn) + ')' : '') + '\n' +
+    '• Uang besar (diserahkan ke ' + accName(s.depositTo) + '): *' + rp(s.big) + '*\n' +
+    '• Uang kecil (tinggal di laci): *' + rp(s.small) + '*\n' +
+    s.nc.map(function (r) { var x = r2(r.chk - r.rec); return '• ' + r.l + ': *' + rp(r.chk) + '*' + (x ? ' ⚠️ tercatat ' + rp(r.rec) + ', selisih ' + rp(x) : ' ✔') + '\n'; }).join('') +
+    '\nTotal penjualan: ' + rp(m.salesTotal) + ' (' + nz(m.salesCount) + ' transaksi)' + (nz((m.byMethod || {}).tempo) ? '\nBelum dibayar (tempo): ' + rp(m.byMethod.tempo) : '') +
+    '\nPengeluaran laci: −' + rp(m.expTotal) + '\n' + (m.exps || []).map(function (x) { return '   • ' + x.note + ': ' + rp(x.amt) + '\n'; }).join('') +
+    (m.outTotal ? 'Tunai keluar (ditransfer/QRIS pelanggan): −' + rp(m.outTotal) + '\n' : '') +
+    'Seharusnya di laci: ' + rp(m.expected) + ' · dihitung ' + rp(s.closeCount) + '\nSelisih laci: *' + rp(d) + '*' + (d < 0 ? ' (kurang)' : d > 0 ? ' (lebih)' : ' (cocok ✔)') +
+    '\n\n' + (ok ? '✅ Semua data cocok.' : '⚠️ Ada selisih, mohon dicek owner.') + (s.note ? '\n\nCatatan: ' + s.note : '');
+}
+function shiftText1(s) {
   var m = s.sum || {}, by = m.byMethod || {}, cn = m.cnt || {}, ba = m.byAcc || {}, d = nz(s.closeDiff);
   var line = function (lbl, k) { return lbl + ': *' + rp(by[k]) + '*' + (cn[k] ? ' (' + cn[k] + ' transaksi)' : '') + '\n'; };
   var accLines = function (k) { return Object.keys(ba).filter(function (x) { return x.indexOf(k + '|') === 0; }).map(function (x) { return '   • ' + accName(x.split('|')[1]) + ': ' + rp(ba[x]) + '\n'; }).join(''); };
