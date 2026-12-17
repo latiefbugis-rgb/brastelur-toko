@@ -11,10 +11,11 @@ page('pos', {
   title: 'Kasir', icon: '🧾',
   render: function (q) {
     var t = q.tab || 'kasir';
-    var h = tabs('pos', t, [['kasir', 'Kasir'], ['riwayat', 'Riwayat transaksi'], ['piutang', 'Piutang pelanggan'], ['laci', 'Laci kasir']].concat(isBoss() ? [['impor', '📥 Impor penjualan lama']] : []));
+    var h = tabs('pos', t, [['kasir', 'Kasir'], ['riwayat', 'Riwayat transaksi'], ['piutang', 'Piutang pelanggan'], ['laci', 'Laci kasir'], ['pricelist', '📋 Pricelist']].concat(isBoss() ? [['impor', '📥 Impor penjualan lama']] : []));
     if (t === 'impor') return h + posImport();
     if (t === 'riwayat') return h + posHistory(q);
     if (t === 'laci') return h + finDrawer();
+    if (t === 'pricelist') return h + posPricelist(q);
     if (t === 'piutang') return h + posReceivables();
     return h + '<div class="pos"><div><div class="card"><div class="row">' +
       '<input id="posQ" placeholder="Cari nama / SKU, atau scan barcode lalu Enter" value="' + esc(POS.search) + '" data-in="posSearch" data-enter="posEnter" style="flex:1" autocomplete="off">' +

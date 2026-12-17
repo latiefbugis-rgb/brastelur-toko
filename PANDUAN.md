@@ -440,3 +440,6 @@ Laporan → 📅 Tutup bulan: omzet, HPP, laba kotor, operasional, gaji pegawai,
 ## Setoran kasir & setor tunai ATM
 - **Terima setoran kasir**: Laci kasir → kartu "Setoran kasir menunggu diterima" → ✔ Terima → isi uang yang benar-benar diterima. Selisih dicatat sebagai koreksi di akun tujuan (Kas Owner).
 - **🏧 Setor tunai ke rekening** (Keuangan): dari Kas Owner ke rekening, dengan biaya admin opsional (masuk pengeluaran).
+
+## Pricelist
+Kasir → 📋 Pricelist: atur judul, jenis harga (eceran/grosir/reseller), satuan, kategori atau produk pilihan, dan tampilan stok (jumlah / tanda tersedia / tanpa). Produk habis ditandai ❌ HABIS (atau disembunyikan). Pratinjau bisa diedit, lalu kirim ke WhatsApp, salin, atau cetak. Karyawan hanya melihat tanda tersedia, bukan jumlah stok.

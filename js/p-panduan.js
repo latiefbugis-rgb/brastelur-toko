@@ -98,6 +98,13 @@ G('salah-ambil', 'Kasir', 'Salah ambil barang (tercatat A, diberikan B)', 'all',
   '<p class="mu">Kekurangan cara B: laporan penjualan tetap mencatat A yang terjual. Stok benar, rekap produk sedikit meleset.</p>' +
   '<p><b>Supaya jarang terjadi</b></p><ul><li>Bedakan produk yang mirip dengan <b>kode kasir</b> (TRB, TRS) atau foto produk.</li>' +
   '<li>Biasakan mencocokkan isi keranjang dengan barang yang diserahkan sebelum menekan <b>Bayar</b>.</li></ul>');
+G('pricelist', 'Kasir', 'Mengirim pricelist ke pelanggan / grup', 'all', 'pos',
+  '<ol><li><b>Kasir → 📋 Pricelist</b>.</li>' +
+  '<li>Atur <b>judul</b> & baris kedua ({toko} dan {tanggal} terisi otomatis), <b>jenis harga</b> (eceran / grosir / reseller), dan <b>satuan</b> yang ditampilkan.</li>' +
+  '<li>Pilih produk <b>per kategori</b> (misal hanya Telur) atau <b>satu per satu</b>.</li>' +
+  '<li><b>Tampilkan stok</b>: jumlah stok (owner/manager), tanda tersedia ✅, atau tanpa keterangan. Produk yang habis otomatis diberi <b>❌ HABIS</b>, atau centang <i>Sembunyikan produk yang habis</i>.</li>' +
+  '<li>Pratinjau bisa diedit langsung (misal tambah promo), lalu <b>💬 Kirim ke WhatsApp</b> (ke grup/kontak, atau pilih pelanggan), <b>📋 Salin</b>, atau <b>🖨 Cetak</b>.</li></ol>' +
+  '<p class="mu">Pengaturan tersimpan di HP/laptop masing-masing, jadi tidak perlu diatur ulang setiap kali. Harga dan stok selalu mengikuti data terbaru.</p>');
 G('piutang', 'Kasir', 'Piutang pelanggan & tagihan lewat WhatsApp', 'all', 'pos',
   '<ul><li>Daftar ada di <b>Kasir → Piutang pelanggan</b>.</li><li>Tekan tombol WhatsApp pada pelanggan (atau <b>Tagih utang via WA</b> di menu Pelanggan) untuk mengirim pengingat.</li>' +
   '<li>Saat pelanggan membayar: <b>Terima pembayaran</b>, pilih akun (laci/rekening). Bisa dicicil.</li></ul>');
