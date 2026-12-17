@@ -288,7 +288,7 @@ function renderNav() {
     return '<a href="#/' + m.id + '" class="' + (CUR.page === m.id ? 'on' : '') + '"><i>' + PAGES[m.id].icon + '</i><span>' + esc(PAGES[m.id].short || PAGES[m.id].title) + '</span>' + (badges[m.id] ? '<b class="n">' + badges[m.id] + '</b>' : '') + '</a>';
   }).join('') : '';
   $('nav').innerHTML = NAV.map(function (g) {
-    var items = g.items.filter(function (id) { return PAGES[id] && can(id) && !(id === 'kemas' && can('inventory')); }); // yang punya Persediaan memakai tab Kemas ulang di sana
+    var items = g.items.filter(function (id) { return PAGES[id] && can(id); });
     if (!items.length) return '';
     return '<div class="grp">' + g.g + '</div>' + items.map(function (id) {
       if (id === 'panduan' && typeof navGuide === 'function') return navGuide();
