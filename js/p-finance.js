@@ -303,7 +303,8 @@ function depTag(s) {
 }
 function depPendingCard() {
   if (!isBoss()) return '';
-  var l = depPending(); if (!l.length) return '';
+  var l = depPending();
+  if (!l.length) return '<div class="card flat"><b>💵 Konfirmasi setoran kasir</b><p class="mu" style="margin:4px 0 0">Belum ada setoran yang menunggu. Setelah kasir menekan <b>Tutup shift</b> dan mengisi <b>uang besar</b> lebih dari Rp0, setorannya muncul di sini dengan tombol <b>Terima</b> untuk owner.</p></div>';
   return '<div class="card" style="border-left:4px solid var(--gold)"><h3>💵 Setoran kasir menunggu diterima (' + l.length + ')</h3><p class="mu">Hitung uang yang diserahkan kasir, lalu tekan <b>Terima</b>. Kalau jumlahnya beda, selisihnya tercatat.</p><table>' +
     l.map(function (s) { return '<tr><td>' + esc(s.byName || s.by) + '<div class="mu">tutup ' + fdt(s.closeAt) + ' · ke ' + esc(accName(s.depositTo)) + '</div></td><td class="num"><b>' + rp(s.big) + '</b></td><td style="text-align:right"><button class="btn g sm" data-act="depRecv" data-id="' + s.id + '">✔ Terima</button></td></tr>'; }).join('') + '</table></div>';
 }
