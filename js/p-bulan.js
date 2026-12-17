@@ -32,7 +32,7 @@ function rpMonth(q, pr) {
     '<h3 style="margin-top:14px">3. Uang pribadi owner</h3><table>' + r('Diambil pribadi (prive)', d.prive) + r('Setor modal', d.setor) + '</table></div></div>';
   h += '<div class="card" style="max-width:720px"><h3>4. Modal yang berputar <span class="mu" style="font-weight:400">(posisi hari ini)</span></h3><table>' +
     r('Uang tunai & rekening (siap pakai)', cap.cash) + (cap.pending ? r('Dana QRIS / marketplace belum cair', cap.pending) : '') +
-    r('Nilai stok produk (modal)', cap.inv) + r('Piutang pelanggan', cap.ar) +
+    r('Nilai stok produk (modal)', cap.inv) + r('Piutang pelanggan', cap.ar) + (cap.dp ? r('Uang muka di supplier (pre-order)', cap.dp) : '') +
     r('Utang ke supplier', -cap.ap, false, 'bad') + (cap.loan ? r('Utang ke perorangan / pinjaman', -cap.loan, false, 'bad') : '') + (cap.comm ? r('Komisi reseller belum dibayar', -cap.comm, false, 'bad') : '') +
     r('Modal bersih berputar', cap.total, true) + '</table>' +
     '<p class="mu">Modal berputar dihitung dari saldo & stok <b>saat ini</b>. Supaya angka akhir bulan tersimpan, buka halaman ini di hari terakhir bulan dan tekan <b>Kirim ke WhatsApp</b> atau <b>Cetak</b>.</p></div>';
@@ -44,7 +44,7 @@ function monthText(pr, d) {
     'Omzet: *' + rp(sm.omzet) + '* (' + sm.count + ' transaksi)\nHPP: ' + rp(sm.hpp) + '\nLaba kotor: *' + rp(sm.gp) + '* (' + pct(sm.margin) + ')\n' +
     'Operasional: ' + rp(d.opsTot) + '\nGaji pegawai: ' + rp(d.gaji) + (sm.commission ? '\nKomisi: ' + rp(sm.commission) : '') + (sm.loss ? '\nBarang rusak/susut: ' + rp(sm.loss) : '') +
     '\nLaba bersih: *' + rp(sm.net) + '*\n\nPengeluaran laci: ' + rp(d.laciTot) + '\nAmbil pribadi: ' + rp(d.prive) + (d.setor ? '\nSetor modal: ' + rp(d.setor) : '') +
-    '\n\n*Modal berputar (' + fdate(Date.now()) + ')*\nUang: ' + rp(cap.cash) + (cap.pending ? '\nQRIS belum cair: ' + rp(cap.pending) : '') + '\nStok: ' + rp(cap.inv) + '\nPiutang: ' + rp(cap.ar) +
+    '\n\n*Modal berputar (' + fdate(Date.now()) + ')*\nUang: ' + rp(cap.cash) + (cap.pending ? '\nQRIS belum cair: ' + rp(cap.pending) : '') + '\nStok: ' + rp(cap.inv) + '\nPiutang: ' + rp(cap.ar) + (cap.dp ? '\nUang muka supplier: ' + rp(cap.dp) : '') +
     '\nUtang supplier: −' + rp(cap.ap) + (cap.loan ? '\nUtang perorangan: −' + rp(cap.loan) : '') + '\n*Modal bersih: ' + rp(cap.total) + '*';
 }
 ACT.monthPrint = function () { var pr = period(CUR.q); printHTML('<div class="receipt w' + (S().printWidth || '58') + '" style="white-space:pre-wrap">' + esc(monthText(pr, monthData(pr)).replace(/\*/g, '')) + '</div>'); };

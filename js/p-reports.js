@@ -59,7 +59,7 @@ ACT.plCSV = function () {
 };
 function rpCF(q, pr) {
   var cash = DB.all('cash').filter(function (c) { return inPeriod(c.date, pr) && c.kind !== 'transfer' && !c.old; });
-  var groups = { 'Operasional': ['jual', 'piutang', 'retur_jual', 'beli', 'utang', 'retur_beli', 'biaya', 'kemas', 'lain', 'koreksi'], 'Pendanaan (modal, prive, pinjaman)': ['modal', 'prive', 'pinjam', 'bayar_pinjam'] };
+  var groups = { 'Operasional': ['dp', 'jual', 'piutang', 'retur_jual', 'beli', 'utang', 'retur_beli', 'biaya', 'kemas', 'lain', 'koreksi'], 'Pendanaan (modal, prive, pinjaman)': ['modal', 'prive', 'pinjam', 'bayar_pinjam'] };
   var h = '<div class="card" style="max-width:720px"><h3>Arus kas ' + pr.label + '</h3><table>', total = 0;
   Object.keys(groups).forEach(function (g) {
     var sub = 0; h += '<tr><th colspan="2">' + g + '</th></tr>';

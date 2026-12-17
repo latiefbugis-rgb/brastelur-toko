@@ -250,6 +250,14 @@ G('umur', 'Barang', 'Umur stok: barang terlalu lama', 'boss', 'inventory',
   '<li><b>🐢 Lambat</b>: dengan kecepatan jual 30 hari terakhir, stok baru habis setelah lewat umur ideal. Kurangi jumlah pembelian berikutnya.</li>' +
   '<li>Ketuk nama produk untuk melihat umur tiap kiriman. Barang lama yang sudah rusak/habis dicatat lewat Lapor rusak atau Stock opname.</li></ul>' +
   '<p class="mu">Peringatan juga muncul di dashboard dan angka merah di menu Persediaan.</p>');
+G('uang-muka', 'Barang', 'Uang muka / pre-order ke supplier', 'boss', 'purchases',
+  '<p>Dipakai kalau toko <b>membayar dulu</b>, lalu supplier mengirim barangnya bertahap. Contoh: bayar Rp8.000.000 untuk 500 rak telur, datang 100 rak per kiriman.</p>' +
+  '<h4>1. Saat membayar di awal</h4><ol><li>Buka <b>Pembelian → Utang supplier</b>.</li><li>Di kartu <b>💰 Uang muka / pre-order</b>, tekan <b>+ Bayar uang muka</b>.</li><li>Pilih supplier dan akun pembayaran (misal BRI Toko).</li><li>Boleh isi pesanannya: produk, satuan <b>rak</b>, jumlah <b>500</b>, harga <b>16.000</b>. Jumlah uang muka terisi otomatis Rp8.000.000.</li><li>Simpan.</li></ol>' +
+  '<p>Saldo rekening berkurang Rp8 juta, tapi <b>bukan biaya</b>. Uangnya tercatat sebagai <b>uang muka di supplier</b>, jadi modal berputar tidak berubah dan laba tidak terpotong.</p>' +
+  '<h4>2. Setiap kiriman datang</h4><ol><li>Catat di <b>Pembelian</b> seperti biasa, misal 100 rak.</li><li>Di <b>Dari akun</b>, pilih <b>💰 Potong uang muka supplier</b>, lalu isi Dibayar sekarang dengan nilai barangnya.</li><li>Simpan. Stok bertambah, uang muka berkurang, dan tidak ada uang keluar dari rekening.</li></ol>' +
+  '<p>Kalau barang sudah dicatat tapi belum dipotong, buka utangnya lalu <b>Bayar</b> dan pilih akun <b>Potong uang muka supplier</b>.</p>' +
+  '<h4>3. Memantau</h4><ul><li>Kartu uang muka menampilkan <b>sisa uang muka</b> dan <b>datang 100 / 500 rak · sisa 400 rak</b>.</li><li><b>Riwayat</b> menampilkan setiap pembayaran dan potongan.</li><li>Kalau supplier mengembalikan sisa uang, pakai <b>Uang muka dikembalikan</b>. Kalau pesanan sudah tuntas, pakai <b>Tandai pre-order selesai</b>.</li></ul>' +
+  '<p class="mu">Kalau harga barang yang datang lebih mahal dari sisa uang muka, kekurangannya menjadi utang supplier biasa.</p>');
 G('kemas-telur', 'Barang', 'Tutorial: kemas ulang / sortir TELUR', 'all', 'kemas',
   '<p>Dipakai setiap kali telur <b>belum sortir</b> ditimbang lalu dipisah ke ukuran Telur A, B, C, D, E. Boleh dicicil: sortir sebagian hari ini, sisanya besok — catat setiap selesai satu kelompok.</p>' +
   '<p><b>Sebelum mulai</b></p><ul><li>Siapkan hitungan: berapa rak/butir telur belum sortir yang diambil, dan setelah ditimbang berapa butir masuk tiap ukuran.</li>' +

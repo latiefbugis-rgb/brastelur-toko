@@ -153,7 +153,8 @@ function findByCode(code) {
 
 /* ---------- akun kas / rekening ---------- */
 function accs() { return sortBy(DB.all('accounts').filter(function (a) { return a.active !== false; }), function (a) { return a.order || a.name; }); }
-function accName(id) { var a = DB.get('accounts', id); return a ? a.name : '-'; }
+var DP_ACC = '__dp'; // "akun" khusus: potong dari uang muka (pre-order) supplier
+function accName(id) { if (id === DP_ACC) return 'Uang muka supplier'; var a = DB.get('accounts', id); return a ? a.name : '-'; }
 var PAY_ACC_TYPES = { tunai: ['laci', 'kas'], transfer: ['bank', 'ewallet'], qris: ['tertunda', 'ewallet', 'bank'] };
 // akun yang cocok untuk satu metode bayar (transfer → semua rekening bank, QRIS → akun dana tertunda)
 function accsFor(method) {
@@ -346,6 +347,29 @@ L.savePO = function (d, id) {
   return DB.commit(ops);
 };
 // Terima barang: stok bertambah, HPP rata-rata diperbarui, utang supplier tercatat
+/* ---------- uang muka / pre-order supplier ---------- */
+L.dpLog = function (ops, supId, amt, ref, refNo, note, extra) {
+  var sup = DB.get('suppliers', supId) || {}, e = Object.assign({ id: newId(), date: Date.now(), amt: r2(amt), ref: ref || '', refNo: refNo || '', note: note || '', by: ME.name || ME.email }, extra || {});
+  ops.push({ t: 'upd', c: 'suppliers', id: supId, d: { dp: DB.inc(r2(amt)), dpLog: (sup.dpLog || []).concat([e]) } }); // riwayat disimpan di data supplier
+};
+// bayar uang muka: uang keluar dari akun, saldo uang muka supplier bertambah (aset, bukan biaya)
+L.supPrepay = function (supId, acc, amt, note, plan) {
+  amt = nz(amt); var sup = DB.get('suppliers', supId); if (!sup || amt <= 0 || !acc) throw new Error('Periksa supplier, akun dan jumlah');
+  var ops = [], id = newId();
+  L.cash(ops, acc, -amt, 'dp', id, '', 'Uang muka ' + sup.name + (note ? ' · ' + note : ''));
+  L.dpLog(ops, supId, amt, id, '', note || 'Bayar uang muka', plan && plan.pid ? { plan: plan } : {});
+  L.audit(ops, 'Uang muka supplier', sup.name, rp(amt));
+  return DB.commit(ops).then(L.afterTx);
+};
+// uang muka dikembalikan supplier (pre-order batal/sisa)
+L.supDpRefund = function (supId, acc, amt, note) {
+  var sup = DB.get('suppliers', supId); amt = Math.min(nz(amt), nz(sup && sup.dp)); if (!sup || amt <= 0 || !acc) throw new Error('Periksa akun dan jumlah (maks. sisa uang muka)');
+  var ops = [], id = newId();
+  L.cash(ops, acc, amt, 'dp', id, '', 'Pengembalian uang muka ' + sup.name + (note ? ' · ' + note : ''));
+  L.dpLog(ops, supId, -amt, id, '', note || 'Uang muka dikembalikan');
+  L.audit(ops, 'Uang muka dikembalikan', sup.name, rp(amt));
+  return DB.commit(ops).then(L.afterTx);
+};
 L.receivePurchase = function (d, id, pay) {
   if (d.backdate) return L.at(d.backdate, function () { return L.receivePurchase(Object.assign({}, d, { backdate: 0 }), id, pay); });
   var hist = !!d.hist, c = L.calcPurchase(d), sup = DB.get('suppliers', d.supId), ops = [], now = Date.now(), old = id ? DB.get('purchases', id) : null;
@@ -362,7 +386,9 @@ L.receivePurchase = function (d, id, pay) {
   });
   L.finishCost(ops, ctx);
   var paid = Math.min(nz(pay && pay.amt), c.total), pays = [];
+  if (!hist && pay && pay.acc === DP_ACC) paid = Math.min(paid, Math.max(0, nz(sup.dp)));
   if (paid > 0 && hist) pays.push({ date: now, acc: '', amt: paid, hist: true }); // sudah dibayar sebelum pakai aplikasi: saldo sekarang tidak berubah
+  else if (paid > 0 && pay.acc === DP_ACC) { pays.push({ date: now, acc: DP_ACC, amt: paid }); L.dpLog(ops, sup.id, -paid, id, no, 'Dipotong untuk ' + no); }
   else if (paid > 0) { pays.push({ date: now, acc: pay.acc, amt: paid }); L.cash(ops, pay.acc, -paid, 'beli', id, no, sup.name); }
   var due = r2(c.total - paid), dueDate = due > 0 ? (d.dueDate || now + nz(sup.terms || 14) * DAY) : 0;
   ops.push({ t: 'set', c: 'purchases', id: id, d: { no: no, poNo: old && old.status === 'po' ? old.no : '', date: old ? old.date : now, recvDate: now, supId: sup.id, supName: sup.name, status: 'diterima', items: c.items, subtotal: c.subtotal, extra: d.extra || {}, disc: c.disc, total: c.total, paid: paid, due: due, dueDate: dueDate, pays: pays, note: d.note || '', by: ME.email, byName: ME.name, branch: branch(), returned: 0, photo: d.photo || '', srcType: sup.type === 'warga' ? 'warga' : 'supplier', hist: hist, verified: d.verified != null ? !!d.verified : isBoss() } });
@@ -371,9 +397,11 @@ L.receivePurchase = function (d, id, pay) {
   return DB.commit(ops).then(function () { L.afterTx(); return id; });
 };
 L.payPurchase = function (pu, acc, amt) {
-  amt = Math.min(nz(amt), nz(pu.due)); if (amt <= 0) throw new Error('Jumlah tidak valid');
+  amt = Math.min(nz(amt), nz(pu.due)); if (acc === DP_ACC) amt = Math.min(amt, Math.max(0, nz((DB.get('suppliers', pu.supId) || {}).dp)));
+  if (amt <= 0) throw new Error(acc === DP_ACC ? 'Uang muka supplier ini sudah habis' : 'Jumlah tidak valid');
   var ops = [], pays = (pu.pays || []).concat([{ date: Date.now(), acc: acc, amt: amt }]);
-  L.cash(ops, acc, -amt, 'utang', pu.id, pu.no, 'Bayar ' + pu.supName);
+  if (acc === DP_ACC) L.dpLog(ops, pu.supId, -amt, pu.id, pu.no, 'Dipotong untuk ' + pu.no);
+  else L.cash(ops, acc, -amt, 'utang', pu.id, pu.no, 'Bayar ' + pu.supName);
   ops.push({ t: 'upd', c: 'purchases', id: pu.id, d: { pays: pays, paid: DB.inc(amt), due: DB.inc(-amt) } });
   ops.push({ t: 'upd', c: 'suppliers', id: pu.supId, d: { due: DB.inc(-amt) } });
   L.audit(ops, 'Bayar supplier', pu.no, rp(amt));
@@ -657,8 +685,8 @@ L.payables = function () { return DB.all('purchases').filter(function (p) { retu
 L.capital = function () {
   var cash = sum(liquidAccs(), function (a) { return a.balance; }), pending = sum(accs().filter(isPending), function (a) { return a.balance; }), inv = stockValue(), ar = sum(L.receivables(), function (s) { return s.due; }), ap = sum(L.payables(), function (p) { return p.due; });
   var comm = sum(DB.all('customers'), function (c) { return Math.max(0, nz(c.comm)); });
-  var loan = L.loans ? sum(L.loans(), function (l) { return l.rest; }) : 0;
-  return { cash: cash, pending: pending, inv: inv, ar: ar, ap: ap, comm: comm, loan: loan, total: cash + pending + inv + ar - ap - comm - loan };
+  var loan = L.loans ? sum(L.loans(), function (l) { return l.rest; }) : 0, dp = sum(DB.all('suppliers'), function (s) { return Math.max(0, nz(s.dp)); });
+  return { cash: cash, pending: pending, inv: inv, ar: ar, dp: dp, ap: ap, comm: comm, loan: loan, total: cash + pending + inv + ar + dp - ap - comm - loan };
 };
 
 /* setelah setiap transaksi: kirim ke Google Sheets kalau diaktifkan */
