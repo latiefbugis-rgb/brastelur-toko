@@ -164,6 +164,33 @@ G('umur', 'Barang', 'Umur stok: barang terlalu lama', 'boss', 'inventory',
   '<li><b>🐢 Lambat</b>: dengan kecepatan jual 30 hari terakhir, stok baru habis setelah lewat umur ideal. Kurangi jumlah pembelian berikutnya.</li>' +
   '<li>Ketuk nama produk untuk melihat umur tiap kiriman. Barang lama yang sudah rusak/habis dicatat lewat Lapor rusak atau Stock opname.</li></ul>' +
   '<p class="mu">Peringatan juga muncul di dashboard dan angka merah di menu Persediaan.</p>');
+G('kemas-telur', 'Barang', 'Tutorial karyawan: sortir telur di menu Kemas', 'all', 'kemas',
+  '<p>Dipakai setiap kali telur <b>belum sortir</b> ditimbang lalu dipisah ke ukuran Telur A, B, C, D, E. Boleh dicicil: sortir sebagian hari ini, sisanya besok — catat setiap selesai satu kelompok.</p>' +
+  '<p><b>Sebelum mulai</b></p><ul><li>Siapkan hitungan: berapa rak/butir telur belum sortir yang diambil, dan setelah ditimbang berapa butir masuk tiap ukuran.</li>' +
+  '<li>Telur pecah/retak saat sortir tidak perlu dicatat terpisah — otomatis jadi <b>susut</b>.</li><li>Ingat: <b>1 rak = 30 butir</b>, ½ rak = 15 butir.</li></ul>' +
+  '<p><b>Langkah di aplikasi</b></p><ol>' +
+  '<li>Buka menu <b>Kemas</b> (di HP/tablet ada di menu atas).</li>' +
+  '<li><b>Bahan (produk curah)</b>: pilih <b>Telur belum sortir</b>. Terlihat stoknya, misal "stok 33 rak".</li>' +
+  '<li><b>Bahan dipakai (butir)</b>: jumlah telur yang diambil untuk disortir, dalam <b>butir</b>. Contoh 10 rak → ketik <b>300</b>.</li>' +
+  '<li>Baris <b>Produk hasil</b>: pilih <b>Telur A</b>. Kolom <b>Isi</b> otomatis <b>1</b> (1 butir hasil = 1 butir bahan), jangan diubah.</li>' +
+  '<li><b>Jumlah hasil</b>: jumlah butir yang masuk ukuran itu. Contoh 2 rak → <b>60</b>. Di bawah kotak muncul "= 2 rak" untuk mengecek.</li>' +
+  '<li>Tekan <b>+ Hasil kemasan</b> untuk ukuran berikutnya (Telur B, C, D, E), isi dengan cara yang sama.</li>' +
+  '<li>Cek kotak kuning: <b>Isi hasil … dari 300 · Susut …</b>. Susut = telur pecah/rusak. Kalau susutnya besar sekali, berarti ada ukuran yang lupa diisi — periksa lagi.</li>' +
+  '<li>Tekan <b>Simpan kemas ulang</b>. Stok telur belum sortir berkurang, stok Telur A–E bertambah. Riwayatnya tampil di tabel di bawah.</li></ol>' +
+  '<p><b>Contoh lengkap: 10 rak telur belum sortir (300 butir)</b></p>' +
+  '<div class="tw"><table><tr><th>Produk hasil</th><th class="num">Isi</th><th class="num">Jumlah hasil</th><th>Keterangan</th></tr>' +
+  '<tr><td>Telur A</td><td class="num">1</td><td class="num">60</td><td>2 rak</td></tr>' +
+  '<tr><td>Telur B</td><td class="num">1</td><td class="num">90</td><td>3 rak</td></tr>' +
+  '<tr><td>Telur C</td><td class="num">1</td><td class="num">105</td><td>3½ rak</td></tr>' +
+  '<tr><td>Telur D</td><td class="num">1</td><td class="num">30</td><td>1 rak</td></tr>' +
+  '<tr><td>Telur E</td><td class="num">1</td><td class="num">12</td><td>12 butir</td></tr></table></div>' +
+  '<p>Total hasil 297 butir dari 300 → <b>susut 3 butir</b> (pecah).</p>' +
+  '<p><b>Kesalahan yang sering terjadi</b></p><ul>' +
+  '<li>Mengisi jumlah dalam <b>rak</b> (misal 2) padahal kolomnya butir → harus <b>60</b>. Lihat tulisan di samping kotak (butir) dan konversi "= … rak".</li>' +
+  '<li>Hanya mengisi satu ukuran lalu simpan → sisanya dianggap susut dan modal per butir jadi terlalu mahal. Isi <b>semua</b> ukuran dulu.</li>' +
+  '<li>Mengubah kolom <b>Isi</b> menjadi 30 → salah, untuk telur biarkan <b>1</b>.</li>' +
+  '<li>Salah input dan sudah tersimpan? Jangan input ulang. Laporkan ke owner/manager untuk diperbaiki.</li></ul>' +
+  '<p class="mu">Biaya kemasan/tenaga hanya diisi owner/manager. Karyawan cukup mengisi bahan dan hasil.</p>');
 G('sortir', 'Barang', 'Telur datang belum disortir (harga rata)', 'all', 'kemas',
   '<p>Untuk kiriman telur dengan harga rata (misal 100 rak × Rp43.000) yang baru ditimbang/disortir setelah datang, bahkan esok harinya.</p>' +
   '<p><b>Sekali saja: buat produk "Telur Belum Sortir"</b></p><ol>' +
