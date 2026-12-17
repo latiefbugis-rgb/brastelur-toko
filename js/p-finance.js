@@ -193,10 +193,17 @@ function shiftText(s) {
 function shiftReport(id, justClosed) {
   var s = DB.get('shifts', id); if (!s) return;
   var t = shiftText(s), own = S().ownerWa;
-  modal('Laporan shift', '<pre style="white-space:pre-wrap;background:#f5faf7;padding:10px;border-radius:8px;font-size:13px">' + esc(t) + '</pre><div class="row end"><a class="btn g" target="_blank" rel="noopener" href="' + esc(waShare(t)) + '">💬 Kirim ke grup WhatsApp</a>' +
+  modal('Laporan shift', '<pre id="shRepTxt" style="white-space:pre-wrap;background:#f5faf7;padding:10px;border-radius:8px;font-size:13px">' + esc(t) + '</pre><div class="row end"><button class="btn o" data-act="shRepCopy">📋 Salin</button><a class="btn g" target="_blank" rel="noopener" href="' + esc(waShare(t)) + '">💬 Kirim ke grup WhatsApp</a>' +
     (own ? '<a class="btn o" target="_blank" rel="noopener" href="' + esc(waLink(own, t)) + '">Ke owner</a>' : '') + '<button class="btn o" data-act="rcPrintText" data-id="' + s.id + '">🖨 Cetak</button>' +
     (justClosed ? '<button class="btn a" data-act="shOpen" data-acc="' + s.acc + '">Mulai shift berikutnya</button>' : '<button class="btn o" data-act="closeModal">Tutup</button>') + '</div>');
 }
+ACT.shRepCopy = function () {
+  var t = $('shRepTxt').textContent;
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('Laporan disalin, tinggal tempel di WhatsApp'); }, function () {
+    var r = document.createRange(); r.selectNodeContents($('shRepTxt')); var sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    try { document.execCommand('copy'); toast('Laporan disalin'); } catch (e) { toast('Tekan lama teks untuk menyalin', true); }
+  });
+};
 ACT.shReport = function (el) { shiftReport(el.dataset.id); };
 ACT.rcPrintText = function (el) { printHTML('<div class="receipt w' + (S().printWidth || '58') + '" style="white-space:pre-wrap">' + esc(shiftText(DB.get('shifts', el.dataset.id)).replace(/\*/g, '')) + '</div>'); };
 
