@@ -311,7 +311,7 @@ function render() {
   $('title').textContent = P.title;
   document.title = P.title + ' - ' + S().storeName;
   var sy = window.scrollY;
-  try { $('app').innerHTML = P.render(h.q); }
+  try { $('app').innerHTML = P.render(h.q); var ta = document.querySelector('#app .tabs a.on'); if (ta && ta.parentNode.scrollWidth > ta.parentNode.clientWidth) ta.parentNode.scrollLeft = Math.max(0, ta.offsetLeft - 24); }
   catch (e) { console.error(e); $('app').innerHTML = '<div class="alert bad">Terjadi kesalahan saat menampilkan halaman: ' + esc(e.message) + '</div>'; }
   $('topRight').innerHTML = (P.top ? P.top(h.q) : '') + (h.page !== 'panduan' ? ' <a class="btn o sm" title="Panduan halaman ini" href="' + link('panduan', { pg: h.page }) + '">❓</a>' : '');
   if (P.after) P.after(h.q);

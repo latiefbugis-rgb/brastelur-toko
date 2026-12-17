@@ -13,7 +13,7 @@ page('finance', {
 function finSummary() {
   var A = accs(), cap = L.capital(), cost = canCost();
   var h = '<div class="grid g4" style="margin-bottom:14px">' + A.map(function (a) {
-    return '<div class="stat"><div class="k">' + esc(a.name) + ' <span class="tag">' + esc((ACC_TYPES.filter(function (t) { return t.v === a.type; })[0] || {}).l || a.type) + '</span></div><div class="v ' + (a.balance < 0 ? 'bad' : '') + '">' + rp(a.balance) + '</div>' +
+    return '<div class="stat"><div class="k">' + esc(a.name) + ' <span class="tag' + (isPending(a) ? ' warn' : '') + '">' + esc({ laci: 'Laci', kas: 'Kas', bank: 'Bank', ewallet: 'E-wallet', tertunda: 'Belum cair' }[a.type] || a.type) + '</span></div><div class="v ' + (a.balance < 0 ? 'bad' : '') + '">' + rp(a.balance) + '</div>' +
       (a.reconAt ? '<div class="s">dicocokkan ' + fdate(a.reconAt) + '</div>' : '') + (isPending(a) ? '<div class="s">belum masuk rekening' + (a.lastSettle ? ' · cair terakhir ' + fdate(a.lastSettle) : '') + '</div>' : '')
       + (isPending(a) && a.balance > 0 ? '<button class="btn sm" style="margin-top:6px" data-act="accSettle" data-id="' + a.id + '">Catat pencairan</button>' : '') + '</div>';
   }).join('') + '<div class="stat" style="border-top-color:var(--gold)"><div class="k">Total uang siap pakai</div><div class="v">' + rp(cap.cash) + '</div>' + (cap.pending ? '<div class="s">+ ' + rp(cap.pending) + ' belum cair</div>' : '') + '</div></div>';
