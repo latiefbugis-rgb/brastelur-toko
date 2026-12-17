@@ -72,12 +72,44 @@ G('tunai-keluar', 'Kasir', 'Ongkir & tarik tunai dari laci', 'all', 'pos',
   '<li>Pelanggan bayar lebih untuk mengambil uang tunai (misal parkir): isi <b>Uang tunai untuk pelanggan</b>.</li>' +
   '<li>Hanya tukar transfer jadi tunai tanpa belanja: <b>Laci kasir → ⇄ Tukar transfer jadi tunai</b>.</li></ul>' +
   '<p class="mu">Semua tercatat di laporan shift sebagai "Tunai keluar", jadi hitungan laci tetap cocok. Untuk QRIS, pastikan notifikasi sudah masuk sebelum memberi uang.</p>');
+G('mulai-shift', 'Kasir', 'Tutorial karyawan: memulai shift kasir', 'all', 'pos',
+  '<p>Lakukan setiap kali mulai jaga kasir: pagi hari, atau saat menggantikan kasir sebelumnya. Shift dimulai saat tombol <b>Mulai shift</b> ditekan, jamnya bebas.</p>' +
+  '<p><b>1. Masuk ke aplikasi</b></p><ol>' +
+  '<li>Buka aplikasi BRAS TELUR di HP/tablet kasir.</li>' +
+  '<li>Pastikan yang tertulis di pojok kanan atas adalah <b>nama Anda sendiri</b>. Kalau nama orang lain: tekan <b>Keluar</b>, lalu masuk dengan akun Anda. Nama ini tercatat di setiap transaksi dan laporan shift.</li></ol>' +
+  '<p><b>2. Cek laci</b></p><ol>' +
+  '<li>Buka menu <b>Kasir</b>.</li>' +
+  '<li>Lihat bagian atas layar:<ul>' +
+  '<li>Kotak kuning <b>⚠️ Laci belum dibuka</b> → lanjut ke langkah 3.</li>' +
+  '<li>Tulisan <b>🟢 Shift berjalan: [nama kasir lain]</b> → kasir sebelumnya <b>belum tutup shift</b>. Minta dia (atau owner) menekan <b>Kasir → Laci kasir → Laporan &amp; ganti shift</b> dulu. Jangan berjualan memakai shift orang lain.</li>' +
+  '<li>Tulisan <b>🟢 Shift berjalan: [nama Anda]</b> → shift Anda sudah aktif, langsung berjualan.</li></ul></li></ol>' +
+  '<p><b>3. Hitung uang modal di laci</b></p><ol>' +
+  '<li>Ambil uang kecil untuk modal kembalian (dari laci atau dari tas uang kecil). Hitung semuanya, misal <b>Rp500.000</b>.</li>' +
+  '<li>Tekan <b>Mulai shift</b> di kotak kuning (atau <b>Kasir → Laci kasir → Mulai shift (buka laci)</b>).</li>' +
+  '<li>Muncul jendela <b>Mulai shift: Laci Kasir</b>. Di atasnya tertulis uang di laci <i>menurut catatan</i> — itu angka aplikasi, belum tentu sama dengan uang asli.</li>' +
+  '<li>Hapus angka di kotak <b>Hitung uang di laci sekarang</b>, ketik uang yang <b>benar-benar Anda hitung</b>: <b>500000</b> (tanpa titik).</li>' +
+  '<li>Tekan <b>Mulai shift</b>. Muncul tulisan <b>Shift dimulai</b>, dan di layar Kasir tertulis 🟢 <b>Shift berjalan: [nama Anda] sejak [jam]</b>.</li></ol>' +
+  '<p class="mu">Kalau hitungan Anda beda dengan catatan, selisihnya tercatat otomatis dan terlihat oleh owner. Jangan mengikuti angka catatan — selalu ketik hasil hitungan sendiri.</p>' +
+  '<p><b>4. Selama shift</b></p><ul>' +
+  '<li>Layani penjualan di tab <b>Kasir</b> seperti biasa (cash, QRIS, transfer, atau gabungan).</li>' +
+  '<li>Ambil uang dari laci untuk keperluan toko (es, parkir, plastik, dll.)? Catat di <b>Kasir → Laci kasir → − Pengeluaran laci</b> + keterangan, dan simpan notanya.</li>' +
+  '<li>Telur pecah / barang rusak di rak? <b>⚠️ Lapor rusak/hilang</b> di layar Kasir.</li></ul>' +
+  '<p><b>5. Selesai shift</b> → lihat panduan <b>Buka &amp; tutup shift (ganti kasir)</b>: <b>Kasir → Laci kasir → Laporan &amp; ganti shift</b>, isi uang besar dan uang kecil, kirim laporan ke grup WA.</p>' +
+  '<p><b>Contoh singkat</b></p><div class="tw"><table><tr><th>Jam</th><th>Kejadian</th><th>Yang dilakukan</th></tr>' +
+  '<tr><td>07.30</td><td>Andi datang, laci tertutup</td><td>Kasir → <b>Mulai shift</b> → hitung modal Rp500.000 → ketik 500000 → Mulai shift</td></tr>' +
+  '<tr><td>10.15</td><td>Beli es batu Rp10.000 pakai uang laci</td><td>Laci kasir → <b>− Pengeluaran laci</b> Rp10.000 "es batu"</td></tr>' +
+  '<tr><td>14.00</td><td>Ganti ke Budi</td><td>Andi: <b>Laporan &amp; ganti shift</b> → kirim laporan → Budi login → <b>Mulai shift</b> → hitung uang kecil yang ditinggal Andi</td></tr></table></div>' +
+  '<p><b>Kesalahan yang sering terjadi</b></p><ul>' +
+  '<li>Langsung menekan Mulai shift tanpa menghitung uang (memakai angka catatan) → selisih tidak ketahuan.</li>' +
+  '<li>Berjualan saat masih login akun orang lain → transaksi tercatat atas nama orang lain.</li>' +
+  '<li>Lupa tutup shift sebelum pulang → kasir berikutnya tidak bisa memulai shiftnya sendiri.</li>' +
+  '<li>Mengetik 500.000 dengan titik atau "500rb" → ketik angka saja: <b>500000</b>.</li></ul>');
 G('shift', 'Kasir', 'Buka & tutup shift (ganti kasir)', 'all', 'pos',
   '<p>Jam pergantian bebas: shift dimulai saat ditekan <b>Mulai shift</b> dan selesai saat ditekan <b>Tutup shift</b>. Satu shift sehari juga boleh.</p><ol>' +
   '<li><b>Login</b> dengan akun karyawan sendiri (di HP/tablet kasir), supaya namanya tercatat di setiap transaksi.</li>' +
   '<li><b>Mulai shift</b>: di layar <b>Kasir</b> muncul kotak kuning <b>Laci belum dibuka</b> → tekan <b>Mulai shift</b> (atau lewat <b>Kasir → Laci kasir</b>). Hitung uang modal di laci, isi jumlahnya, simpan. Setelah itu tertulis 🟢 <b>Shift berjalan</b> dengan nama kasir.</li>' +
   '<li>Layani penjualan di tab <b>Kasir</b>. Uang yang diambil dari laci selama shift (es, parkir, dll.) dicatat lewat <b>Kasir → Laci kasir → Pengeluaran laci</b> + keterangan.</li>' +
-  '<li><b>Tutup shift</b> (<b>Kasir → Laci kasir</b>): isi <b>uang besar</b> (disetor) dan <b>uang kecil</b> (modal tinggal di laci). Selisih langsung terlihat.</li>' +
+  '<li><b>Tutup shift</b> (<b>Kasir → Laci kasir → Laporan &amp; ganti shift</b>): isi <b>uang besar</b> (disetor) dan <b>uang kecil</b> (modal tinggal di laci). Selisih langsung terlihat.</li>' +
   '<li>Kirim laporan ke grup WhatsApp, lalu <b>Mulai shift berikutnya</b> untuk kasir berikutnya.</li></ol>' +
   '<p><b>Sebelum shift pertama (owner):</b> samakan dulu catatan laci dengan uang yang benar-benar ada. Misal catatan laci masih berisi uang dari impor penjualan lama: kalau uangnya sudah dipegang owner → <b>Keuangan → ⇄ Pindah dana</b> dari Laci Kasir ke Kas Owner/rekening; kalau hanya ingin menyamakan → <b>Keuangan → Cocokkan saldo</b> pada Laci Kasir. Kalau tidak, modal yang diisi kasir saat Mulai shift akan tampak selisih besar.</p>' +
   '<p><b>Owner menerima setoran:</b> kartu <b>💵 Konfirmasi setoran kasir</b> selalu ada di <b>Kasir → Laci kasir</b> (hanya terlihat oleh owner/manager). Setelah kasir tutup shift dengan uang besar lebih dari Rp0, kartu berubah menjadi <b>Setoran kasir menunggu diterima</b> di Laci kasir (dan peringatan di Dashboard). Owner menghitung uang yang diserahkan → <b>✔ Terima</b> → isi jumlah yang benar-benar diterima. Kalau beda, selisihnya dicatat di Kas Owner dan tampil di riwayat shift.</p>' +

@@ -483,3 +483,10 @@ Penjualan per kg/liter dari karung 25 kg tidak perlu kemas ulang.
 - Susut saat kemas/sortir: lihat di Kemas ulang / sortir (kotak "Susut bulan ini", kolom Susut & Nilai susut). Nilainya dibebankan ke HPP hasil sortir → terbaca di laba kotor saat terjual. Laba rugi menampilkan catatan ℹ️ jumlahnya (tidak dikurangi dua kali).
 - Lapor rusak/hilang & opname: lihat di Persediaan → Riwayat pergerakan; masuk baris "Barang rusak / kedaluwarsa / selisih opname" di Laba rugi dan Tutup bulan, mengurangi laba bersih.
 - Kas/rekening tidak berubah pada keduanya.
+
+### Tutorial karyawan: memulai shift kasir
+1. Login dengan akun sendiri (cek nama di pojok kanan atas).
+2. Kasir: kotak kuning "Laci belum dibuka" → lanjut. "Shift berjalan: orang lain" → minta dia tutup shift dulu (Laci kasir → Laporan & ganti shift).
+3. Hitung uang modal di laci (misal 500.000) → Mulai shift → ketik hasil hitungan sendiri (500000) → Mulai shift. Muncul "🟢 Shift berjalan: nama".
+4. Selama shift: jual di Kasir; uang keluar laci → Laci kasir → − Pengeluaran laci; barang rusak → ⚠️ Lapor rusak/hilang.
+5. Selesai: Laci kasir → Laporan & ganti shift, isi uang besar & kecil, kirim laporan ke grup.
