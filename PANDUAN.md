@@ -460,3 +460,6 @@ Sebelum shift pertama, owner menyamakan catatan laci (Pindah dana atau Cocokkan 
 
 ### Rekening supplier saat membayar
 Jendela Bayar utang supplier menampilkan rekening supplier yang pernah dicatat, dengan tombol "Salin no." Bila belum ada, bisa langsung diketik dan disimpan. Beberapa rekening: Supplier & warga → Ubah, satu rekening per baris.
+
+### Hubungkan pembelian data lama ke stok sekarang
+Pembelian → Utang supplier → "🔗 Hubungkan ke stok sekarang". Sisa stok yang belum punya asal supplier (stok awal/opname) dibagi ke nota data lama mulai dari nota terbaru; nota lama dianggap laku duluan. Setelah itu kolom "Sesuai laku" dan Persediaan → Per supplier ikut terisi. Jumlah stok, nilai stok, HPP, kas dan utang tidak berubah. Bisa dibatalkan per nota lewat Bayar → Lepas hubungan.

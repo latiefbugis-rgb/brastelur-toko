@@ -49,6 +49,8 @@ function puDebts() {
   var h = '<div class="grid g3" style="margin-bottom:14px"><div class="stat"><div class="k">Total utang</div><div class="v">' + rp(sum(list, function (p) { return p.due; })) + '</div></div>' +
     '<div class="stat"><div class="k">Lewat jatuh tempo</div><div class="v bad">' + rp(sum(list.filter(function (p) { return p.dueDate < now; }), function (p) { return p.due; })) + '</div></div>' +
     '<div class="stat"><div class="k">Jatuh tempo ' + S().dueWarnDays + ' hari ke depan</div><div class="v warn">' + rp(sum(list.filter(function (p) { return p.dueDate >= now && p.dueDate <= soon; }), function (p) { return p.due; })) + '</div></div></div>';
+  var hl = isBoss() ? DB.all('purchases').filter(function (p) { return p.hist && !p.linked && p.status === 'diterima'; }).length : 0;
+  if (hl) h += '<div class="card" style="border-left:4px solid var(--gold);padding:10px 14px"><div class="row"><span style="flex:1">🔗 <b>' + hl + ' pembelian data lama</b> belum terhubung ke stok, jadi kolom <b>Sesuai laku</b> belum bisa dihitung.</span><button class="btn g sm" data-act="puLinkHist">Hubungkan ke stok sekarang</button></div></div>';
   h += '<div class="card flat"><div class="tw"><table><tr><th>Supplier</th><th>No</th><th>Jatuh tempo</th><th class="num">Total</th><th class="num">Sudah dibayar</th><th class="num">Sisa</th><th class="num">Sesuai laku</th><th></th></tr>';
   list.forEach(function (p) {
     var sx = puSold(p), late = p.dueDate < now;
@@ -231,7 +233,7 @@ function puReport(id, kind, r) {
 ACT.puReportBtn = function (el) { var p = DB.get('purchases', el.dataset.id); puReport(p.id, (p.pays || []).length && p.paid > 0 ? 'bayar' : 'terima'); };
 // tagihan sesuai barang yang sudah laku (dari lot pembelian ini yang sudah keluar)
 function puSold(p) {
-  if (p.hist || p.status !== 'diterima') return null;
+  if ((p.hist && !p.linked) || p.status !== 'diterima') return null;
   var lots = DB.all('batches').filter(function (b) { return b.ref === p.id && b.src === 'beli'; });
   if (!lots.length) return null;
   var rows = (p.items || []).map(function (it) {
@@ -243,11 +245,12 @@ function puSold(p) {
   return { rows: rows, val: val, now: Math.max(0, Math.min(nz(p.due), val - nz(p.paid))) };
 }
 function puSoldBox(p, x) {
-  if (!x) return '<p class="mu" style="font-size:13px">' + (p.hist ? 'Pembelian data lama: stoknya tidak dicatat per kiriman, jadi barang yang sudah laku tidak bisa dihitung.' : 'Belum bisa menghitung barang yang laku untuk pembelian ini.') + '</p>';
+  if (!x) return '<p class="mu" style="font-size:13px">' + (p.hist ? 'Pembelian data lama belum terhubung ke stok, jadi barang yang sudah laku belum bisa dihitung.' + (isBoss() ? ' <a href="#" data-act="puLinkHist">Hubungkan ke stok sekarang</a>' : '') : 'Belum bisa menghitung barang yang laku untuk pembelian ini.') + '</p>';
   var qf = function (pr, v) { return v <= 1e-9 ? '0' : pr ? fmtQty(pr, r2(v)) : num(r2(v)); };
   return '<div class="card flat" style="margin:8px 0"><b>📦 Tagihan sesuai yang sudah laku</b><div class="tw"><table><tr><th>Produk</th><th class="num">Diterima</th><th class="num">Sudah laku</th><th class="num">Sisa di toko</th><th class="num">Nilai laku</th></tr>' +
     x.rows.map(function (r) { return '<tr><td>' + esc(r.p ? r.p.name : r.it.name) + '</td><td class="num">' + esc(qf(r.p, r.got)) + '</td><td class="num"><b>' + esc(qf(r.p, r.out)) + '</b></td><td class="num mu">' + esc(qf(r.p, r.rem)) + '</td><td class="num">' + rp(r.val) + '</td></tr>'; }).join('') +
     '</table></div><div class="mu" style="font-size:13px">Nilai laku ' + rp(x.val) + (nz(p.returned) ? ' (sudah dikurangi retur ' + rp(p.returned) + ')' : '') + ' − sudah dibayar ' + rp(p.paid) + ' = <b>' + rp(x.now) + '</b></div>' +
+    (p.linked ? '<p class="mu" style="font-size:12px;margin:4px 0 0">🔗 Data lama yang dihubungkan ke stok ' + fdate(p.linked) + '.' + (isBoss() ? ' <a href="#" data-act="puUnlink" data-id="' + p.id + '">Lepas hubungan</a>' : '') + '</p>' : '') +
     '<p class="mu" style="font-size:12px;margin:4px 0 0">"Sudah laku" = barang dari kiriman ini yang sudah keluar (terjual, dikemas ulang, rusak/hilang), dihitung dari kiriman paling lama lebih dulu. Harga sesuai nota termasuk ongkir/diskon.</p></div>';
 }
 // rekening supplier di jendela Bayar (bisa disalin / ditambah)
@@ -265,6 +268,22 @@ ACT.puBankCopy = function (el) {
 ACT.puBankSave = function (el) {
   var v = ($('ppBankNew').value || '').trim(); if (!v) return toast('Isi rekeningnya dulu', true);
   DB.upd('suppliers', el.dataset.id, { bank: v }).then(function () { $('ppBank').innerHTML = puBankBox(el.dataset.id); toast('Rekening tersimpan'); });
+};
+ACT.puLinkHist = function () {
+  var plan = L.histLinkPlan(); if (!plan.length) return toast('Tidak ada pembelian data lama yang perlu dihubungkan');
+  var qf = function (pr, v) { return v <= 1e-9 ? '0' : pr ? fmtQty(pr, r2(v)) : num(r2(v)); };
+  var h = '<p class="mu">Sisa stok yang sekarang belum punya asal supplier (stok awal / opname) dibagi ke pembelian data lama, mulai dari nota <b>terbaru</b>. Nota yang lebih lama dianggap sudah laku duluan. Selisih antara jumlah diterima dan sisa = <b>sudah laku</b>.</p>' +
+    '<p class="mu"><b>Tidak ada yang berubah</b> pada jumlah stok, nilai stok, modal (HPP), kas/rekening, maupun utang. Yang bertambah hanya keterangan asal supplier pada stok.</p>';
+  plan.forEach(function (x) {
+    h += '<div class="card flat" style="margin:8px 0"><b>' + esc(x.p.supName) + '</b> · ' + esc(x.p.no) + ' · ' + fdate(x.p.recvDate || x.p.date) + '<div class="tw"><table><tr><th>Produk</th><th class="num">Diterima</th><th class="num">Sisa sekarang</th><th class="num">Sudah laku</th><th class="num">Nilai laku</th></tr>' +
+      x.rows.map(function (r) { var pr = prod(r.it.pid), sold = rq(r.base - r.rem); return '<tr><td>' + esc(pr ? pr.name : r.it.name) + '</td><td class="num">' + esc(qf(pr, r.base)) + '</td><td class="num">' + esc(qf(pr, r.rem)) + '</td><td class="num"><b>' + esc(qf(pr, sold)) + '</b></td><td class="num">' + rp(sold * nz(r.it.landed)) + '</td></tr>'; }).join('') + '</table></div></div>';
+  });
+  modal('Hubungkan pembelian data lama ke stok', h + '<p class="mu" style="font-size:12px">Bisa dibatalkan per nota lewat <b>Bayar → Lepas hubungan</b>. Sebaiknya lakukan setelah stok disamakan dengan stock opname.</p><div class="row end"><button class="btn o" data-act="closeModal">Batal</button><button class="btn g" id="plkGo">Hubungkan ' + plan.length + ' nota</button></div>');
+  $('plkGo').onclick = function () { this.disabled = true; L.linkHist(plan).then(function (n) { closeModal(); toast(n + ' nota terhubung ke stok'); }); };
+};
+ACT.puUnlink = function (el) {
+  var p = DB.get('purchases', el.dataset.id);
+  confirmBox('Lepas hubungan stok untuk ' + p.no + '? Sisa stoknya kembali menjadi stok tanpa supplier (jumlah dan nilai stok tetap).', 'Lepas', function () { L.unlinkHist(p).then(function () { closeModal(); toast('Hubungan dilepas'); }); });
 };
 ACT.puPay = function (el) {
   var p = DB.get('purchases', el.dataset.id);

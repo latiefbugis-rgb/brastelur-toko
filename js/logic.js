@@ -379,6 +379,51 @@ L.payPurchase = function (pu, acc, amt) {
   L.audit(ops, 'Bayar supplier', pu.no, rp(amt));
   return DB.commit(ops).then(function () { L.afterTx(); return { id: pu.id, amt: amt, acc: acc }; });
 };
+/* Pembelian data lama → hubungkan ke stok sekarang.
+   Stok yang tidak punya asal supplier (stok awal/opname/penyesuaian) dialihkan ke lot pembelian data lama,
+   dari pembelian terbaru ke terlama (yang lama dianggap sudah laku duluan). Jumlah stok, nilai stok, HPP, kas: tidak berubah. */
+L.histLinkPlan = function () {
+  var pus = sortBy(DB.all('purchases').filter(function (p) { return p.hist && !p.linked && p.status === 'diterima' && (p.items || []).length; }), function (p) { return -(p.recvDate || p.date || 0); });
+  var free = {}; // pid -> lot tanpa supplier yang masih ada sisa
+  DB.all('batches').forEach(function (b) { if (b.src !== 'beli' && b.src !== 'kemas' && nz(b.rem) > 1e-9) (free[b.pid] = free[b.pid] || []).push({ id: b.id, rem: nz(b.rem), cost: nz(b.cost), date: b.date }); });
+  Object.keys(free).forEach(function (k) { free[k] = sortBy(free[k], function (b) { return b.date; }); });
+  return pus.map(function (p) {
+    var rows = (p.items || []).filter(function (it) { return it.pid && nz(it.base) > 0; }).map(function (it) {
+      var need = nz(it.base), take = [], got = 0;
+      (free[it.pid] || []).forEach(function (b) { if (got >= need - 1e-9 || b.rem <= 1e-9) return; var q = rq(Math.min(b.rem, need - got)); b.rem = rq(b.rem - q); got = rq(got + q); take.push({ b: b.id, q: q, c: b.cost }); });
+      return { it: it, base: need, rem: got, take: take };
+    });
+    return { p: p, rows: rows };
+  });
+};
+L.linkHist = function (plan) {
+  var ops = [], n = 0;
+  plan.forEach(function (x) {
+    var links = [];
+    x.rows.forEach(function (r) {
+      var id = newId(), q = sum(r.take, function (t) { return t.q; }), c = q > 0 ? sum(r.take, function (t) { return t.q * t.c; }) / q : nz(r.it.landed);
+      r.take.forEach(function (t) { ops.push({ t: 'upd', c: 'batches', id: t.b, d: { rem: DB.inc(-t.q) } }); });
+      ops.push({ t: 'set', c: 'batches', id: id, d: { pid: r.it.pid, date: x.p.recvDate || x.p.date || Date.now(), qty: rq(r.base), rem: rq(q), cost: r2(c), src: 'beli', ref: x.p.id, refNo: x.p.no, exp: r.it.exp || '', linked: 1 } });
+      links.push({ lot: id, take: r.take });
+    });
+    ops.push({ t: 'upd', c: 'purchases', id: x.p.id, d: { linked: Date.now(), links: links } }); n++;
+  });
+  if (!n) return Promise.resolve(0);
+  L.audit(ops, 'Hubungkan pembelian data lama ke stok', n + ' nota', '');
+  return DB.commit(ops).then(function () { L.afterTx(); return n; });
+};
+// batalkan hubungan: sisa lot pembelian dikembalikan menjadi stok tanpa supplier (jumlah & nilai stok tetap)
+L.unlinkHist = function (pu) {
+  var ops = [];
+  (pu.links || []).forEach(function (l) {
+    var b = DB.get('batches', l.lot); if (!b) return;
+    if (nz(b.rem) > 1e-9) ops.push({ t: 'set', c: 'batches', id: newId(), d: { pid: b.pid, date: b.date, qty: rq(b.rem), rem: rq(b.rem), cost: nz(b.cost), src: 'awal', ref: '', refNo: '', exp: b.exp || '' } });
+    ops.push({ t: 'del', c: 'batches', id: b.id });
+  });
+  ops.push({ t: 'upd', c: 'purchases', id: pu.id, d: { linked: 0, links: [] } });
+  L.audit(ops, 'Lepas hubungan stok pembelian data lama', pu.no, '');
+  return DB.commit(ops).then(function () { L.afterTx(); });
+};
 L.returnPurchase = function (pu, lines, opts) {
   if (pu.hist) throw new Error('Pembelian data lama (stok tidak ikut dicatat) tidak bisa diretur. Gunakan Penyesuaian stok bila perlu.');
   var ops = [], id = newId(), no = L.no('ret'), k = pu.subtotal ? pu.total / pu.subtotal : 1, val = 0, items = [], ctx = L.ctx();
