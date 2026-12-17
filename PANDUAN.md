@@ -502,3 +502,6 @@ Keuangan → Kas masuk & keluar → Batalkan (owner/manager) untuk pengeluaran, 
 2. Cek uang tersedia di Keuangan (laba bisa masih berupa piutang, QRIS belum cair, atau stok).
 3. Keuangan → − Ambil pribadi, dari Kas Owner/rekening, keterangan "Ambil laba [tanggal]". Laba tidak berubah, saldo akun berkurang.
 Disisihkan dulu: buat akun "Dana laba", pakai Pindah dana setiap hari.
+
+### Owner: mengecek pencatatan kasir
+Setiap shift: baca laporan WA (✔/⚠️), hitung & Terima uang besar, cocokkan QRIS/transfer di BRI Merchant/BRImo/Livin', cek kolom Selisih di riwayat shift. Cari penyebab selisih: Riwayat transaksi (filter kasir & shift), Karyawan → Aktivitas transaksi, Kas masuk & keluar akun Laci, Riwayat pergerakan stok. Mingguan: Cocokkan mutasi bank, Cocokkan saldo, stock opname produk utama.

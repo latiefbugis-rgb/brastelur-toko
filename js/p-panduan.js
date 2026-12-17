@@ -128,6 +128,23 @@ G('koreksi', 'Uang', 'Salah input: cara memperbaiki data', 'boss', 'finance',
   '<tr><td>Setoran kasir jumlahnya beda</td><td>Saat <b>Terima</b> setoran, isi jumlah yang benar-benar diterima.</td></tr>' +
   '<tr><td>Kemas ulang / sortir</td><td>Owner menyesuaikan lewat <b>Stock opname</b> untuk bahan dan hasilnya.</td></tr></table></div>' +
   '<p class="mu">Catatan yang berasal dari penjualan, pembelian, shift, kemas ulang, pinjaman, dan kasbon tidak punya tombol Batalkan di Kas masuk &amp; keluar — perbaiki lewat menunya masing-masing. Tombol Batalkan hanya untuk owner/manager.</p>');
+G('cek-kasir', 'Kasir', 'Owner: mengecek pencatatan kasir', 'boss', 'pos',
+  '<p><b>Setiap tutup shift (5 menit)</b></p><ol>' +
+  '<li><b>Baca laporan di grup WA</b>: semua baris ✔ dan tertulis <i>✅ Semua data cocok</i>? Kalau ada ⚠️, lihat baris mana yang selisih.</li>' +
+  '<li><b>Hitung uang besar</b> yang diserahkan → <b>Kasir → Laci kasir → Konfirmasi setoran → Terima</b> dengan jumlah yang benar-benar diterima.</li>' +
+  '<li><b>Cocokkan QRIS &amp; transfer</b> dengan BRI Merchant / BRImo / Livin\' sendiri (jangan hanya percaya angka kasir).</li>' +
+  '<li><b>Kasir → Laci kasir</b>, tabel riwayat shift: kolom <b>Selisih</b> harus Rp0 (hijau). Tombol 💬 membuka laporan lengkap shift itu.</li></ol>' +
+  '<p><b>Kalau ada selisih, cari penyebabnya</b></p><ul>' +
+  '<li><b>Kasir → Riwayat transaksi</b>, filter <b>Kasir</b> dan <b>Shift</b>: periksa metode bayar tiap nota (tunai/QRIS/transfer, rekening tujuan), diskon, dan nota yang dibatalkan.</li>' +
+  '<li><b>Karyawan → Aktivitas transaksi</b>: semua tindakan per orang dan jam (jual, batal, pengeluaran laci, lapor rusak, buka/tutup laci).</li>' +
+  '<li><b>Keuangan → Kas masuk &amp; keluar</b>, akun <b>Laci Kasir</b>: setiap uang masuk/keluar laci beserta keterangan dan siapa yang mencatat.</li>' +
+  '<li><b>Persediaan → Riwayat pergerakan</b>: laporan rusak/hilang dari kasir.</li></ul>' +
+  '<p><b>Mingguan</b></p><ul>' +
+  '<li><b>Keuangan → Cocokkan mutasi bank</b>: unggah/tempel mutasi BRImo &amp; Livin\' → transfer pelanggan yang tidak tercatat (atau sebaliknya) langsung terlihat.</li>' +
+  '<li><b>Keuangan → Akun &amp; rekonsiliasi → Cocokkan saldo</b> tiap rekening dengan saldo asli. Selisih kecil wajar (biaya admin), selisih besar = ada transaksi terlewat.</li>' +
+  '<li><b>Stock opname</b> untuk produk utama (telur, beras): stok fisik vs aplikasi. Selisih stok sering berarti barang keluar tanpa dicatat di kasir.</li></ul>' +
+  '<p><b>Tanda yang perlu diperhatikan</b>: selisih laci berulang pada kasir yang sama · banyak transaksi dibatalkan · diskon tidak wajar · pengeluaran laci tanpa nota · penjualan tunai turun tapi stok tetap berkurang.</p>' +
+  '<p class="mu">Penilaian kerapian kasir bisa dicatat di <b>Karyawan → Penilaian kinerja</b>.</p>');
 G('shift', 'Kasir', 'Buka & tutup shift (ganti kasir)', 'all', 'pos',
   '<p>Jam pergantian bebas: shift dimulai saat ditekan <b>Mulai shift</b> dan selesai saat ditekan <b>Tutup shift</b>. Satu shift sehari juga boleh.</p><ol>' +
   '<li><b>Login</b> dengan akun karyawan sendiri (di HP/tablet kasir), supaya namanya tercatat di setiap transaksi.</li>' +
