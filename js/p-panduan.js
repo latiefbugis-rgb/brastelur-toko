@@ -379,6 +379,15 @@ G('prive', 'Uang', 'Uang keluar dari rekening yang bukan untuk toko', 'boss', 'f
   '<li><b>Bayar pinjaman</b> — cicilan utang toko ke orang lain (lihat topik Pinjaman).</li></ul>' +
   '<p class="mu">Total yang sudah diambil pribadi terlihat di Keuangan (bagian modal: "diambil (prive)"). Kalau uang dikembalikan ke toko, catat sebagai <b>+ Setor modal</b>.</p>');
 
+G('ambil-laba', 'Uang', 'Mengambil laba bersih harian dari kas', 'boss', 'finance',
+  '<p><b>1. Lihat laba hari ini</b>: <b>Laporan → Laba rugi</b>, periode <b>Hari ini</b> (atau Kemarin, kalau diambil esok pagi). Pakai angka <b>LABA BERSIH</b> (sudah dikurangi HPP, pengeluaran, barang rusak).</p>' +
+  '<p><b>2. Cek uang yang tersedia</b> (Keuangan → Ringkasan). Laba ≠ uang tunai: laba bisa masih berupa piutang pelanggan, dana QRIS belum cair, atau sudah dipakai belanja stok/bayar supplier. Jangan mengambil dari <b>modal kembalian laci</b> atau uang untuk utang supplier yang jatuh tempo.</p>' +
+  '<p><b>3. Catat pengambilannya</b>: <b>Keuangan → − Ambil pribadi</b> → jumlah = laba yang diambil, <b>Dibayar dari</b> = akun asal uang (biasanya <b>Kas Owner</b> dari setoran kasir, atau rekening), keterangan misal "Ambil laba 18/12".</p>' +
+  '<ul><li>Saldo akun berkurang, <b>laba tidak berubah</b> (ambil pribadi bukan biaya toko).</li>' +
+  '<li>Total yang sudah diambil terlihat di Keuangan (bagian modal: "diambil (prive)") dan di Laporan → Arus kas bagian Pendanaan.</li></ul>' +
+  '<p><b>Mau disisihkan dulu, belum dipakai pribadi?</b> Buat akun <b>Dana laba</b> (jenis Kas atau Bank) lalu pakai <b>⇄ Pindah dana</b> setiap hari. Uangnya masih tercatat milik toko; saat benar-benar diambil, catat <b>Ambil pribadi</b> dari akun Dana laba.</p>' +
+  '<p class="mu">Saran: ambil sebagian laba (misal 50–70%) dan biarkan sisanya menambah modal berputar, terutama selama utang supplier masih besar. Cek tiap akhir bulan di 📅 Tutup bulan.</p>');
+
 G('pinjaman', 'Uang', 'Pinjaman toko & cicilannya', 'boss', 'finance',
   '<ul><li><b>Keuangan → Pinjaman → + Terima pinjaman</b>: nama, WA, jumlah, akun tujuan, jatuh tempo. Bukan omzet.</li>' +
   '<li><b>Bayar</b>: pokok mengurangi sisa pinjaman (bukan biaya); bunga diisi terpisah dan menjadi biaya.</li>' +

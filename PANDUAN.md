@@ -496,3 +496,9 @@ Saat Laporan & ganti shift, kasir mengisi uang besar, uang kecil, lalu "Cek tran
 
 ### Salah input: membatalkan catatan uang
 Keuangan → Kas masuk & keluar → Batalkan (owner/manager) untuk pengeluaran, pindah dana, setor tunai, setor modal, prive, koreksi manual. Dibuat catatan kebalikan; catatan asli tetap terlihat bertanda "dibatalkan". Lalu catat ulang yang benar. Penjualan: Riwayat transaksi → Batalkan/Retur. Pembelian: Retur ke supplier / pembelian tambahan.
+
+### Mengambil laba bersih harian dari kas
+1. Laporan → Laba rugi, periode Hari ini → angka LABA BERSIH.
+2. Cek uang tersedia di Keuangan (laba bisa masih berupa piutang, QRIS belum cair, atau stok).
+3. Keuangan → − Ambil pribadi, dari Kas Owner/rekening, keterangan "Ambil laba [tanggal]". Laba tidak berubah, saldo akun berkurang.
+Disisihkan dulu: buat akun "Dana laba", pakai Pindah dana setiap hari.
