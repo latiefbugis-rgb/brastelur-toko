@@ -67,9 +67,9 @@ function rpCF(q, pr) {
     h += '<tr><td><b>Arus kas ' + g.toLowerCase() + '</b></td><td class="num"><b>' + rp(sub) + '</b></td></tr>'; total += sub;
   });
   h += '<tr><td><b>KENAIKAN / PENURUNAN KAS</b></td><td class="num"><b class="' + (total < 0 ? 'bad' : 'ok') + '">' + rp(total) + '</b></td></tr></table>';
-  h += '<h3 style="margin-top:14px">Per akun</h3><table><tr><th>Akun</th><th class="num">Masuk</th><th class="num">Keluar</th><th class="num">Saldo sekarang</th></tr>';
+  h += '<h3 style="margin-top:14px">Per akun</h3><table class="stack"><tr><th>Akun</th><th class="num">Masuk</th><th class="num">Keluar</th><th class="num">Saldo sekarang</th></tr>';
   var all = DB.all('cash').filter(function (c) { return inPeriod(c.date, pr); });
-  accs().forEach(function (a) { var cs = all.filter(function (c) { return c.acc === a.id; }); h += '<tr><td>' + esc(a.name) + '</td><td class="num ok">' + rp(sum(cs.filter(function (c) { return c.amt > 0; }), function (c) { return c.amt; })) + '</td><td class="num bad">' + rp(-sum(cs.filter(function (c) { return c.amt < 0; }), function (c) { return c.amt; })) + '</td><td class="num">' + rp(a.balance) + '</td></tr>'; });
+  accs().forEach(function (a) { var cs = all.filter(function (c) { return c.acc === a.id; }); h += '<tr><td class="stH"><b>' + esc(a.name) + '</b></td><td class="num ok" data-l="Masuk">' + rp(sum(cs.filter(function (c) { return c.amt > 0; }), function (c) { return c.amt; })) + '</td><td class="num bad" data-l="Keluar">' + rp(-sum(cs.filter(function (c) { return c.amt < 0; }), function (c) { return c.amt; })) + '</td><td class="num" data-l="Saldo sekarang"><b>' + rp(a.balance) + '</b></td></tr>'; });
   return h + '</table></div>';
 }
 function rpProd(q, pr) {
@@ -129,24 +129,23 @@ function rpChannel(q, pr) {
   });
   function tbl(title, o) {
     var tot = sum(Object.keys(o), function (k) { return o[k].omzet; });
-    return '<div class="card"><h3>' + title + '</h3><table><tr><th></th><th class="num">Transaksi</th><th class="num">Omzet</th><th></th>' + (cost ? '<th class="num">Laba kotor</th>' : '') + '</tr>' +
-      sortBy(Object.keys(o), function (k) { return -o[k].omzet; }).map(function (k) { var x = o[k]; return '<tr><td>' + esc(k) + '</td><td class="num">' + x.n + '</td><td class="num">' + rp(x.omzet) + '</td><td style="width:25%"><div class="hbar"><i style="width:' + (tot ? x.omzet / tot * 100 : 0) + '%"></i></div></td>' + (cost ? '<td class="num">' + rp(x.gp) + '</td>' : '') + '</tr>'; }).join('') + '</table></div>';
+    return '<div class="card"><h3>' + title + '</h3><div class="tw"><table><tr><th></th><th class="num">Transaksi</th><th class="num">Omzet</th><th></th>' + (cost ? '<th class="num">Laba kotor</th>' : '') + '</tr>' +
+      sortBy(Object.keys(o), function (k) { return -o[k].omzet; }).map(function (k) { var x = o[k]; return '<tr><td>' + esc(k) + '</td><td class="num">' + x.n + '</td><td class="num">' + rp(x.omzet) + '</td><td style="width:25%"><div class="hbar"><i style="width:' + (tot ? x.omzet / tot * 100 : 0) + '%"></i></div></td>' + (cost ? '<td class="num">' + rp(x.gp) + '</td>' : '') + '</tr>'; }).join('') + '</table></div></div>'; + '</table></div>';
   }
   return '<div class="grid g2">' + tbl('Penjualan per kanal', ch) + tbl('Penjualan per kategori pelanggan', cu) + '</div>' +
     '<div class="card"><h3>Metode pembayaran</h3><table>' + Object.keys(pm).map(function (k) { return '<tr><td>' + k.toUpperCase() + '</td><td class="num">' + rp(pm[k]) + '</td></tr>'; }).join('') + '</table></div>' +
     '<p><a href="' + link('customers', { tab: 'top', p: CUR.q.p, from: CUR.q.from, to: CUR.q.to }) + '">Lihat penjualan per pelanggan →</a></p>';
 }
 function rpDebt() {
-  var ar = L.receivables(), ap = L.payables(), now = Date.now();
+  var ar = L.receivables(), ap = L.payables(), now = Date.now(), lo = L.loans ? L.loans() : [];
+  var loanCard = lo.length ? '<div class="card"><h3>Pinjaman toko: ' + rp(sum(lo, function (l) { return l.rest; })) + '</h3>' + aging(lo, function (l) { return l.rest; }) + '<p><a href="' + link('finance', { tab: 'pinjaman' }) + '">Detail pinjaman →</a></p></div>' : '';
   function aging(list, f) {
     var b = { 'Belum jatuh tempo': 0, '1–30 hari': 0, '31–60 hari': 0, '> 60 hari': 0 };
     list.forEach(function (x) { var d = daysBetween(x.dueDate || now, now), v = f(x); if (d <= 0) b['Belum jatuh tempo'] += v; else if (d <= 30) b['1–30 hari'] += v; else if (d <= 60) b['31–60 hari'] += v; else b['> 60 hari'] += v; });
     return '<table>' + Object.keys(b).map(function (k) { return '<tr><td>' + k + '</td><td class="num">' + rp(b[k]) + '</td></tr>'; }).join('') + '</table>';
   }
   return '<div class="grid g2"><div class="card"><h3>Piutang pelanggan: ' + rp(sum(ar, function (s) { return s.due; })) + '</h3>' + aging(ar, function (s) { return s.due; }) + '<p><a href="' + link('pos', { tab: 'piutang' }) + '">Detail piutang →</a></p></div>' +
-    '<div class="card"><h3>Utang ke supplier: ' + rp(sum(ap, function (p) { return p.due; })) + '</h3>' + aging(ap, function (p) { var lo = L.loans(), los = sum(lo, function (l) { return l.rest; });
-  var loanCard = lo.length ? '<div class="card"><h3>Pinjaman toko: ' + rp(los) + '</h3>' + aging(lo, function (l) { return l.rest; }) + '<p><a href="' + link('finance', { tab: 'pinjaman' }) + '">Detail pinjaman →</a></p></div>' : '';
-  return loanCard + p.due; }) + '<p><a href="' + link('purchases', { tab: 'utang' }) + '">Detail utang →</a></p></div></div><p class="mu">Umur dihitung dari tanggal jatuh tempo (berlaku untuk saat ini, tidak tergantung periode).</p>';
+    '<div class="card"><h3>Utang ke supplier: ' + rp(sum(ap, function (p) { return p.due; })) + '</h3>' + aging(ap, function (p) { return p.due; }) + '<p><a href="' + link('purchases', { tab: 'utang' }) + '">Detail utang →</a></p></div>' + loanCard + '</div><p class="mu">Umur dihitung dari tanggal jatuh tempo (berlaku untuk saat ini, tidak tergantung periode).</p>';
 }
 function rpExp(q, pr) {
   var sm = L.summary(pr), list = sortBy(sm.cash.filter(function (c) { return c.kind === 'biaya'; }), function (c) { return c.date; }, true), tot = sum(Object.keys(sm.expCats), function (k) { return sm.expCats[k]; });
