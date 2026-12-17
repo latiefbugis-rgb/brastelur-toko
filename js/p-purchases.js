@@ -250,10 +250,26 @@ function puSoldBox(p, x) {
     '</table></div><div class="mu" style="font-size:13px">Nilai laku ' + rp(x.val) + (nz(p.returned) ? ' (sudah dikurangi retur ' + rp(p.returned) + ')' : '') + ' − sudah dibayar ' + rp(p.paid) + ' = <b>' + rp(x.now) + '</b></div>' +
     '<p class="mu" style="font-size:12px;margin:4px 0 0">"Sudah laku" = barang dari kiriman ini yang sudah keluar (terjual, dikemas ulang, rusak/hilang), dihitung dari kiriman paling lama lebih dulu. Harga sesuai nota termasuk ongkir/diskon.</p></div>';
 }
+// rekening supplier di jendela Bayar (bisa disalin / ditambah)
+function puBankBox(sid) {
+  var sp = DB.get('suppliers', sid) || {}, lines = String(sp.bank || '').split(/\n+/).map(function (t) { return t.trim(); }).filter(Boolean);
+  if (!lines.length) return '<div class="card flat" style="margin:8px 0"><b>🏦 Rekening supplier</b><p class="mu" style="margin:4px 0">Belum ada rekening yang dicatat.</p><div class="row"><input id="ppBankNew" placeholder="BRI 1234 5678 a.n. ..." style="flex:1"><button class="btn o sm" data-act="puBankSave" data-id="' + esc(sid) + '">Simpan rekening</button></div></div>';
+  return '<div class="card flat" style="margin:8px 0"><b>🏦 Rekening supplier</b>' + lines.map(function (t, i) {
+    return '<div class="row" style="margin-top:4px"><span style="flex:1">' + esc(t) + '</span><button class="btn o sm" data-act="puBankCopy" data-t="' + esc(t) + '">Salin no.</button></div>';
+  }).join('') + '<div class="mu" style="font-size:12px;margin-top:4px">Ubah/tambah rekening di Pembelian → Supplier &amp; warga → Ubah.</div></div>';
+}
+ACT.puBankCopy = function (el) {
+  var t = el.dataset.t, m = t.match(/\d[\d .-]{4,}\d/), v = m ? m[0].replace(/[ .-]/g, '') : t;
+  (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(function () { toast('Disalin: ' + v); }, function () { toast('Nomor: ' + v); });
+};
+ACT.puBankSave = function (el) {
+  var v = ($('ppBankNew').value || '').trim(); if (!v) return toast('Isi rekeningnya dulu', true);
+  DB.upd('suppliers', el.dataset.id, { bank: v }).then(function () { $('ppBank').innerHTML = puBankBox(el.dataset.id); toast('Rekening tersimpan'); });
+};
 ACT.puPay = function (el) {
   var p = DB.get('purchases', el.dataset.id);
   var x = puSold(p);
-  modal('Bayar ' + p.supName, '<p>' + esc(p.no) + ' · sisa <b>' + rp(p.due) + '</b> · jatuh tempo ' + fdate(p.dueDate) + '</p>' + puSoldBox(p, x) +
+  modal('Bayar ' + p.supName, '<p>' + esc(p.no) + ' · sisa <b>' + rp(p.due) + '</b> · jatuh tempo ' + fdate(p.dueDate) + '</p><div id="ppBank">' + puBankBox(p.supId) + '</div>' + puSoldBox(p, x) +
     '<div class="row" style="margin-bottom:6px"><button class="btn o sm" id="ppAll">Bayar semua ' + rp(p.due) + '</button>' + (x ? '<button class="btn o sm" id="ppSold"' + (x.now ? '' : ' disabled') + '>Bayar sesuai laku ' + rp(x.now) + '</button>' : '') + '</div>' +
     '<div class="fr">' + fld('Jumlah (boleh cicil)', '<input type="number" step="any" id="ppA" value="' + p.due + '">') +
     fld('Dari akun', '<select id="ppAcc">' + opt(accs().map(function (a) { return { v: a.id, l: a.name + ' (' + rp(a.balance) + ')' }; }), accFor('transfer')) + '</select>') + '</div><div class="row end"><button class="btn" id="ppGo">Simpan pembayaran</button></div>');
@@ -291,7 +307,7 @@ ACT.supEdit = function (el) {
   var inPU = !$('modal').hidden && PU && $('puSup'); if (inPU) puRead();
   var x = el && el.dataset && el.dataset.id ? DB.get('suppliers', el.dataset.id) : {};
   var h = '<div id="supF"><div class="fr">' + fld('Jenis', '<select name="type">' + opt([{ v: 'supplier', l: 'Supplier / toko grosir' }, { v: 'warga', l: 'Warga / perorangan' }], x.type || (el && el.dataset && el.dataset.type) || 'supplier') + '</select>') + fld('Nama', inp('name', x.name)) + fld('Nama kontak', inp('contact', x.contact)) + fld('No. WhatsApp', inp('wa', x.wa, 'tel')) + fld('Tempo pembayaran (hari)', inp('terms', x.terms || 14, 'number')) + '</div>' +
-    fld('Alamat', inp('addr', x.addr)) + fld('Rekening bank supplier', inp('bank', x.bank, 'text', 'placeholder="BCA 123456 a.n. ..."')) + fld('Produk yang disuplai / catatan', '<textarea name="notes" rows="2">' + esc(x.notes || '') + '</textarea>') + '</div>' +
+    fld('Alamat', inp('addr', x.addr)) + fld('Rekening bank supplier (satu rekening per baris)', '<textarea name="bank" rows="2" placeholder="BRI 1234 5678 a.n. ...&#10;Mandiri 9876 a.n. ...">' + esc(x.bank || '') + '</textarea>') + fld('Produk yang disuplai / catatan', '<textarea name="notes" rows="2">' + esc(x.notes || '') + '</textarea>') + '</div>' +
     '<div class="row end"><button class="btn" id="supGo">Simpan</button></div>';
   modal(x.id ? 'Ubah supplier' : 'Supplier baru', h);
   $('supGo').onclick = function () {
@@ -304,7 +320,7 @@ ACT.supEdit = function (el) {
 ACT.supView = function (el) {
   var x = DB.get('suppliers', el.dataset.id), pus = sortBy(DB.all('purchases').filter(function (p) { return p.supId === x.id && p.status === 'diterima'; }), function (p) { return p.recvDate; }, true);
   var prods = {}; pus.forEach(function (p) { p.items.forEach(function (i) { if (!prods[i.pid]) prods[i.pid] = { name: i.name, price: i.price, unit: i.unit, date: p.recvDate }; }); });
-  var h = '<p>' + esc(x.contact || '') + ' ' + esc(x.wa || '') + '<br>' + esc(x.addr || '') + '<br>' + esc(x.bank || '') + '</p><div class="grid g3"><div class="stat"><div class="k">Total pembelian</div><div class="v">' + rp(sum(pus, function (p) { return p.total; })) + '</div></div>' +
+  var h = '<p>' + esc(x.contact || '') + ' ' + esc(x.wa || '') + '<br>' + esc(x.addr || '') + '<br>' + esc(x.bank || '').replace(/\n/g, '<br>') + '</p><div class="grid g3"><div class="stat"><div class="k">Total pembelian</div><div class="v">' + rp(sum(pus, function (p) { return p.total; })) + '</div></div>' +
     '<div class="stat"><div class="k">Jumlah pembelian</div><div class="v">' + pus.length + '</div></div><div class="stat"><div class="k">Utang</div><div class="v">' + rp(x.due) + '</div></div></div>' +
     '<h3 style="margin-top:12px">Harga beli terakhir</h3><table>' + Object.keys(prods).map(function (k) { var o = prods[k]; return '<tr><td>' + esc(o.name) + '</td><td class="num">' + rp(o.price) + ' / ' + esc(o.unit) + '</td><td class="mu">' + fdate(o.date) + '</td></tr>'; }).join('') + '</table>' +
     '<h3 style="margin-top:12px">Riwayat pembelian</h3><table>' + pus.slice(0, 30).map(function (p) { return '<tr class="click" data-act="puView" data-id="' + p.id + '"><td>' + esc(p.no) + '</td><td>' + fdate(p.recvDate) + '</td><td class="num">' + rp(p.total) + '</td><td>' + puStatus(p) + '</td></tr>'; }).join('') + '</table>';

@@ -457,3 +457,6 @@ Pembelian → Utang supplier → Bayar: tabel "Tagihan sesuai yang sudah laku" m
 4. Tutup shift (Laci kasir): isi uang besar (disetor) dan uang kecil (tinggal di laci), kirim laporan ke grup WA, kasir berikutnya Mulai shift berikutnya.
 5. Owner: Laci kasir → Konfirmasi setoran kasir → Terima.
 Sebelum shift pertama, owner menyamakan catatan laci (Pindah dana atau Cocokkan saldo).
+
+### Rekening supplier saat membayar
+Jendela Bayar utang supplier menampilkan rekening supplier yang pernah dicatat, dengan tombol "Salin no." Bila belum ada, bisa langsung diketik dan disimpan. Beberapa rekening: Supplier & warga → Ubah, satu rekening per baris.
