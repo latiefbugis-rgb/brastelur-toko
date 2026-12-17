@@ -17,7 +17,7 @@ page('pos', {
     if (t === 'laci') return h + finDrawer();
     if (t === 'pricelist') return h + posPricelist(q);
     if (t === 'piutang') return h + posReceivables();
-    return h + '<div class="pos"><div><div class="card"><div class="row">' +
+    return h + posShiftBanner() + '<div class="pos"><div><div class="card"><div class="row">' +
       '<input id="posQ" placeholder="Cari nama / SKU, atau scan barcode lalu Enter" value="' + esc(POS.search) + '" data-in="posSearch" data-enter="posEnter" style="flex:1" autocomplete="off">' +
       ('BarcodeDetector' in window ? '<button class="btn o" data-act="posCam" title="Scan dengan kamera">📷 Scan</button>' : '') + '<button class="btn o" data-act="invAdj" data-staff="1" title="Telur pecah, barang rusak, kedaluwarsa atau hilang">⚠️ Lapor rusak/hilang</button></div>' +
       '<div class="row" style="margin-top:8px" id="posCats"></div></div><div id="posGrid" class="pgrid"></div></div>' +
@@ -364,6 +364,14 @@ function posHistory(q) {
       (x.pays || []).map(function (p) { return '<span class="tag">' + p.m + '</span>'; }).join(' ') + '</td><td class="num">' + rp(x.total) + '</td><td>' + saleStatus(x) + '</td></tr>';
   });
   return h + '</table>' + (list.length ? '' : empty('Belum ada transaksi')) + '</div></div><div class="mu">' + list.length + ' transaksi · ' + rp(sum(list.filter(function (x) { return x.status !== 'batal'; }), function (x) { return x.total; })) + '</div>';
+}
+// pengingat: laci belum dibuka (belum Mulai shift)
+function posShiftBanner() {
+  var dr = accs().filter(function (a) { return a.type === 'laci'; }); if (!dr.length) return '';
+  var open = DB.all('shifts').filter(function (s) { return !s.closed; });
+  if (open.length) { var o = open[0]; return '<div class="mu" style="font-size:13px;margin:-4px 0 8px">🟢 Shift berjalan: <b>' + esc(o.byName || o.by || '') + '</b> sejak ' + fdt(o.date) + '</div>'; }
+  return '<div class="card" style="border-left:4px solid var(--gold);padding:10px 14px"><div class="row"><span style="flex:1">⚠️ <b>Laci belum dibuka.</b> Mulai shift dulu: hitung uang modal di laci, lalu isi jumlahnya.</span>' +
+    '<button class="btn g" data-act="shOpen" data-acc="' + dr[0].id + '">Mulai shift</button></div></div>';
 }
 ACT.posHF = function (el) { var o = {}; o[el.dataset.k] = el.value; go(link('pos', Object.assign({}, CUR.q, o))); };
 function saleStatus(x) {

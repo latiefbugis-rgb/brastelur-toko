@@ -74,7 +74,7 @@ G('tunai-keluar', 'Kasir', 'Ongkir & tarik tunai dari laci', 'all', 'pos',
   '<p class="mu">Semua tercatat di laporan shift sebagai "Tunai keluar", jadi hitungan laci tetap cocok. Untuk QRIS, pastikan notifikasi sudah masuk sebelum memberi uang.</p>');
 G('shift', 'Kasir', 'Buka & tutup shift (ganti kasir)', 'all', 'pos',
   '<p>Jam pergantian bebas: shift dimulai saat ditekan <b>Mulai shift</b> dan selesai saat ditekan <b>Tutup shift</b>. Satu shift sehari juga boleh.</p><ol>' +
-  '<li><b>Kasir → Laci kasir → Mulai shift</b>: hitung uang di laci, isi jumlahnya.</li>' +
+  '<li><b>Mulai shift</b>: di layar <b>Kasir</b> muncul kotak kuning <b>Laci belum dibuka</b> → tekan <b>Mulai shift</b> (atau lewat <b>Kasir → Laci kasir</b>). Hitung uang modal di laci, isi jumlahnya, simpan. Setelah itu tertulis 🟢 <b>Shift berjalan</b> dengan nama kasir.</li>' +
   '<li>Uang yang diambil dari laci selama shift dicatat lewat <b>Pengeluaran laci</b> + keterangan.</li>' +
   '<li><b>Tutup shift</b>: isi <b>uang besar</b> (disetor) dan <b>uang kecil</b> (modal tinggal di laci). Selisih langsung terlihat.</li>' +
   '<li>Kirim laporan ke grup WhatsApp, lalu <b>Mulai shift berikutnya</b> untuk kasir berikutnya.</li></ol>' +
