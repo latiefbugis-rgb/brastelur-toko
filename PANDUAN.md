@@ -449,3 +449,11 @@ Semua supplier muncul di kotak pilihan. Yang bertanda "tidak ada sisa stok" bera
 
 ### Bayar utang supplier sesuai barang yang sudah laku
 Pembelian → Utang supplier → Bayar: tabel "Tagihan sesuai yang sudah laku" menampilkan per produk jumlah diterima, sudah laku, sisa di toko dan nilainya. Tombol "Bayar sesuai laku" mengisi jumlah = nilai laku − yang sudah dibayar. Kolom "Sesuai laku" juga tampil di daftar utang. Tidak berlaku untuk pembelian data lama.
+
+### Alur shift karyawan (ringkas)
+1. Login dengan akun karyawan sendiri.
+2. Kasir: kotak kuning "Laci belum dibuka" → Mulai shift → hitung & isi uang modal di laci. Muncul "🟢 Shift berjalan".
+3. Selama shift: jual di tab Kasir; uang keluar dari laci dicatat lewat Laci kasir → Pengeluaran laci.
+4. Tutup shift (Laci kasir): isi uang besar (disetor) dan uang kecil (tinggal di laci), kirim laporan ke grup WA, kasir berikutnya Mulai shift berikutnya.
+5. Owner: Laci kasir → Konfirmasi setoran kasir → Terima.
+Sebelum shift pertama, owner menyamakan catatan laci (Pindah dana atau Cocokkan saldo).
