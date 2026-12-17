@@ -494,6 +494,24 @@ L.transfer = function (from, to, amt, note) {
   L.audit(ops, 'Pindah dana', accName(from) + ' → ' + accName(to), rp(amt));
   return DB.commit(ops).then(L.afterTx);
 };
+// owner menerima setoran uang besar dari kasir; selisih (kalau ada) dicatat di akun tujuan
+L.recvDeposit = function (sh, amt, note) {
+  amt = nz(amt); var ops = [], diff = r2(amt - nz(sh.big)), to = sh.depositTo;
+  ops.push({ t: 'upd', c: 'shifts', id: sh.id, d: { recvAt: Date.now(), recvBy: ME.email, recvByName: ME.name, recvAmt: amt, recvDiff: diff, recvNote: note || '' } });
+  if (diff && to) L.cash(ops, to, diff, 'koreksi', sh.id, '', 'Selisih setoran kasir ' + (sh.byName || '') + (note ? ' · ' + note : ''));
+  L.audit(ops, 'Terima setoran kasir', sh.byName || sh.by || '', 'tercatat ' + rp(sh.big) + ', diterima ' + rp(amt));
+  return DB.commit(ops).then(L.afterTx);
+};
+// setor tunai (ATM / teller) dari kas ke rekening; biaya admin dicatat sebagai biaya
+L.cashDeposit = function (from, to, amt, fee, note) {
+  amt = nz(amt); fee = nz(fee); if (amt <= 0 || !from || !to || from === to) throw new Error('Periksa akun dan jumlah');
+  var ops = [], ref = newId(), n = note ? ' · ' + note : '';
+  L.cash(ops, from, -amt, 'transfer', ref, '', 'Setor tunai ke ' + accName(to) + n);
+  L.cash(ops, to, amt, 'transfer', ref, '', 'Setor tunai dari ' + accName(from) + n);
+  if (fee > 0) L.cash(ops, to, -fee, 'biaya', ref, '', 'Biaya setor tunai' + n, { cat: 'Biaya admin & MDR' });
+  L.audit(ops, 'Setor tunai', accName(from) + ' → ' + accName(to), rp(amt) + (fee ? ', biaya ' + rp(fee) : ''));
+  return DB.commit(ops).then(L.afterTx);
+};
 // samakan saldo aplikasi dengan saldo sebenarnya; selisih dicatat sebagai koreksi
 L.reconcile = function (acc, actual, note) {
   var a = DB.get('accounts', acc), diff = r2(nz(actual) - nz(a.balance)), ops = [];

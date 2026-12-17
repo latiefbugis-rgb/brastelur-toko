@@ -28,7 +28,7 @@ function finSummary() {
       '<div class="mu">Modal disetor tercatat: ' + rp(sum(DB.all('cash').filter(function (c) { return c.kind === 'modal'; }), function (c) { return c.amt; })) + ' · diambil (prive): ' + rp(-sum(DB.all('cash').filter(function (c) { return c.kind === 'prive'; }), function (c) { return c.amt; })) + ' (dalam rentang data yang dimuat)</div></div>';
   }
   h += '<div class="card row"><button class="btn o" data-act="cashNew" data-k="biaya">− Pengeluaran operasional</button><button class="btn o" data-act="cashNew" data-k="modal">+ Setor modal</button><button class="btn o" data-act="cashNew" data-k="lain">+ Pemasukan lain</button>' +
-    '<button class="btn o" data-act="cashNew" data-k="prive">− Ambil pribadi</button><button class="btn o" data-act="cashTransfer">⇄ Pindah dana</button><a class="btn o" href="' + link('finance', { tab: 'pinjaman' }) + '">🤝 Pinjaman</a><a class="btn o" href="' + link('reports', { tab: 'pl' }) + '">Laba rugi</a><a class="btn o" href="' + link('reports', { tab: 'cf' }) + '">Arus kas</a></div>';
+    '<button class="btn o" data-act="cashNew" data-k="prive">− Ambil pribadi</button><button class="btn o" data-act="cashTransfer">⇄ Pindah dana</button><button class="btn o" data-act="atmDeposit">🏧 Setor tunai ke rekening</button><a class="btn o" href="' + link('finance', { tab: 'pinjaman' }) + '">🤝 Pinjaman</a><a class="btn o" href="' + link('reports', { tab: 'pl' }) + '">Laba rugi</a><a class="btn o" href="' + link('reports', { tab: 'cf' }) + '">Arus kas</a></div>';
   var pr = period({ p: 'month' }), sm = L.summary(pr);
   h += '<div class="card"><h3>Pengeluaran bulan ini per kategori</h3>' + (Object.keys(sm.expCats).length ? '<table>' + sortBy(Object.keys(sm.expCats), function (k) { return -sm.expCats[k]; }).map(function (k) { return '<tr><td>' + esc(k) + '</td><td class="num">' + rp(sm.expCats[k]) + '</td></tr>'; }).join('') + '</table>' : '<p class="mu">Belum ada pengeluaran.</p>') + '</div>';
   return h;
@@ -101,6 +101,7 @@ function finDrawer() {
   var drawers = accs().filter(function (a) { return a.type === 'laci'; }), open = DB.all('shifts').filter(function (s) { return !s.closed; });
   var h = '<div class="card"><p class="mu">Mulai shift: hitung uang modal di laci. Selama shift, catat uang yang diambil dari laci lewat <b>Pengeluaran laci</b>. Ganti shift: hitung <b>uang besar</b> (disetor) dan <b>uang kecil</b> (modal yang tinggal di laci), lalu kirim laporannya ke grup.</p></div>';
   if (!drawers.length) return h + '<div class="alert">Belum ada akun bertipe "Laci kasir". Buat di Keuangan → Akun.</div>';
+  h += depPendingCard();
   drawers.forEach(function (a) {
     var sh = open.filter(function (s) { return s.acc === a.id; })[0];
     h += '<div class="card"><div class="row"><h3 style="flex:1;margin:0">' + esc(a.name) + '</h3><span class="tag ' + (sh ? 'ok' : '') + '">' + (sh ? 'Shift ' + esc(sh.byName || sh.by) + ' sejak ' + fdt(sh.date) : 'Tertutup') + '</span></div>';
@@ -119,7 +120,7 @@ function finDrawer() {
   });
   var hist = sortBy(DB.all('shifts').filter(function (s) { return s.closed; }), function (s) { return s.date; }, true).slice(0, 30);
   h += '<div class="card flat"><div class="tw"><table><tr><th>Shift</th><th>Kasir</th><th class="num">Modal awal</th><th class="num">Tunai masuk</th><th class="num">Pengeluaran</th><th class="num">Uang besar</th><th class="num">Uang kecil</th><th class="num">Selisih</th><th></th></tr>';
-  hist.forEach(function (s) { h += '<tr><td>' + fdt(s.date) + '<div class="mu">s/d ' + fdt(s.closeAt) + '</div></td><td>' + esc(s.byName || s.by) + '</td><td class="num">' + rp(s.openCount) + '</td><td class="num">' + (s.sum ? rp(s.sum.cashSales + s.sum.arIn) : '-') + '</td><td class="num">' + (s.sum ? rp(s.sum.expTotal) : '-') + '</td><td class="num">' + (s.big != null ? rp(s.big) : '-') + '</td><td class="num">' + (s.small != null ? rp(s.small) : rp(s.closeCount)) + '</td><td class="num ' + (s.closeDiff < 0 ? 'bad' : s.closeDiff > 0 ? 'warn' : 'ok') + '">' + rp(s.closeDiff) + '</td><td><button class="btn o sm" data-act="shReport" data-id="' + s.id + '">💬</button></td></tr>'; });
+  hist.forEach(function (s) { h += '<tr><td>' + fdt(s.date) + '<div class="mu">s/d ' + fdt(s.closeAt) + '</div></td><td>' + esc(s.byName || s.by) + '</td><td class="num">' + rp(s.openCount) + '</td><td class="num">' + (s.sum ? rp(s.sum.cashSales + s.sum.arIn) : '-') + '</td><td class="num">' + (s.sum ? rp(s.sum.expTotal) : '-') + '</td><td class="num">' + (s.big != null ? rp(s.big) + depTag(s) : '-') + '</td><td class="num">' + (s.small != null ? rp(s.small) : rp(s.closeCount)) + '</td><td class="num ' + (s.closeDiff < 0 ? 'bad' : s.closeDiff > 0 ? 'warn' : 'ok') + '">' + rp(s.closeDiff) + '</td><td><button class="btn o sm" data-act="shReport" data-id="' + s.id + '">💬</button></td></tr>'; });
   return h + '</table>' + (hist.length ? '' : empty('Belum ada riwayat shift')) + '</div></div>';
 }
 function expLabel(c) { return (c.kind === 'beli' || c.kind === 'utang' ? 'Bayar barang: ' : '') + (c.note || c.cat || CASH_KINDS[c.kind] || ''); }
@@ -291,4 +292,43 @@ ACT.accRecon = function (el) {
     '<div class="row end"><button class="btn" id="rcGo">Simpan</button></div>');
   $('rcA').oninput = function () { $('rcD').innerHTML = this.value === '' ? '' : '<div class="alert">Selisih: <b>' + rp(nz(this.value) - nz(a.balance)) + '</b></div>'; };
   $('rcGo').onclick = function () { if ($('rcA').value === '') return; L.reconcile(a.id, $('rcA').value, $('rcN').value).then(function (d) { closeModal(); toast(d ? 'Selisih ' + rp(d) + ' dicatat' : 'Saldo sudah cocok'); }); };
+};
+
+/* ---------- owner menerima setoran kasir ---------- */
+function depPending() { return sortBy(DB.all('shifts').filter(function (s) { return s.closed && nz(s.big) > 0 && !s.recvAt; }), function (s) { return s.closeAt; }); }
+function depTag(s) {
+  if (!(nz(s.big) > 0)) return '';
+  if (!s.recvAt) return '<div><span class="tag warn">belum diterima owner</span></div>';
+  return '<div><span class="tag ' + (s.recvDiff ? 'bad' : 'ok') + '">' + (s.recvDiff ? 'diterima ' + rp(s.recvAmt) : 'diterima ✔') + '</span></div>';
+}
+function depPendingCard() {
+  if (!isBoss()) return '';
+  var l = depPending(); if (!l.length) return '';
+  return '<div class="card" style="border-left:4px solid var(--gold)"><h3>💵 Setoran kasir menunggu diterima (' + l.length + ')</h3><p class="mu">Hitung uang yang diserahkan kasir, lalu tekan <b>Terima</b>. Kalau jumlahnya beda, selisihnya tercatat.</p><table>' +
+    l.map(function (s) { return '<tr><td>' + esc(s.byName || s.by) + '<div class="mu">tutup ' + fdt(s.closeAt) + ' · ke ' + esc(accName(s.depositTo)) + '</div></td><td class="num"><b>' + rp(s.big) + '</b></td><td style="text-align:right"><button class="btn g sm" data-act="depRecv" data-id="' + s.id + '">✔ Terima</button></td></tr>'; }).join('') + '</table></div>';
+}
+ACT.depRecv = function (el) {
+  var s = DB.get('shifts', el.dataset.id); if (!s) return;
+  modal('Terima setoran dari ' + (s.byName || s.by), '<p>Menurut laporan kasir: <b>' + rp(s.big) + '</b> (uang besar shift ' + fdt(s.date) + ' – ' + ftime(s.closeAt) + '), dicatat masuk ke <b>' + esc(accName(s.depositTo)) + '</b>.</p>' +
+    fld('Uang yang benar-benar diterima (hitung)', '<input type="number" step="any" inputmode="numeric" id="drA" value="' + nz(s.big) + '">') + '<div id="drD"></div>' +
+    fld('Catatan', '<input id="drN" placeholder="misal: kurang 1 lembar 50rb">') + '<div class="row end"><button class="btn o" data-act="closeModal">Batal</button><button class="btn g" id="drGo">Simpan</button></div>');
+  var upd = function () { var d = nz($('drA').value) - nz(s.big); $('drD').innerHTML = $('drA').value === '' ? '' : d ? '<div class="alert ' + (d < 0 ? 'bad' : '') + '">Selisih <b>' + rp(d) + '</b> (' + (d < 0 ? 'kurang' : 'lebih') + '). Dicatat sebagai koreksi di ' + esc(accName(s.depositTo)) + '.</div>' : '<div class="alert ok">Cocok ✔</div>'; };
+  $('drA').oninput = upd; upd();
+  $('drGo').onclick = function () { if ($('drA').value === '') return toast('Isi jumlah yang diterima', true);
+    L.recvDeposit(s, $('drA').value, $('drN').value.trim()).then(function () { closeModal(); toast('Setoran diterima'); }); };
+};
+
+/* ---------- setor tunai (ATM / teller) ke rekening ---------- */
+ACT.atmDeposit = function () {
+  var cashA = accs().filter(function (a) { return a.type === 'kas' || a.type === 'laci'; }), banks = accs().filter(function (a) { return a.type === 'bank' || a.type === 'ewallet'; });
+  if (!banks.length) return toast('Belum ada akun rekening bank. Buat di Keuangan → Akun & rekonsiliasi', true);
+  var o = function (l) { return l.map(function (a) { return { v: a.id, l: a.name + ' (' + rp(a.balance) + ')' }; }); };
+  modal('🏧 Setor tunai ke rekening', '<p class="mu">Uang tunai owner disetor lewat ATM setor tunai / teller. Uang tunai berkurang, saldo rekening bertambah. Bukan omzet dan bukan biaya.</p>' +
+    '<div class="fr">' + fld('Uang tunai dari', '<select id="adF">' + opt(o(cashA.length ? cashA : accs()), (cashA.filter(function (a) { return a.type === 'kas'; })[0] || cashA[0] || {}).id) + '</select>') +
+    fld('Ke rekening', '<select id="adT">' + opt(o(banks), accFor('transfer')) + '</select>') + '</div>' +
+    '<div class="fr">' + fld('Jumlah disetor (Rp)', '<input type="number" step="any" inputmode="numeric" id="adA">') + fld('Biaya admin (opsional)', '<input type="number" step="any" inputmode="numeric" id="adFee" placeholder="0">') + '</div>' +
+    fld('Keterangan', '<input id="adN" placeholder="misal: ATM BRI Pasar">') + '<div id="adI" class="mu"></div><div class="row end"><button class="btn o" data-act="closeModal">Batal</button><button class="btn g" id="adGo">Simpan</button></div>');
+  var upd = function () { var a = nz($('adA').value), f = nz($('adFee').value); $('adI').innerHTML = a ? 'Saldo ' + esc(accName($('adT').value)) + ' bertambah <b>' + rp(a - f) + '</b>' + (f ? ' (setelah biaya ' + rp(f) + ')' : '') + '. Cocokkan dengan saldo di m-banking.' : ''; };
+  $('adA').oninput = upd; $('adFee').oninput = upd; $('adT').onchange = upd;
+  $('adGo').onclick = function () { try { L.cashDeposit($('adF').value, $('adT').value, $('adA').value, $('adFee').value, $('adN').value.trim()).then(function () { closeModal(); toast('Setor tunai tercatat'); }); } catch (e) { toast(e.message, true); } };
 };

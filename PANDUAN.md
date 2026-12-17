@@ -436,3 +436,7 @@ Keuangan → − Ambil pribadi → isi jumlah, akun asal, keterangan. Saldo berk
 
 ## Tutup bulan
 Laporan → 📅 Tutup bulan: omzet, HPP, laba kotor, operasional, gaji pegawai, laba bersih, pengeluaran laci sebulan, prive/setor modal, dan modal berputar (uang + QRIS belum cair + stok + piutang − utang supplier − utang perorangan). Modal berputar = posisi saat dibuka; kirim ke WA/cetak di akhir bulan sebagai arsip.
+
+## Setoran kasir & setor tunai ATM
+- **Terima setoran kasir**: Laci kasir → kartu "Setoran kasir menunggu diterima" → ✔ Terima → isi uang yang benar-benar diterima. Selisih dicatat sebagai koreksi di akun tujuan (Kas Owner).
+- **🏧 Setor tunai ke rekening** (Keuangan): dari Kas Owner ke rekening, dengan biaya admin opsional (masuk pengeluaran).

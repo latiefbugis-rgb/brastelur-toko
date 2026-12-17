@@ -78,6 +78,7 @@ G('shift', 'Kasir', 'Buka & tutup shift (ganti kasir)', 'all', 'pos',
   '<li>Uang yang diambil dari laci selama shift dicatat lewat <b>Pengeluaran laci</b> + keterangan.</li>' +
   '<li><b>Tutup shift</b>: isi <b>uang besar</b> (disetor) dan <b>uang kecil</b> (modal tinggal di laci). Selisih langsung terlihat.</li>' +
   '<li>Kirim laporan ke grup WhatsApp, lalu <b>Mulai shift berikutnya</b> untuk kasir berikutnya.</li></ol>' +
+  '<p><b>Owner menerima setoran:</b> setelah kasir tutup shift, muncul kartu <b>💵 Setoran kasir menunggu diterima</b> di Laci kasir (dan peringatan di Dashboard). Owner menghitung uang yang diserahkan → <b>✔ Terima</b> → isi jumlah yang benar-benar diterima. Kalau beda, selisihnya dicatat di Kas Owner dan tampil di riwayat shift.</p>' +
   '<p><b>Isi laporan ke grup:</b> 1. Modal awal · 2. Transaksi cash · 3. Transaksi QRIS · 4. Transaksi transfer (dirinci per rekening tujuan), lalu total penjualan, pengeluaran laci, uang besar, uang kecil, dan selisih.</p>' +
   '<p><b>Uang kecil dari tas kecil:</b> tas kecil dianggap bagian dari laci. Buka shift: ambil modal (misal 500.000) dari tas → Mulai shift isi 500.000. Tutup shift: uang besar = semua uang − 500.000 (disetor ke Kas Owner), uang kecil = 500.000. Menukar pecahan dengan owner/tas tidak perlu dicatat karena jumlahnya sama.</p>' +
   '<p><b>Transaksi shift sebelumnya tidak hilang.</b> Di <b>Kasir → Riwayat transaksi</b> ada kolom <b>Kasir</b> dan filter <b>Kasir</b> &amp; <b>Shift</b> (misal "16/12 07:45 – 14:10 · Andi") untuk melihat transaksi satu orang atau satu shift saja. Nama kasir juga ada di detail transaksi dan nota.</p>' +
@@ -230,6 +231,7 @@ G('kas', 'Uang', 'Pengeluaran, setor modal, ambil pribadi, pindah dana', 'boss',
   '<ul><li><b>− Pengeluaran operasional</b>: listrik, gaji, plastik, dll. Mengurangi laba.</li>' +
   '<li><b>+ Setor modal</b>: uang owner masuk ke usaha (bukan omzet). <b>− Ambil pribadi</b>: uang usaha dipakai pribadi (bukan biaya).</li>' +
   '<li><b>⇄ Pindah dana</b>: misal setor uang laci ke BRI.</li>' +
+  '<li><b>🏧 Setor tunai ke rekening</b>: uang tunai owner disetor lewat ATM / teller. Pilih dari (Kas Owner) dan ke rekening, isi jumlah dan biaya admin (kalau ada). Saldo rekening bertambah; biaya admin masuk pengeluaran.</li>' +
   '<li>Pengeluaran kecil dari laci selama shift: <b>Laci kasir → Pengeluaran laci</b>.</li></ul>');
 G('prive', 'Uang', 'Uang keluar dari rekening yang bukan untuk toko', 'boss', 'finance',
   '<p>Contoh: kebutuhan pribadi/keluarga, bayar cicilan pribadi, sumbangan pribadi yang memakai rekening atau laci toko.</p>' +
