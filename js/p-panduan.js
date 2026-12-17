@@ -194,6 +194,7 @@ G('stok-supplier', 'Barang', 'Stok per supplier (satu produk dari beberapa suppl
   '<p>Setiap kiriman yang dicatat di <b>Pembelian</b> / <b>Barang masuk</b> menyimpan supplier asalnya, jadi satu produk bisa punya stok dari beberapa supplier sekaligus.</p><ul>' +
   '<li><b>Persediaan → Stok</b>: di bawah nama produk tertulis <i>dari: …</i>. Kalau dari lebih dari satu supplier, jumlah per supplier ikut tampil (misal <i>dari: CV Telur Makmur 10 rak · Pak Darman 4 rak</i>).</li>' +
   '<li><b>Persediaan → Per supplier</b>: sisa stok dikelompokkan per supplier, lengkap dengan nilai stok (owner/manager) dan tombol WA. Pilih satu supplier di kotak pilihan untuk melihat barangnya saja.</li>' +
+  '<li>Semua supplier tampil di kotak pilihan. Supplier bertanda <b>tidak ada sisa stok</b> berarti: barangnya sudah habis terjual, pembeliannya dicatat sebagai <b>data lama</b> (stoknya ikut di &quot;Tanpa supplier (stok awal / penyesuaian)&quot;), atau PO-nya belum ditandai diterima. Pilih supplier itu untuk melihat alasannya.</li>' +
   '<li><b>Lot</b> pada daftar stok: umur, modal, dan supplier tiap kiriman.</li>' +
   '<li>Stok dianggap terjual dari kiriman paling lama lebih dulu (FIFO), jadi sisa stok selalu milik kiriman terbaru.</li>' +
   '<li>Hasil kemas ulang/sortir mengikuti supplier bahannya. Stok awal dan penyesuaian masuk kelompok <i>Tanpa supplier</i>.</li>' +

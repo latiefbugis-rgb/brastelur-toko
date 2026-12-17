@@ -443,3 +443,6 @@ Laporan → 📅 Tutup bulan: omzet, HPP, laba kotor, operasional, gaji pegawai,
 
 ## Pricelist
 Kasir → 📋 Pricelist: atur judul, jenis harga (eceran/grosir/reseller), satuan, kategori atau produk pilihan, dan tampilan stok (jumlah / tanda tersedia / tanpa). Produk habis ditandai ❌ HABIS (atau disembunyikan). Pratinjau bisa diedit, lalu kirim ke WhatsApp, salin, atau cetak. Karyawan hanya melihat tanda tersedia, bukan jumlah stok.
+
+### Persediaan → Per supplier: semua supplier tampil
+Semua supplier muncul di kotak pilihan. Yang bertanda "tidak ada sisa stok" berarti stoknya sudah habis terjual, pembeliannya dicatat sebagai data lama (stoknya dihitung di "Tanpa supplier (stok awal / penyesuaian)"), atau PO belum diterima. Pilih supplier itu untuk melihat alasannya.
