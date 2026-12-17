@@ -43,7 +43,7 @@ function rpPL(q, pr) {
   var h = '<div class="card" style="max-width:720px"><h3>Laba rugi ' + pr.label + '</h3><table>' +
     r('Penjualan kotor (tanpa pajak)', sm.gross) + r('Retur penjualan', -sm.ret) + r('Omzet bersih', sm.omzet, true) +
     r('Harga pokok penjualan (HPP)', -sm.hpp) + r('LABA KOTOR', sm.gp, true) + '<tr><td colspan="2" class="mu">Margin kotor ' + pct(sm.margin) + '</td></tr>' +
-    r('Barang rusak / kedaluwarsa / selisih opname', -sm.loss) + r('Komisi reseller & dropshipper', -sm.commission);
+    r('Barang rusak / kedaluwarsa / selisih opname', -sm.loss) + (function () { var v = sum(DB.all('repacks').filter(function (x) { return x.date >= pr.from && x.date <= pr.to; }), repackLoss); return v ? '<tr><td colspan="2" class="mu" style="font-size:12px">ℹ️ Susut kemas ulang/sortir periode ini ' + rp(v) + ' — sudah termasuk di HPP (tidak dikurangi lagi).</td></tr>' : ''; })() + r('Komisi reseller & dropshipper', -sm.commission);
   sortBy(Object.keys(sm.expCats).filter(function (k) { return k !== 'Komisi'; }), function (k) { return -sm.expCats[k]; }).forEach(function (k) { h += r('Biaya ' + esc(k), -sm.expCats[k]); });
   if (sm.other) h += r('Pemasukan lain', sm.other);
   h += r('LABA BERSIH', sm.net, true, sm.net < 0 ? 'bad' : 'ok') + '</table>';

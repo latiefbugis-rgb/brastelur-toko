@@ -156,6 +156,19 @@ G('rusak', 'Barang', 'Telur pecah, barang rusak/hilang & stock opname', 'all', '
   '<li><b>Stock opname</b>: hitung fisik barang, isi jumlahnya. Selisih dicatat otomatis tanpa mengubah data penjualan atau saldo. Kekurangan barang masuk laporan Laba rugi sebagai barang hilang/susut.</li>' +
   '<li><b>Menyamakan stok tanpa pengaruh keuangan</b> (masa penyesuaian data): di Stock opname centang <b>Penyesuaian data awal</b> sebelum menyimpan. Kas, rekening, utang, laporan penjualan, dan laba rugi tidak berubah; hanya stok (dan nilai persediaan) yang disamakan. Khusus owner/manager.</li>' +
   '<li>Riwayat semua perubahan stok ada di <b>Persediaan → Riwayat pergerakan</b>.</li></ul>');
+G('susut', 'Barang', 'Telur pecah & susut: lihat di mana, dampaknya ke laporan', 'boss', 'reports',
+  '<p>Ada <b>dua jenis</b> pencatatan barang berkurang, dan dampaknya ke laporan berbeda:</p>' +
+  '<div class="tw"><table><tr><th></th><th>A. Susut saat kemas ulang / sortir</th><th>B. Lapor rusak / hilang</th></tr>' +
+  '<tr><td><b>Contoh</b></td><td>Sortir 300 butir, hasil 297 → 3 butir pecah</td><td>Telur pecah di rak, jatuh saat melayani, kedaluwarsa, hilang</td></tr>' +
+  '<tr><td><b>Dicatat lewat</b></td><td>Menu Kemas (otomatis = bahan − hasil)</td><td>Kasir → <b>⚠️ Lapor rusak/hilang</b>, atau Persediaan → Stock opname</td></tr>' +
+  '<tr><td><b>Lihat jumlahnya</b></td><td><b>Kemas ulang / sortir</b>: kotak <b>Susut bulan ini</b> + kolom <b>Susut</b> dan <b>Nilai susut</b> di riwayat</td><td><b>Persediaan → Riwayat pergerakan</b> (jenis rusak/hilang/kedaluwarsa/opname)</td></tr>' +
+  '<tr><td><b>Dampak ke laba rugi</b></td><td>Nilainya <b>dibebankan ke harga modal (HPP)</b> hasil sortir. Contoh: 300 butir × Rp1.450 = Rp435.000 dibagi 297 butir → modal Rp1.465/butir. Kerugiannya terbaca di <b>Laba kotor</b> saat telur terjual.</td><td>Masuk baris <b>Barang rusak / kedaluwarsa / selisih opname</b> di Laporan → Laba rugi dan 📅 Tutup bulan — <b>mengurangi laba bersih</b> di periode dicatat.</td></tr>' +
+  '<tr><td><b>Kas/rekening</b></td><td colspan="2">Tidak berubah — uangnya sudah keluar saat membeli. Yang turun adalah <b>nilai stok</b> dan <b>laba</b>.</td></tr></table></div>' +
+  '<p><b>Di Laporan → Laba rugi</b> ada catatan ℹ️ <i>Susut kemas ulang/sortir periode ini Rp… — sudah termasuk di HPP</i>, supaya terlihat berapa rupiah yang hilang karena pecah walau tidak dikurangkan dua kali.</p>' +
+  '<p><b>Mana yang dipakai?</b></p><ul><li>Pecah <b>saat proses sortir/kemas</b> → biarkan jadi susut di menu Kemas (tidak perlu lapor terpisah).</li>' +
+  '<li>Pecah/rusak <b>setelah</b> di rak toko atau saat melayani → <b>⚠️ Lapor rusak/hilang</b>, supaya stok cocok dan kerugiannya tercatat di laba rugi.</li>' +
+  '<li>Jangan dicatat dua kali untuk telur yang sama.</li></ul>' +
+  '<p class="mu">Pantau persentase susut di riwayat kemas (misal 1%). Kalau sering jauh di atas biasanya, periksa cara penanganan, kualitas telur dari supplier, atau ketelitian timbang.</p>');
 G('umur', 'Barang', 'Umur stok: barang terlalu lama', 'boss', 'inventory',
   '<p>Aplikasi menghitung berapa hari setiap kiriman barang sudah ada di toko, sejak dicatat di <b>Pembelian</b> / <b>Barang masuk</b> (atau stok awal).</p><ul>' +
   '<li><b>Atur umur ideal</b>: Persediaan → <b>Umur stok</b> → <i>Umur ideal per kategori</i> (misal Telur 14 hari, Beras 60 hari). Produk tertentu bisa berbeda: isi <b>Umur ideal stok (hari)</b> di formulir produk.</li>' +

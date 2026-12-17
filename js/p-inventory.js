@@ -138,13 +138,19 @@ function invRepack() {
   }
   h += '</div>';
   var hist = sortBy(DB.all('repacks'), function (r) { return r.date; }, true).slice(0, 50);
-  h += '<div class="card flat"><div class="tw"><table><tr><th>No / tanggal</th><th>Bahan</th><th>Hasil</th><th class="num">Susut</th>' + (cost ? '<th class="num">Total biaya</th>' : '') + '</tr>';
+  var pm = period({ p: 'month' }), mon = DB.all('repacks').filter(function (r) { return r.date >= pm.from && r.date <= pm.to; }), byS = {};
+  mon.forEach(function (r) { var k = r.src; byS[k] = byS[k] || { q: 0, v: 0, n: r.srcName }; byS[k].q += Math.max(0, nz(r.shrink)); byS[k].v += repackLoss(r); });
+  if (mon.length) h += '<div class="card flat"><b>Susut bulan ini</b> (pecah/tercecer saat kemas ulang/sortir): ' + Object.keys(byS).map(function (k) { var sp = prod(k); return esc(byS[k].n) + ' <b>' + num(r2(byS[k].q)) + ' ' + esc(sp ? baseUnit(sp) : '') + '</b>' + (cost ? ' (' + rp(byS[k].v) + ')' : ''); }).join(' · ') +
+    (cost ? '<div class="mu" style="font-size:12px">Nilainya sudah masuk ke harga modal (HPP) hasil kemasan, jadi terbaca di laba kotor saat barangnya terjual.</div>' : '') + '</div>';
+  h += '<div class="card flat"><div class="tw"><table><tr><th>No / tanggal</th><th>Bahan</th><th>Hasil</th><th class="num">Susut</th>' + (cost ? '<th class="num">Nilai susut</th><th class="num">Total biaya</th>' : '') + '</tr>';
   hist.forEach(function (r) {
     var s = prod(r.src);
-    h += '<tr><td>' + esc(r.no) + '<div class="mu">' + fdt(r.date) + '</div></td><td>' + esc(r.srcName) + ' ' + esc(fmtQty(s, r.qty)) + '</td><td>' + r.outs.map(function (o) { var p = prod(o.pid); return esc(p ? p.name : '') + ' × ' + num(o.qty); }).join('<br>') + '</td><td class="num">' + num(r.shrink) + ' ' + esc(s ? baseUnit(s) : '') + '</td>' + (cost ? '<td class="num">' + rp(r.total) + '</td>' : '') + '</tr>';
+    h += '<tr><td>' + esc(r.no) + '<div class="mu">' + fdt(r.date) + '</div></td><td>' + esc(r.srcName) + ' ' + esc(fmtQty(s, r.qty)) + '</td><td>' + r.outs.map(function (o) { var p = prod(o.pid); return esc(p ? p.name : '') + ' × ' + num(o.qty); }).join('<br>') + '</td><td class="num">' + num(r.shrink) + ' ' + esc(s ? baseUnit(s) : '') + (r.qty > 0 && r.shrink > 0 ? '<div class="mu">' + pct(r.shrink / r.qty) + '</div>' : '') + '</td>' + (cost ? '<td class="num">' + rp(repackLoss(r)) + '</td><td class="num">' + rp(r.total) + '</td>' : '') + '</tr>';
   });
   return h + '</table>' + (hist.length ? '' : empty('Belum ada kemas ulang')) + '</div></div>';
 }
+// nilai susut kemas ulang = bagian biaya untuk isi yang hilang (sudah dibebankan ke HPP hasil)
+function repackLoss(r) { return nz(r.qty) > 0 ? Math.round(Math.max(0, nz(r.shrink)) * nz(r.total) / nz(r.qty)) : 0; }
 function rpRead() {
   if (!$('rpSrc')) return;
   var newSrc = $('rpSrc').value;

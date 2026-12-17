@@ -478,3 +478,8 @@ Contoh: 300 butir → A 60, B 90, C 105, D 30, E 12 = 297, susut 3.
 3. Produk hasil MawarKu 10 kg: Isi 10, Jumlah hasil = banyak kemasan (3). + Hasil kemasan: MawarKu 5 kg, Isi 5, Jumlah 4.
 4. Cek susut (50 kg dari 50 → 0), lalu Simpan kemas ulang.
 Penjualan per kg/liter dari karung 25 kg tidak perlu kemas ulang.
+
+### Telur pecah & susut: lihat di mana, dampaknya
+- Susut saat kemas/sortir: lihat di Kemas ulang / sortir (kotak "Susut bulan ini", kolom Susut & Nilai susut). Nilainya dibebankan ke HPP hasil sortir → terbaca di laba kotor saat terjual. Laba rugi menampilkan catatan ℹ️ jumlahnya (tidak dikurangi dua kali).
+- Lapor rusak/hilang & opname: lihat di Persediaan → Riwayat pergerakan; masuk baris "Barang rusak / kedaluwarsa / selisih opname" di Laba rugi dan Tutup bulan, mengurangi laba bersih.
+- Kas/rekening tidak berubah pada keduanya.
