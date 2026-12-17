@@ -226,10 +226,17 @@ function puReport(id, kind, r) {
   var p = DB.get('purchases', id); if (!p) return;
   var sup = DB.get('suppliers', p.supId) || {}, own = S().ownerWa;
   if (kind === 'bayar' && !r) { var last = (p.pays || [])[(p.pays || []).length - 1]; if (!last) kind = 'terima'; else r = last; }
-  modal(kind === 'bayar' ? 'Kirim laporan pembayaran' : 'Kirim laporan penerimaan barang', '<pre style="white-space:pre-wrap;background:#f5faf7;padding:10px;border-radius:8px;font-size:13px">' + esc(puReportText(p, kind, r)) + '</pre>' +
-    '<div class="row end">' + (own ? '<a class="btn g" target="_blank" rel="noopener" href="' + esc(waLink(own, puReportText(p, kind, r))) + '">💬 Laporkan ke Owner</a>' : '<span class="mu">Isi "No. WA owner untuk laporan" di Pengaturan → Toko</span>') +
+  modal(kind === 'bayar' ? 'Kirim laporan pembayaran' : 'Kirim laporan penerimaan barang', '<pre id="puRepTxt" style="white-space:pre-wrap;background:#f5faf7;padding:10px;border-radius:8px;font-size:13px">' + esc(puReportText(p, kind, r)) + '</pre>' +
+    '<div class="row end"><button class="btn o" data-act="puRepCopy">📋 Salin</button>' + (own ? '<a class="btn g" target="_blank" rel="noopener" href="' + esc(waLink(own, puReportText(p, kind, r))) + '">💬 Laporkan ke Owner</a>' : '<span class="mu">Isi "No. WA owner untuk laporan" di Pengaturan → Toko</span>') +
     (sup.wa ? '<a class="btn o" target="_blank" rel="noopener" href="' + esc(waLink(sup.wa, puReportText(p, kind, r, true))) + '">Kirim ke supplier</a>' : '') + '<button class="btn o" data-act="closeModal">Tutup</button></div>');
 }
+ACT.puRepCopy = function () {
+  var t = $('puRepTxt').textContent;
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('Laporan disalin, tinggal tempel di WhatsApp'); }, function () {
+    var r = document.createRange(); r.selectNodeContents($('puRepTxt')); var sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    try { document.execCommand('copy'); toast('Laporan disalin'); } catch (e) { toast('Tekan lama teks untuk menyalin', true); }
+  });
+};
 ACT.puReportBtn = function (el) { var p = DB.get('purchases', el.dataset.id); puReport(p.id, (p.pays || []).length && p.paid > 0 ? 'bayar' : 'terima'); };
 // tagihan sesuai barang yang sudah laku (dari lot pembelian ini yang sudah keluar)
 function puSold(p) {
