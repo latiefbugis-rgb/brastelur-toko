@@ -164,12 +164,12 @@ G('umur', 'Barang', 'Umur stok: barang terlalu lama', 'boss', 'inventory',
   '<li><b>🐢 Lambat</b>: dengan kecepatan jual 30 hari terakhir, stok baru habis setelah lewat umur ideal. Kurangi jumlah pembelian berikutnya.</li>' +
   '<li>Ketuk nama produk untuk melihat umur tiap kiriman. Barang lama yang sudah rusak/habis dicatat lewat Lapor rusak atau Stock opname.</li></ul>' +
   '<p class="mu">Peringatan juga muncul di dashboard dan angka merah di menu Persediaan.</p>');
-G('kemas-telur', 'Barang', 'Tutorial karyawan: sortir telur di menu Kemas', 'all', 'kemas',
+G('kemas-telur', 'Barang', 'Tutorial: kemas ulang / sortir TELUR', 'all', 'kemas',
   '<p>Dipakai setiap kali telur <b>belum sortir</b> ditimbang lalu dipisah ke ukuran Telur A, B, C, D, E. Boleh dicicil: sortir sebagian hari ini, sisanya besok — catat setiap selesai satu kelompok.</p>' +
   '<p><b>Sebelum mulai</b></p><ul><li>Siapkan hitungan: berapa rak/butir telur belum sortir yang diambil, dan setelah ditimbang berapa butir masuk tiap ukuran.</li>' +
   '<li>Telur pecah/retak saat sortir tidak perlu dicatat terpisah — otomatis jadi <b>susut</b>.</li><li>Ingat: <b>1 rak = 30 butir</b>, ½ rak = 15 butir.</li></ul>' +
   '<p><b>Langkah di aplikasi</b></p><ol>' +
-  '<li>Buka menu <b>Kemas</b> (di HP/tablet ada di menu atas).</li>' +
+  '<li>Buka menu <b>Kemas</b> (karyawan: menu atas) atau <b>🔄 Kemas ulang / sortir</b> (owner/manager: menu samping, grup Barang).</li>' +
   '<li><b>Bahan (produk curah)</b>: pilih <b>Telur belum sortir</b>. Terlihat stoknya, misal "stok 33 rak".</li>' +
   '<li><b>Bahan dipakai (butir)</b>: jumlah telur yang diambil untuk disortir, dalam <b>butir</b>. Contoh 10 rak → ketik <b>300</b>.</li>' +
   '<li>Baris <b>Produk hasil</b>: pilih <b>Telur A</b>. Kolom <b>Isi</b> otomatis <b>1</b> (1 butir hasil = 1 butir bahan), jangan diubah.</li>' +
@@ -191,6 +191,31 @@ G('kemas-telur', 'Barang', 'Tutorial karyawan: sortir telur di menu Kemas', 'all
   '<li>Mengubah kolom <b>Isi</b> menjadi 30 → salah, untuk telur biarkan <b>1</b>.</li>' +
   '<li>Salah input dan sudah tersimpan? Jangan input ulang. Laporkan ke owner/manager untuk diperbaiki.</li></ul>' +
   '<p class="mu">Biaya kemasan/tenaga hanya diisi owner/manager. Karyawan cukup mengisi bahan dan hasil.</p>');
+G('kemas-beras', 'Barang', 'Tutorial: kemas ulang BERAS (karung besar → kemasan kecil)', 'all', 'kemas',
+  '<p>Dipakai saat beras dari karung besar (misal <b>Bunga Mawar 25 kg</b>) dibuka lalu dikemas ulang menjadi kemasan kecil yang dijual sebagai produk tersendiri (misal <b>MawarKu 10 kg</b> dan <b>MawarKu 5 kg</b>).</p>' +
+  '<p class="mu">Penjualan <b>per kg / per liter</b> dari karung 25 kg <b>tidak perlu</b> kemas ulang — cukup jual satuan kg/liter dari produk 25 kg itu di kasir. Kemas ulang hanya untuk membuat kemasan baru yang punya nama/produk sendiri.</p>' +
+  '<p><b>Sekali saja (owner/manager)</b>: produk hasil (MawarKu 10 kg, MawarKu 5 kg) sudah dibuat di menu <b>Produk</b>, satuan dasarnya <b>pcs</b>/karung.</p>' +
+  '<p><b>Langkah</b></p><ol>' +
+  '<li>Buka menu <b>Kemas</b> (karyawan) atau <b>🔄 Kemas ulang / sortir</b> (owner/manager).</li>' +
+  '<li><b>Bahan (produk curah)</b>: pilih <b>Bunga Mawar 25 kg</b>.</li>' +
+  '<li><b>Bahan dipakai</b>: jumlah beras yang dibuka, dalam satuan yang tertulis di judul kolom (biasanya <b>kg</b>). Contoh 2 karung 25 kg → ketik <b>50</b>. Di bawah kotak muncul "= 2 karung" untuk mengecek.</li>' +
+  '<li>Baris <b>Produk hasil</b>: pilih <b>MawarKu 10 kg</b>. <b>Isi per 1 satuan dasar hasil</b> = berapa kg dalam 1 kemasan → <b>10</b>.</li>' +
+  '<li><b>Jumlah hasil</b>: berapa kemasan yang jadi → misal <b>3</b> (pcs).</li>' +
+  '<li><b>+ Hasil kemasan</b> → <b>MawarKu 5 kg</b>, Isi <b>5</b>, Jumlah hasil misal <b>4</b>.</li>' +
+  '<li>Cek kotak kuning: <b>Isi hasil 50 kg dari 50 · Susut 0</b>. Beras tercecer/timbangan kurang = susut.</li>' +
+  '<li><b>Simpan kemas ulang</b>. Stok Bunga Mawar 25 kg berkurang 2 karung, stok MawarKu 10 kg +3 dan 5 kg +4.</li></ol>' +
+  '<p><b>Contoh: 2 karung Bunga Mawar 25 kg (50 kg)</b></p>' +
+  '<div class="tw"><table><tr><th>Produk hasil</th><th class="num">Isi</th><th class="num">Jumlah hasil</th><th class="num">Total kg</th></tr>' +
+  '<tr><td>MawarKu 10 kg</td><td class="num">10</td><td class="num">3</td><td class="num">30</td></tr>' +
+  '<tr><td>MawarKu 5 kg</td><td class="num">5</td><td class="num">4</td><td class="num">20</td></tr></table></div>' +
+  '<p>Total 50 kg dari 50 kg → susut 0. Kalau hasilnya 49,5 kg → susut 0,5 kg.</p>' +
+  '<p><b>Perbedaan dengan telur</b></p><ul><li>Telur: satuan dasar bahan dan hasil sama-sama <b>butir</b> → Isi = <b>1</b>, jumlah hasil dalam butir.</li>' +
+  '<li>Beras: bahan dalam <b>kg</b>, hasil dalam <b>pcs</b> kemasan → Isi = <b>berat 1 kemasan</b> (10 atau 5), jumlah hasil = <b>banyaknya kemasan</b>.</li></ul>' +
+  '<p><b>Kesalahan yang sering terjadi</b></p><ul>' +
+  '<li>Bahan dipakai diisi 2 (karung) padahal kolomnya kg → harus <b>50</b>. Lihat konversi "= … karung" di bawah kotak.</li>' +
+  '<li>Isi diisi 1 untuk kemasan 10 kg → harus <b>10</b>.</li>' +
+  '<li>Jumlah hasil diisi 30 (kg) → harus jumlah kemasan, <b>3</b>.</li>' +
+  '<li>Sudah tersimpan tapi salah? Jangan input ulang — lapor owner/manager.</li></ul>');
 G('sortir', 'Barang', 'Telur datang belum disortir (harga rata)', 'all', 'kemas',
   '<p>Untuk kiriman telur dengan harga rata (misal 100 rak × Rp43.000) yang baru ditimbang/disortir setelah datang, bahkan esok harinya.</p>' +
   '<p><b>Sekali saja: buat produk "Telur Belum Sortir"</b></p><ol>' +

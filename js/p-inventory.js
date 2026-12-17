@@ -116,7 +116,7 @@ function invRepack() {
   var h = '<div class="card"><h3>Kemas ulang (repacking)</h3><p class="mu">Contoh: kurma Ajwa curah 100 kg → 50 pack 1 kg + 100 pack 500 g. Stok bahan berkurang, stok hasil bertambah (tidak dobel). Biaya bahan + kemasan + tenaga dibagi ke setiap kemasan sesuai isinya, termasuk susut.</p>' +
     '<p class="mu">Produk hasil (misal "Kurma Ajwa 500 g") dibuat dulu sebagai produk tersendiri di menu Produk.</p>' +
     '<div class="fr">' + fld('Bahan (produk curah)', '<select id="rpSrc" data-ch="rpChange">' + opt(ps.map(function (p) { return { v: p.id, l: p.name + ' · stok ' + fmtQty(p, p.stock) }; }), RP.src, 'Pilih bahan') + '</select>') +
-    fld('Bahan dipakai' + (src ? ' (' + baseUnit(src) + ')' : ''), '<input type="number" step="any" id="rpQty" value="' + (RP.qty || '') + '" data-ch="rpChange">') + '</div>';
+    fld('Bahan dipakai' + (src ? ' (' + baseUnit(src) + ')' : ''), '<input type="number" step="any" id="rpQty" value="' + (RP.qty || '') + '" data-ch="rpChange">' + (src && RP.qty && unitsOf(src).length > 1 ? '<div class="mu" style="font-size:12px">= ' + esc(fmtQty(src, RP.qty)) + '</div>' : '')) + '</div>';
   if (src) {
     h += '<table><tr><th>Produk hasil</th><th>Isi per ' + '1 satuan dasar hasil (' + esc(baseUnit(src)) + ')</th><th>Jumlah hasil</th><th></th></tr>';
     RP.outs.forEach(function (o) { var op = prod(o.pid); if (op && !o.size && baseUnit(op) === baseUnit(src)) o.size = 1; }); // satuan sama (mis. butir → butir): isi = 1

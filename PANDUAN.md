@@ -464,10 +464,17 @@ Jendela Bayar utang supplier menampilkan rekening supplier yang pernah dicatat, 
 ### Hubungkan pembelian data lama ke stok sekarang
 Pembelian → Utang supplier → "🔗 Hubungkan ke stok sekarang". Sisa stok yang belum punya asal supplier (stok awal/opname) dibagi ke nota data lama mulai dari nota terbaru; nota lama dianggap laku duluan. Setelah itu kolom "Sesuai laku" dan Persediaan → Per supplier ikut terisi. Jumlah stok, nilai stok, HPP, kas dan utang tidak berubah. Bisa dibatalkan per nota lewat Bayar → Lepas hubungan.
 
-### Tutorial karyawan: sortir telur di menu Kemas
+### Tutorial: kemas ulang / sortir TELUR
 1. Menu Kemas → Bahan: Telur belum sortir.
 2. Bahan dipakai (butir): 10 rak = 300.
 3. Produk hasil Telur A, Isi = 1 (otomatis), Jumlah hasil dalam butir (2 rak = 60). + Hasil kemasan untuk B, C, D, E.
 4. Cek susut di kotak kuning (telur pecah). Susut besar = ada ukuran yang lupa diisi.
 5. Simpan kemas ulang.
 Contoh: 300 butir → A 60, B 90, C 105, D 30, E 12 = 297, susut 3.
+
+### Tutorial: kemas ulang BERAS (karung besar → kemasan kecil)
+1. Menu Kemas (karyawan) / Kemas ulang / sortir (owner) → Bahan: Bunga Mawar 25 kg.
+2. Bahan dipakai dalam kg: 2 karung = 50 (muncul "= 2 karung").
+3. Produk hasil MawarKu 10 kg: Isi 10, Jumlah hasil = banyak kemasan (3). + Hasil kemasan: MawarKu 5 kg, Isi 5, Jumlah 4.
+4. Cek susut (50 kg dari 50 → 0), lalu Simpan kemas ulang.
+Penjualan per kg/liter dari karung 25 kg tidak perlu kemas ulang.
