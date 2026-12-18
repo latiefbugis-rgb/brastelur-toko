@@ -357,9 +357,9 @@ L.dpLog = function (ops, supId, amt, ref, refNo, note, extra) {
 // bayar uang muka: uang keluar dari akun, saldo uang muka supplier bertambah (aset, bukan biaya)
 L.supPrepay = function (supId, acc, amt, note, plan) {
   amt = nz(amt); var sup = DB.get('suppliers', supId); if (!sup || amt <= 0 || !acc) throw new Error('Periksa supplier, akun dan jumlah');
-  var ops = [], id = newId();
-  L.cash(ops, acc, -amt, 'dp', id, '', 'Uang muka ' + sup.name + (note ? ' · ' + note : ''));
-  L.dpLog(ops, supId, amt, id, '', note || 'Bayar uang muka', plan && plan.pid ? { plan: plan } : {});
+  var ops = [], id = newId(), prev = acc === '__prev';
+  if (!prev) L.cash(ops, acc, -amt, 'dp', id, '', 'Uang muka ' + sup.name + (note ? ' · ' + note : ''));
+  L.dpLog(ops, supId, amt, id, '', (note || 'Bayar uang muka') + (prev ? ' (sudah dibayar sebelumnya)' : ''), Object.assign(plan && plan.pid ? { plan: plan } : {}, prev ? { prev: true } : {}));
   L.audit(ops, 'Uang muka supplier', sup.name, rp(amt));
   return DB.commit(ops).then(L.afterTx);
 };

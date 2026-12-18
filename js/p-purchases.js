@@ -247,10 +247,17 @@ function payAccOpts(supId) {
 }
 // pre-order: berapa yang sudah datang sejak uang muka dibayar
 function dpPlans(sp) {
-  return (sp.dpLog || []).filter(function (e) { return e.plan && e.plan.pid && !e.plan.done; }).map(function (e) {
-    var pl = e.plan, p = prod(pl.pid), f = nz(pl.f) || 1, got = 0;
-    DB.all('purchases').forEach(function (pu) { if (pu.supId === sp.id && pu.status === 'diterima' && nz(pu.recvDate || pu.date) >= e.date) (pu.items || []).forEach(function (it) { if (it.pid === pl.pid) got += nz(it.base) / f; }); });
-    return { e: e, p: p, qty: nz(pl.qty), unit: pl.unit || (p ? baseUnit(p) : ''), got: r2(got), rest: r2(Math.max(0, nz(pl.qty) - got)) };
+  // beberapa pesanan untuk produk yang sama dihitung berurutan (yang dicatat lebih dulu terpenuhi lebih dulu)
+  var pls = (sp.dpLog || []).filter(function (e) { return e.plan && e.plan.pid && !e.plan.done; }), pool = {};
+  return pls.map(function (e) {
+    var pl = e.plan, p = prod(pl.pid), f = nz(pl.f) || 1;
+    if (pool[pl.pid] == null) {
+      var from = Math.min.apply(null, pls.filter(function (x) { return x.plan.pid === pl.pid; }).map(function (x) { return nz(x.plan.from) || x.date; })), got = 0;
+      DB.all('purchases').forEach(function (pu) { if (pu.supId === sp.id && pu.status === 'diterima' && nz(pu.recvDate || pu.date) >= from) (pu.items || []).forEach(function (it) { if (it.pid === pl.pid) got += nz(it.base); }); });
+      pool[pl.pid] = got;
+    }
+    var need = nz(pl.qty) * f, take = Math.min(need, pool[pl.pid]); pool[pl.pid] = r2(pool[pl.pid] - take);
+    return { e: e, p: p, qty: nz(pl.qty), unit: pl.unit || (p ? baseUnit(p) : ''), price: nz(pl.price), got: r2(take / f), rest: r2(Math.max(0, nz(pl.qty) - take / f)) };
   });
 }
 function dpCard() {
@@ -259,7 +266,7 @@ function dpCard() {
   if (!sps.length) return h + '<p class="mu" style="margin:6px 0 0">Belum ada. Pakai saat membayar supplier lebih dulu lalu barangnya dikirim bertahap (misal bayar Rp8 juta untuk 500 rak, datang 100 rak per kiriman).</p></div>';
   return h + '<div class="tw"><table class="stack"><tr><th>Supplier</th><th class="num">Sisa uang muka</th><th>Pre-order</th><th></th></tr>' + sps.map(function (x) {
     var pls = dpPlans(x);
-    return '<tr><td class="stH"><b>' + esc(x.name) + '</b></td><td class="num" data-l="Sisa uang muka"><b>' + rp(x.dp) + '</b></td><td data-l="Pre-order">' + (pls.length ? pls.map(function (pl) { return esc(pl.p ? pl.p.name : '') + ': datang <b>' + num(pl.got) + '</b> / ' + num(pl.qty) + ' ' + esc(pl.unit) + ' · sisa <b>' + num(pl.rest) + ' ' + esc(pl.unit) + '</b>'; }).join('<br>') : '<span class="mu">–</span>') + '</td>' +
+    return '<tr><td class="stH"><b>' + esc(x.name) + '</b></td><td class="num" data-l="Sisa uang muka"><b>' + rp(x.dp) + '</b></td><td data-l="Pre-order">' + (pls.length ? pls.map(function (pl) { return esc(pl.p ? pl.p.name : '') + (pl.price ? ' @' + rp(pl.price) : '') + ': datang <b>' + num(pl.got) + '</b> / ' + num(pl.qty) + ' ' + esc(pl.unit) + ' · sisa <b>' + num(pl.rest) + ' ' + esc(pl.unit) + '</b>'; }).join('<br>') : '<span class="mu">–</span>') + '</td>' +
       '<td style="text-align:right"><button class="btn o sm" data-act="dpHist" data-id="' + x.id + '">Riwayat</button></td></tr>';
   }).join('') + '</table></div><p class="mu" style="font-size:12px;margin:6px 0 0">Saat barang datang: Pembelian → catat barangnya → <b>Dari akun: 💰 Potong uang muka supplier</b>. Sisa uang muka berkurang otomatis.</p></div>';
 }
@@ -268,24 +275,26 @@ ACT.dpNew = function (el) {
   var ps = sortBy(DB.all('products').filter(function (p) { return p.active !== false; }), function (p) { return p.name; });
   modal('Bayar uang muka (pre-order) ke supplier', '<p class="mu">Uang keluar dari akun, tapi <b>bukan biaya</b>: tercatat sebagai uang muka di supplier. Setiap barang datang, nilainya dipotong dari uang muka ini.</p><div class="fr">' +
     fld('Supplier', '<select id="dpS">' + opt(sups.map(function (x) { return { v: x.id, l: x.name + (nz(x.dp) ? ' (sisa ' + rp(x.dp) + ')' : '') }; }), sid, 'Pilih supplier') + '</select>') +
-    fld('Dibayar dari akun', '<select id="dpA">' + opt(accs().map(function (a) { return { v: a.id, l: a.name + ' (' + rp(a.balance) + ')' }; }), accFor('transfer')) + '</select>') + '</div>' +
+    fld('Dibayar dari akun', '<select id="dpA">' + opt([{ v: '__prev', l: '⏮ Sudah dibayar sebelumnya (saldo akun tidak berubah)' }].concat(accs().map(function (a) { return { v: a.id, l: a.name + ' (' + rp(a.balance) + ')' }; })), accFor('transfer')) + '</select>') + '</div>' +
+    '<div class="mu" id="dpPrevI" style="font-size:12px;margin:-4px 0 6px"></div>' +
     '<p style="margin:10px 0 4px"><b>Pesanan (boleh dikosongkan)</b> — untuk memantau berapa yang sudah datang</p><div class="fr">' +
     fld('Produk', '<select id="dpP">' + opt(ps.map(function (p) { return { v: p.id, l: p.name }; }), '', 'Tidak diisi') + '</select>') + fld('Satuan', '<select id="dpU"></select>') +
-    fld('Jumlah dipesan', '<input type="number" step="any" id="dpQ" placeholder="misal 500">') + fld('Harga per satuan', '<input type="number" step="any" id="dpH" placeholder="misal 16000">') + '</div>' +
+    fld('Jumlah dipesan', '<input type="number" step="any" id="dpQ" placeholder="misal 500">') + fld('Harga per satuan', '<input type="number" step="any" id="dpH" placeholder="misal 16000">') + fld('Hitung kiriman mulai tanggal', '<input type="date" id="dpF" value="' + new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10) + '">') + '</div>' +
     '<div class="fr">' + fld('Jumlah uang muka (Rp)', '<input type="number" step="any" id="dpM" placeholder="misal 8000000">') + fld('Keterangan', '<input id="dpN" placeholder="misal: pre-order telur Des">') + '</div>' +
     '<div class="row end"><button class="btn" id="dpGo">Simpan uang muka</button></div>');
   function units() { var p = prod($('dpP').value); $('dpU').innerHTML = p ? opt(unitsOf(p).map(function (u) { return { v: u.n, l: u.n }; }), p.buyUnit || unitsOf(p)[unitsOf(p).length - 1].n) : ''; }
   function calc() { var q = nz($('dpQ').value), hh = nz($('dpH').value); if (q && hh && !$('dpM').dataset.touched) $('dpM').value = Math.round(q * hh); }
+  $('dpA').onchange = function () { $('dpPrevI').innerHTML = this.value === '__prev' ? 'Untuk uang muka yang <b>sudah dibayar dulu</b> tapi belum tercatat. Hanya mencatat sisa uang Anda di supplier, saldo rekening tidak berkurang.' : ''; };
   $('dpP').onchange = units; $('dpQ').oninput = calc; $('dpH').oninput = calc; $('dpM').oninput = function () { this.dataset.touched = 1; };
   $('dpGo').onclick = function () {
     var p = prod($('dpP').value), u = p ? unitOf(p, $('dpU').value) : null;
-    var plan = p && nz($('dpQ').value) > 0 ? { pid: p.id, unit: u.n, f: u.f, qty: nz($('dpQ').value), price: nz($('dpH').value) } : null;
+    var plan = p && nz($('dpQ').value) > 0 ? { pid: p.id, unit: u.n, f: u.f, qty: nz($('dpQ').value), price: nz($('dpH').value), from: $('dpF').value ? new Date($('dpF').value + 'T00:00').getTime() : 0 } : null;
     try { L.supPrepay($('dpS').value, $('dpA').value, $('dpM').value, $('dpN').value, plan).then(function () { closeModal(); toast('Uang muka tersimpan'); }); } catch (e) { toast(e.message, true); }
   };
 };
 ACT.dpHist = function (el) {
   var x = DB.get('suppliers', el.dataset.id), log = (x.dpLog || []).slice().reverse(), pls = dpPlans(x);
-  var h = '<div class="grid g2"><div class="stat"><div class="k">Sisa uang muka</div><div class="v">' + rp(x.dp) + '</div></div>' + (pls.length ? '<div class="stat"><div class="k">Pre-order</div>' + pls.map(function (pl) { return '<div>' + esc(pl.p ? pl.p.name : '') + ': ' + num(pl.got) + ' / ' + num(pl.qty) + ' ' + esc(pl.unit) + '</div><div class="s">sisa ' + num(pl.rest) + ' ' + esc(pl.unit) + '</div>'; }).join('') + '</div>' : '') + '</div>' +
+  var h = '<div class="grid g2"><div class="stat"><div class="k">Sisa uang muka</div><div class="v">' + rp(x.dp) + '</div></div>' + (pls.length ? '<div class="stat"><div class="k">Pre-order</div>' + pls.map(function (pl) { return '<div>' + esc(pl.p ? pl.p.name : '') + (pl.price ? ' @' + rp(pl.price) : '') + ': ' + num(pl.got) + ' / ' + num(pl.qty) + ' ' + esc(pl.unit) + '</div><div class="s">sisa ' + num(pl.rest) + ' ' + esc(pl.unit) + '</div>'; }).join('') + '</div>' : '') + '</div>' +
     '<div class="tw" style="margin-top:10px"><table><tr><th>Tanggal</th><th>Keterangan</th><th class="num">Uang muka</th></tr>' + log.map(function (e) { return '<tr><td>' + fdt(e.date) + '</td><td>' + esc(e.note || '') + (e.refNo ? ' <span class="mu">' + esc(e.refNo) + '</span>' : '') + (e.plan ? '<div class="mu">pesan ' + num(e.plan.qty) + ' ' + esc(e.plan.unit) + (e.plan.price ? ' @' + rp(e.plan.price) : '') + '</div>' : '') + '</td><td class="num ' + (e.amt < 0 ? 'bad' : 'ok') + '">' + (e.amt > 0 ? '+' : '') + rp(e.amt) + '</td></tr>'; }).join('') + '</table>' + (log.length ? '' : empty('Belum ada riwayat')) + '</div>' +
     (isBoss() ? '<div class="row end"><button class="btn o" data-act="dpRefund" data-id="' + x.id + '">Uang muka dikembalikan</button>' + (pls.length ? '<button class="btn o" data-act="dpDone" data-id="' + x.id + '">Tandai pre-order selesai</button>' : '') + '<button class="btn" data-act="dpNew" data-id="' + x.id + '">+ Tambah uang muka</button></div>' : '');
   modal('Uang muka · ' + x.name, h);

@@ -511,6 +511,7 @@ Setiap shift: baca laporan WA (✔/⚠️), hitung & Terima uang besar, cocokkan
 Dipakai kalau toko membayar dulu, lalu supplier mengirim barangnya bertahap. Contoh: bayar Rp8.000.000 untuk 500 rak telur, datang 100 rak per kiriman.
 
 1. **Saat membayar di awal:** Pembelian → Utang supplier → kartu **💰 Uang muka / pre-order** → **+ Bayar uang muka**. Pilih supplier dan akun, lalu isi pesanannya (produk, rak, 500, harga 16.000). Uang keluar dari rekening, tapi tercatat sebagai uang muka di supplier: bukan biaya, dan modal berputar tetap.
+   - **Uang muka lama** (sudah dibayar sebelum dicatat): pilih akun **⏮ Sudah dibayar sebelumnya**, maka saldo rekening tidak berkurang. Harga berbeda per tahap dicatat terpisah (misal 288 rak @42.000 dan 200 rak @40.000). Kiriman dihitung ke tahap yang dicatat lebih dulu.
 2. **Setiap kiriman datang:** catat di Pembelian seperti biasa, lalu pilih **Dari akun: 💰 Potong uang muka supplier**. Stok bertambah, uang muka berkurang, dan tidak ada uang keluar lagi.
 3. **Memantau:** kartu uang muka menampilkan sisa uang dan "datang 100 / 500 rak". Ada juga Riwayat, **Uang muka dikembalikan** dan **Tandai pre-order selesai**.
 
