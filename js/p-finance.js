@@ -113,7 +113,7 @@ function finDrawer() {
   h += depPendingCard();
   drawers.forEach(function (a) {
     var sh = open.filter(function (s) { return s.acc === a.id; })[0];
-    h += '<div class="card"><div class="row"><h3 style="flex:1;margin:0">' + esc(a.name) + '</h3><span class="tag ' + (sh ? 'ok' : '') + '">' + (sh ? 'Shift ' + esc(sh.byName || sh.by) + ' sejak ' + fdt(sh.date) : 'Tertutup') + '</span></div>';
+    h += '<div class="card"><div class="row"><h3 style="flex:1;margin:0">' + esc(a.name) + '</h3><span class="tag ' + (sh ? 'ok' : '') + '">' + (sh ? 'Shift ' + esc(sh.byName || sh.by) + ' sejak ' + fdt(sh.date) : 'Tertutup') + '</span>' + (sh && isBoss() ? '<button class="btn o sm" data-act="shOwner" data-id="' + sh.id + '" title="Kalau shift dibuka dengan akun yang salah">Ganti nama kasir</button>' : '') + '</div>';
     if (sh) {
       var m = shiftSummary(sh);
       h += '<div class="grid g4" style="margin:10px 0"><div class="stat"><div class="k">Modal awal</div><div class="v">' + rp(m.open) + '</div></div>' +
@@ -158,9 +158,21 @@ ACT.shCancels = function (el) {
   modal('Tunai keluar karena pembatalan / retur', '<p class="mu">Nota yang dibatalkan atau diretur selama shift ini. Uang tunainya dianggap dikembalikan dari laci, jadi mengurangi penjualan tunai shift ini, termasuk nota dari hari sebelumnya.</p><div class="tw"><table><tr><th>Waktu</th><th>Keterangan</th><th>Oleh</th><th class="num">Jumlah</th></tr>' +
     m.cancels.map(function (c) { var sl = DB.get('sales', c.ref); return '<tr><td>' + fdt(c.date) + '</td><td>' + esc(c.note || '') + (sl ? '<div class="mu">nota tanggal ' + fdt(sl.date) + '</div>' : '') + '</td><td>' + esc(((DB.all('users').filter(function (u) { return u.email === c.by; })[0] || {}).name) || c.by || '') + '</td><td class="num bad">' + rp(c.amt) + '</td></tr>'; }).join('') + '</table></div>');
 };
+ACT.shOwner = function (el) {
+  var sh = DB.get('shifts', el.dataset.id), us = DB.all('users').filter(function (u) { return u.active !== false; });
+  modal('Ganti nama kasir shift', '<p>Shift ini dibuka ' + fdt(sh.date) + ' atas nama <b>' + esc(sh.byName || sh.by) + '</b>. Pakai ini kalau shift dibuka dengan akun yang salah (misal kasir berikutnya memakai HP yang masih login akun kasir sebelumnya).</p>' +
+    fld('Kasir yang sebenarnya jaga', '<select id="soU">' + opt(us.map(function (u) { return { v: u.id, l: (u.name || u.id) + (u.role ? ' · ' + u.role : '') }; }), sh.by) + '</select>') +
+    '<p class="mu" style="font-size:12px">Uang dan transaksi tidak berubah, hanya penanggung jawab shift. Nama kasir di setiap nota tetap sesuai akun yang membuatnya.</p><div class="row end"><button class="btn o" data-act="closeModal">Batal</button><button class="btn g" id="soGo">Simpan</button></div>');
+  $('soGo').onclick = function () {
+    var u = DB.get('users', $('soU').value) || {}, ops = [{ t: 'upd', c: 'shifts', id: sh.id, d: { by: $('soU').value, byName: u.name || $('soU').value, byWas: sh.byName || sh.by } }];
+    L.audit(ops, 'Ganti kasir shift', fdt(sh.date), (sh.byName || sh.by) + ' → ' + (u.name || $('soU').value));
+    DB.commit(ops).then(function () { closeModal(); toast('Nama kasir shift diganti'); });
+  };
+};
 ACT.shOpen = function (el) {
   var a = DB.get('accounts', el.dataset.acc), last = sortBy(DB.all('shifts').filter(function (s) { return s.closed && s.acc === a.id; }), function (s) { return s.closeAt; }, true)[0];
-  modal('Mulai shift: ' + a.name, '<p>Menurut catatan ada <b>' + rp(a.balance) + '</b> di laci' + (last && last.small != null ? ' (uang kecil dari shift ' + esc(last.byName || '') + ')' : '') + '.</p>' + fld('Hitung uang di laci sekarang', '<input type="number" step="any" inputmode="numeric" id="shC" value="' + a.balance + '">') + '<div class="row end"><button class="btn g" id="shGo">Mulai shift</button></div>');
+  modal('Mulai shift: ' + a.name, '<p>Menurut catatan ada <b>' + rp(a.balance) + '</b> di laci' + (last && last.small != null ? ' (uang kecil dari shift ' + esc(last.byName || '') + ')' : '') + '.</p>' + fld('Hitung uang di laci sekarang', '<input type="number" step="any" inputmode="numeric" id="shC" value="' + a.balance + '">') +
+    '<div class="alert" style="margin:8px 0">Shift dibuka atas nama <b>' + esc(ME.name || ME.email) + '</b>. ' + (last && last.by === ME.email && Date.now() - nz(last.closeAt) < 3 * 36e5 ? '⚠️ Anda baru saja menutup shift. Kalau yang jaga berikutnya orang lain, <b>logout dulu</b>, lalu kasir berikutnya login dengan akunnya sendiri.' : 'Bukan Anda? Logout dulu, lalu login dengan akun Anda.') + '</div>' + '<div class="row end"><button class="btn g" id="shGo">Mulai shift</button></div>');
   $('shGo').onclick = function () { L.openShift(a.id, $('shC').value).then(function () { closeModal(); toast('Shift dimulai'); }); };
 };
 ACT.shClose = function (el) {
