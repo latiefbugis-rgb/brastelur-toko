@@ -16,6 +16,9 @@ G('pasang', 'Mulai', 'Memasang aplikasi di HP & laptop', 'all', 'dashboard',
   '<li><b>iPhone (Safari)</b>: tombol <b>Bagikan</b> → <b>Tambah ke Layar Utama</b>.</li>' +
   '<li><b>Laptop (Chrome/Edge)</b>: ikon <b>Instal</b> di ujung kanan kolom alamat, lalu sematkan ke taskbar.</li></ol>' +
   '<p class="mu">Data HP dan laptop sama karena memakai database yang sama. Setelah ada pembaruan, tutup lalu buka lagi aplikasinya.</p>');
+G('bagikan-panduan', 'Mulai', 'Menyalin & membagikan panduan ke WhatsApp', 'all', 'panduan',
+  '<ol><li>Buka <b>Panduan</b>, lalu pilih topiknya.</li><li>Di bawah judul (dan di akhir panduan) ada <b>💬 Bagikan ke WhatsApp</b> (WhatsApp langsung terbuka dengan teks rapi, tinggal pilih grup) dan <b>📋 Salin</b> (tempel sendiri di WhatsApp).</li><li>Kalau Salin tidak bisa, muncul kotak teks: tekan lama → Pilih semua → Salin.</li></ol>' +
+  '<p class="mu">Tombol tidak muncul? Tutup aplikasi sepenuhnya lalu buka lagi agar versi terbaru termuat.</p>');
 G('akun', 'Mulai', 'Menyiapkan akun kas & rekening', 'boss', 'finance',
   '<p>Semua uang toko dicatat per <b>akun</b>. Buat dulu sebelum mulai berjualan.</p><ol>' +
   '<li>Buka <b>Keuangan → Akun & rekonsiliasi → + Akun</b>.</li>' +
@@ -102,7 +105,18 @@ G('ongkir-laci', 'Kasir', 'Tutorial: transfer + ongkir, ongkir diambil tunai dar
   '<p>Transaksi tidak perlu dibatalkan. Pilih salah satu cara:</p><ol>' +
   '<li><b>Cara cepat (kasir):</b> buka <b>Laci kasir → − Pengeluaran laci</b>. Jumlah: ongkir yang diambil (misal 15000). Kategori: <b>Transport</b>. Keterangan: <i>Ongkir nota PJ-xxxx, salah pilih mode</i>. Hasilnya laci cocok lagi saat tutup shift. Pemasukan ongkir dan biaya transportnya saling menghapus, jadi laba tidak berubah.</li>' +
   '<li><b>Cara rapi (owner):</b> buka Riwayat transaksi → nota itu → <b>Batalkan</b>, lalu input ulang dengan <b>Kurir luar</b>. Dipakai kalau ingin laporan ongkir benar-benar bersih.</li></ol>' +
-  '<p class="mu">Jangan mengambil uang laci tanpa dicatat. Laci akan kurang saat tutup shift, dan selisihnya menjadi tanggung jawab kasir yang membuka shift.</p>');
+  '<p class="mu">Jangan mengambil uang laci tanpa dicatat. Laci akan kurang saat tutup shift, dan selisihnya menjadi tanggung jawab kasir yang membuka shift.</p>' +
+  '<h4>Transaksi tempo + ongkir</h4><p>Kalau pelanggan bayar nanti dan ongkirnya untuk <b>pengantar toko</b>, ongkir ikut masuk tagihan (piutang): pilih pelanggan, isi ongkir, Ongkir untuk: <b>Pengantar toko</b>, lalu <b>Bayar nanti (tempo)</b>. Kalau ongkirnya untuk kurir luar (uang laci keluar), ongkir harus dibayar dulu lewat transfer/QRIS.</p>');
+G('shift-akun', 'Kasir', 'Shift, akun karyawan & aturan ganti shift', 'all', 'pos',
+  '<h4>Shift berbeda dengan akun</h4><table><tr><th></th><th>Akun karyawan</th><th>Shift</th></tr>' +
+  '<tr><td>Apa</td><td>Login tiap orang (email &amp; peran)</td><td>Satu periode jaga laci: Mulai shift sampai Laporan &amp; ganti shift</td></tr>' +
+  '<tr><td>Dibuat</td><td>Sekali oleh owner</td><td>Setiap kali mulai jaga, oleh kasir</td></tr>' +
+  '<tr><td>Isi</td><td>Nama &amp; hak akses</td><td>Modal awal, penjualan, pengeluaran laci, uang besar/kecil, selisih</td></tr></table>' +
+  '<p>Shift selalu dibuka <b>atas nama akun yang sedang login</b>. Satu laci hanya punya satu shift terbuka.</p>' +
+  '<h4>Aturan transaksi</h4><ul><li>Karyawan hanya bisa transaksi di <b>shift yang dibukanya sendiri</b>. Kalau laci belum dibuka atau shift milik kasir lain, Bayar ditolak.</li><li>Owner &amp; admin tetap bisa bertransaksi. Setiap nota mencatat nama akun yang membuatnya.</li></ul>' +
+  '<h4>Laporan &amp; ganti shift tidak otomatis membuka shift baru</h4><ol><li>Kasir lama: <b>Laporan &amp; ganti shift</b>, lalu <b>Logout</b>.</li><li>Kasir baru: <b>Login dengan akunnya sendiri</b>, lalu <b>Mulai shift</b>.</li></ol>' +
+  '<p><b>Shift 2 tutup jam 23.00, shift 1 baru mulai jam 06.00:</b> tidak masalah. Malam hari laci berstatus belum dibuka (kasir menampilkan peringatan). Pagi, kasir shift 1 menekan Mulai shift dan menghitung uang di laci. Satu shift per hari juga sama: buka pagi, tutup malam.</p>' +
+  '<h4>Shift terbuka dengan akun yang salah</h4><p>Misal HP masih login akun kasir malam, lalu kasir pagi menekan Mulai shift. Owner: <b>Keuangan → Laci kasir → Ganti nama kasir</b>, pilih kasir yang sebenarnya. Uang &amp; transaksi tidak berubah. Kasir pagi segera logout lalu login dengan akunnya sendiri.</p>');
 G('mulai-shift', 'Kasir', 'Tutorial karyawan: memulai shift kasir', 'all', 'pos',
   '<p>Lakukan setiap kali mulai jaga kasir: pagi hari, atau saat menggantikan kasir sebelumnya. Shift dimulai saat tombol <b>Mulai shift</b> ditekan, jamnya bebas.</p>' +
   '<p><b>1. Masuk ke aplikasi</b></p><ol>' +
@@ -148,7 +162,10 @@ G('tutup-kasir', 'Kasir', 'Tutorial karyawan: tutup kasir & laporan ke grup', 'a
   '<li>Di jendela <b>Laporan shift</b>: tekan <b>💬 Kirim ke grup WhatsApp</b> (atau <b>📋 Salin</b> lalu tempel di grup).</li>' +
   '<li>Kasir berikutnya: <b>Mulai shift berikutnya</b>.</li></ol>' +
   '<p><b>Isi laporan ke grup</b></p><pre style="white-space:pre-wrap;background:#f5faf7;padding:8px;border-radius:8px;font-size:12px">🧾 LAPORAN TUTUP KASIR\n• Modal awal\n• Uang masuk (tunai)\n• Uang besar (diserahkan ke Kas Owner)\n• Uang kecil (tinggal di laci)\n• Transfer BRI Toko ✔\n• Transfer Mandiri Toko ✔\n• QRIS BRI ✔\n• QRIS Mandiri ✔\nTotal penjualan, pengeluaran laci, selisih laci\n✅ Semua data cocok.</pre>' +
-  '<p class="mu">Kalau ada yang tidak cocok, laporan menulis ⚠️ beserta selisihnya supaya owner bisa langsung mengecek.</p>');
+  '<p class="mu">Kalau ada yang tidak cocok, laporan menulis ⚠️ beserta selisihnya supaya owner bisa langsung mengecek.</p>' +
+  '<h4>Uang besar &amp; uang kecil, apakah termasuk modal awal?</h4><p><b>Uang besar + uang kecil = seluruh uang di laci</b> (termasuk modal awal). Aplikasi hanya mencocokkan totalnya dengan <b>Seharusnya di laci</b>.</p>' +
+  '<table><tr><th>Cara membagi (contoh seharusnya Rp1.465.500)</th><th>Uang besar</th><th>Uang kecil</th></tr><tr><td>Modal tetap di laci</td><td>Rp1.168.000</td><td>Rp297.500</td></tr><tr><td>Laci disisakan Rp500.000</td><td>Rp965.500</td><td>Rp500.000</td></tr><tr><td>Semua ke owner (modal berikutnya dari tas uang kecil)</td><td>Rp1.465.500</td><td>Rp0</td></tr></table>' +
+  '<p>Kalau semua diserahkan, uang besar sudah termasuk modal awal. Itu bukan pendapatan tambahan, dan omzet tidak berubah.</p>');
 G('koreksi', 'Uang', 'Salah input: cara memperbaiki data', 'boss', 'finance',
   '<p>Prinsipnya: data yang salah <b>tidak dihapus</b>, tapi <b>dibatalkan</b> lalu dicatat ulang. Catatan aslinya tetap terlihat (bertanda dibatalkan) supaya jejaknya jelas.</p>' +
   '<div class="tw"><table><tr><th>Yang salah</th><th>Cara memperbaiki</th></tr>' +
@@ -177,7 +194,10 @@ G('cek-kasir', 'Kasir', 'Owner: mengecek pencatatan kasir', 'boss', 'pos',
   '<li><b>Stock opname</b> untuk produk utama (telur, beras): stok fisik vs aplikasi. Selisih stok sering berarti barang keluar tanpa dicatat di kasir.</li></ul>' +
   '<p><b>Tanda yang perlu diperhatikan</b>: selisih laci berulang pada kasir yang sama · banyak transaksi dibatalkan · diskon tidak wajar · pengeluaran laci tanpa nota · penjualan tunai turun tapi stok tetap berkurang.</p>' +
   '<p class="mu">Penilaian kerapian kasir bisa dicatat di <b>Karyawan → Penilaian kinerja</b>.</p>' +
-  '<h4>Fitur Cek setoran kasir</h4><p>Buka <b>Keuangan → 🔍 Cek setoran kasir</b>. Setiap shift dicek dari 3 sisi: <b>Seharusnya di laci</b> (dari transaksi), <b>Dihitung kasir</b> (uang besar + kecil), dan <b>Uang besar → diterima</b> owner. Kolom Status menandai ⚠️ selisih laci, transfer/QRIS tidak cocok, setoran belum diterima, selisih saat diterima, dan pembatalan nota. Pilih <b>Tampilkan: Hanya yang perlu dicek</b> untuk melihat yang bermasalah saja. Tombol <b>Rincian</b> menampilkan hitungan laci, setoran, cek transfer/QRIS, daftar nota tunai, pengeluaran laci, dan pembatalan di shift itu.</p>');
+  '<h4>Fitur Cek setoran kasir</h4><p>Buka <b>Keuangan → 🔍 Cek setoran kasir</b>. Setiap shift dicek dari 3 sisi: <b>Seharusnya di laci</b> (dari transaksi), <b>Dihitung kasir</b> (uang besar + kecil), dan <b>Uang besar → diterima</b> owner. Kolom Status menandai ⚠️ selisih laci, transfer/QRIS tidak cocok, setoran belum diterima, selisih saat diterima, dan pembatalan nota. Pilih <b>Tampilkan: Hanya yang perlu dicek</b> untuk melihat yang bermasalah saja. Tombol <b>Rincian</b> menampilkan hitungan laci, setoran, cek transfer/QRIS, daftar nota tunai, pengeluaran laci, dan pembatalan di shift itu.</p>' +
+  '<h4>Penjualan tunai di laci minus?</h4><p>Artinya selama shift ada <b>nota tunai yang dibatalkan/diretur</b>, termasuk nota hari sebelumnya. Uangnya dianggap keluar dari laci. Klik tulisan merah <b>"termasuk X pembatalan/retur"</b> di kartu laci untuk melihat daftarnya. Kalau pembatalan itu hanya koreksi data (uangnya tidak benar-benar keluar), lakukan di luar shift kasir, atau koreksi dengan Cocokkan saldo.</p>' +
+  '<h4>Selisih lebih besar</h4><p>Biasanya ada penjualan tunai yang tidak diinput, atau tercatat dengan metode lain (transfer/tempo padahal tunai). Cocokkan dengan Riwayat transaksi pada jam shift itu.</p>' +
+  '<h4>Setoran tercatat ke akun yang salah</h4><p>Misal saat tutup kasir tujuannya BRI Toko, padahal uangnya Anda pegang. Saat menekan <b>Terima</b>, pilih <b>Uang ini sekarang dipegang di: Kas Owner</b>. Nilainya dipindah otomatis. Setelah Terima, kirim <b>laporan setoran diterima</b> ke grup.</p>');
 G('shift', 'Kasir', 'Buka & tutup shift (ganti kasir)', 'all', 'pos',
   '<p>Jam pergantian bebas: shift dimulai saat ditekan <b>Mulai shift</b> dan selesai saat ditekan <b>Tutup shift</b>. Satu shift sehari juga boleh.</p><ol>' +
   '<li><b>Login</b> dengan akun karyawan sendiri (di HP/tablet kasir), supaya namanya tercatat di setiap transaksi.</li>' +
@@ -304,7 +324,12 @@ G('uang-muka', 'Barang', 'Uang muka / pre-order ke supplier', 'boss', 'purchases
   '<h4>2. Setiap kiriman datang</h4><ol><li>Catat di <b>Pembelian</b> seperti biasa, misal 100 rak.</li><li>Di <b>Dari akun</b>, pilih <b>💰 Potong uang muka supplier</b>, lalu isi Dibayar sekarang dengan nilai barangnya.</li><li>Simpan. Stok bertambah, uang muka berkurang, dan tidak ada uang keluar dari rekening.</li></ol>' +
   '<p>Kalau barang sudah dicatat tapi belum dipotong, buka utangnya lalu <b>Bayar</b> dan pilih akun <b>Potong uang muka supplier</b>.</p>' +
   '<h4>3. Memantau</h4><ul><li>Kartu uang muka menampilkan <b>sisa uang muka</b> dan <b>datang 100 / 500 rak · sisa 400 rak</b>.</li><li><b>Riwayat</b> menampilkan setiap pembayaran dan potongan.</li><li>Kalau supplier mengembalikan sisa uang, pakai <b>Uang muka dikembalikan</b>. Kalau pesanan sudah tuntas, pakai <b>Tandai pre-order selesai</b>.</li></ul>' +
-  '<p class="mu">Kalau harga barang yang datang lebih mahal dari sisa uang muka, kekurangannya menjadi utang supplier biasa.</p>');
+  '<p class="mu">Kalau harga barang yang datang lebih mahal dari sisa uang muka, kekurangannya menjadi utang supplier biasa.</p>' +
+  '<h4>Pertanyaan yang sering muncul</h4><ul>' +
+  '<li><b>Harga/satuan diisi berapa?</b> Harga tahap pre-order yang sedang berjalan. Harga terisi otomatis kalau uang muka dicatat dengan produk yang sama, dan di bawahnya muncul info "📦 Pre-order: sisa … @…".</li>' +
+  '<li><b>Pembelian malah jadi utang tempo?</b> Pembelian disimpan tanpa memotong uang muka. Tidak perlu dihapus: di kartu uang muka muncul <b>⚠️ Utang … belum dipotong</b>, tekan <b>Potong sekarang</b> (atau Bayar → akun Potong uang muka supplier).</li>' +
+  '<li><b>Jumlah rak sudah berkurang, tapi uang belum?</b> Progres rak dihitung dari barang yang datang. Sisa uang baru berkurang setelah pembeliannya dibayar dengan Potong uang muka.</li>' +
+  '<li><b>Apakah masuk modal berputar?</b> Ya, sebagai baris "Uang muka di supplier (pre-order)" di Keuangan dan Tutup bulan. Saat barang datang dan dipotong, nilainya pindah dari uang muka ke stok, jadi total modal tetap.</li></ul>');
 G('kemas-telur', 'Barang', 'Tutorial: kemas ulang / sortir TELUR', 'all', 'kemas',
   '<p>Dipakai setiap kali telur <b>belum sortir</b> ditimbang lalu dipisah ke ukuran Telur A, B, C, D, E. Boleh dicicil: sortir sebagian hari ini, sisanya besok — catat setiap selesai satu kelompok.</p>' +
   '<p><b>Sebelum mulai</b></p><ul><li>Siapkan hitungan: berapa rak/butir telur belum sortir yang diambil, dan setelah ditimbang berapa butir masuk tiap ukuran.</li>' +
@@ -430,6 +455,10 @@ G('qris', 'Uang', 'Alur QRIS sampai dana masuk rekening', 'boss', 'finance',
   '<li>Isi <b>jumlah kotor</b> (total QRIS yang dicairkan) dan <b>uang yang benar-benar masuk</b> (angka di mutasi bank). Potongan MDR terhitung otomatis dari selisihnya, jadi MDR yang berubah-ubah tidak perlu ditebak.</li>' +
   '<li>Saldo rekening bertambah sebesar uang bersih; MDR tercatat sebagai biaya.</li></ol>' +
   '<p class="mu">Cek harian: total QRIS di laporan shift = total di aplikasi merchant. Saldo akun QRIS seharusnya hanya berisi transaksi yang belum cair.</p>');
+G('riwayat-qris', 'Uang', 'Melihat riwayat QRIS & transfer yang sudah diinput', 'boss', 'pos',
+  '<p><b>Per nota:</b> <b>Kasir → Riwayat transaksi</b>. Pilih tanggal, lalu <b>Metode bayar: QRIS</b> (atau Transfer/Tunai/Tempo) dan <b>Masuk ke akun</b> (QRIS BRI / QRIS Mandiri). Di atas daftar tampil <b>Total QRIS … dari N transaksi</b>. Bisa digabung dengan filter Kasir atau Shift.</p>' +
+  '<p><b>Per akun:</b> <b>Keuangan → Kas masuk &amp; keluar</b>, filter akun QRIS BRI (atau klik <b>Riwayat →</b> di kartu akunnya). Terlihat uang masuk dari penjualan dan keluar saat <b>Catat pencairan</b>. Saldo akun QRIS = yang belum cair.</p>' +
+  '<ol><li>Riwayat transaksi: filter QRIS + akun + hari ini.</li><li>Cocokkan total &amp; jumlah transaksi dengan BRI Merchant.</li><li>Saat dana cair: Keuangan → kartu QRIS → <b>Catat pencairan</b>.</li></ol>');
 G('cocok', 'Uang', 'Menyamakan saldo dengan uang asli', 'boss', 'finance',
   '<ul><li><b>Keuangan → Akun → Cocokkan saldo</b>: isi saldo sebenarnya (hitung uang / lihat m-banking). Selisih dicatat sebagai koreksi.</li>' +
   '<li><b>Keuangan → Cocokkan mutasi bank</b>: unggah CSV mutasi BRImo (e-Statement → CSV) atau Mandiri, atau tempel teksnya. Aplikasi menandai yang cocok, yang belum dicatat, dan yang tidak ada di bank.</li>' +
@@ -451,6 +480,11 @@ G('prive', 'Uang', 'Uang keluar dari rekening yang bukan untuk toko', 'boss', 'f
   '<li><b>Bayar pinjaman</b> — cicilan utang toko ke orang lain (lihat topik Pinjaman).</li></ul>' +
   '<p class="mu">Total yang sudah diambil pribadi terlihat di Keuangan (bagian modal: "diambil (prive)"). Kalau uang dikembalikan ke toko, catat sebagai <b>+ Setor modal</b>.</p>');
 
+G('laba-bersih', 'Laporan', 'Melihat laba bersih', 'boss', 'reports',
+  '<ul><li><b>Laporan → Laba rugi</b> (paling lengkap): pilih periode. Omzet bersih − HPP = <b>Laba kotor</b>, lalu − barang rusak − komisi − biaya per kategori + pemasukan lain = <b>LABA BERSIH</b>. Ada tombol ⬇ CSV.</li>' +
+  '<li><b>Laporan → 📅 Tutup bulan</b>: ringkasan bulanan termasuk laba bersih &amp; modal berputar, bisa dikirim ke WhatsApp.</li>' +
+  '<li><b>Dashboard</b>: kartu Omzet bulan ini menampilkan laba bersih bulan berjalan.</li></ul>' +
+  '<p>Tidak mengurangi laba: pembelian stok (baru menjadi HPP saat terjual), bayar utang supplier, uang muka pre-order, setor modal, ambil pribadi, dan pindah dana. Catat semua biaya lewat <b>+ Pengeluaran</b> atau <b>Pengeluaran laci → Operasional</b> supaya laba akurat.</p>');
 G('ambil-laba', 'Uang', 'Mengambil laba bersih harian dari kas', 'boss', 'finance',
   '<p><b>1. Lihat laba hari ini</b>: <b>Laporan → Laba rugi</b>, periode <b>Hari ini</b> (atau Kemarin, kalau diambil esok pagi). Pakai angka <b>LABA BERSIH</b> (sudah dikurangi HPP, pengeluaran, barang rusak).</p>' +
   '<p><b>2. Cek uang yang tersedia</b> (Keuangan → Ringkasan). Laba ≠ uang tunai: laba bisa masih berupa piutang pelanggan, dana QRIS belum cair, atau sudah dipakai belanja stok/bayar supplier. Jangan mengambil dari <b>modal kembalian laci</b> atau uang untuk utang supplier yang jatuh tempo.</p>' +
@@ -458,7 +492,9 @@ G('ambil-laba', 'Uang', 'Mengambil laba bersih harian dari kas', 'boss', 'financ
   '<ul><li>Saldo akun berkurang, <b>laba tidak berubah</b> (ambil pribadi bukan biaya toko).</li>' +
   '<li>Total yang sudah diambil terlihat di Keuangan (bagian modal: "diambil (prive)") dan di Laporan → Arus kas bagian Pendanaan.</li></ul>' +
   '<p><b>Mau disisihkan dulu, belum dipakai pribadi?</b> Buat akun <b>Dana laba</b> (jenis Kas atau Bank) lalu pakai <b>⇄ Pindah dana</b> setiap hari. Uangnya masih tercatat milik toko; saat benar-benar diambil, catat <b>Ambil pribadi</b> dari akun Dana laba.</p>' +
-  '<p class="mu">Saran: ambil sebagian laba (misal 50–70%) dan biarkan sisanya menambah modal berputar, terutama selama utang supplier masih besar. Cek tiap akhir bulan di 📅 Tutup bulan.</p>');
+  '<p class="mu">Saran: ambil sebagian laba (misal 50–70%) dan biarkan sisanya menambah modal berputar, terutama selama utang supplier masih besar. Cek tiap akhir bulan di 📅 Tutup bulan.</p>' +
+  '<h4>Mau mengambil dari laba kotor?</h4><p>Laba kotor belum dikurangi gaji, listrik, sewa, dan operasional. Kalau semua diambil, biaya-biaya itu nanti dibayar dari modal, dan modal berputar menyusut. Contoh: laba kotor Rp15 juta − operasional Rp6 juta = <b>laba bersih Rp9 juta</b> (yang aman diambil). Kalau tetap mengambil harian dari laba kotor, ambil sebagian saja (misal 50%), lalu cocokkan di Tutup bulan.</p>' +
+  '<p>Kalau uangnya diambil langsung dari laci: <b>Pengeluaran laci → 👤 Kebutuhan pribadi owner</b>.</p>');
 
 G('pinjaman', 'Uang', 'Pinjaman toko & cicilannya', 'boss', 'finance',
   '<ul><li><b>Keuangan → Pinjaman → + Terima pinjaman</b>: nama, WA, jumlah, akun tujuan, jatuh tempo. Bukan omzet.</li>' +

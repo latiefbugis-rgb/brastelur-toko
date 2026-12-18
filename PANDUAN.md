@@ -582,3 +582,49 @@ Laci kasir → **− Pengeluaran laci**, lalu pilih jenisnya:
 - **👤 Kebutuhan pribadi owner**: tidak mengurangi laba, dicatat sebagai ambil pribadi (prive) dan mengurangi modal.
 
 Semua tetap mengurangi uang laci dan muncul berlabel di laporan shift. Pinjaman karyawan dicatat di **Kasbon**.
+
+## Shift, akun karyawan & aturan ganti shift
+
+- **Akun** = login tiap orang (dibuat sekali oleh owner). **Shift** = satu periode jaga laci (Mulai shift sampai Laporan & ganti shift). Shift dibuka atas nama akun yang sedang login.
+- Karyawan hanya bisa transaksi di shift yang dibukanya sendiri. Owner/admin tetap bisa.
+- Laporan & ganti shift **tidak** otomatis membuka shift baru. Kasir lama logout, kasir baru login dengan akunnya, lalu Mulai shift.
+- Shift 2 tutup 23.00, shift 1 mulai 06.00: tidak masalah. Malam hari laci berstatus belum dibuka.
+- Shift terbuka dengan akun yang salah: owner → Keuangan → Laci kasir → **Ganti nama kasir**.
+
+## Uang besar & uang kecil
+
+Uang besar + uang kecil = seluruh uang di laci (termasuk modal awal). Kalau semua diserahkan ke owner, uang besar sudah termasuk modal awal. Itu bukan pendapatan tambahan.
+
+## Pertanyaan seputar cek kasir
+
+- **Penjualan tunai minus**: ada nota tunai yang dibatalkan/diretur selama shift. Klik tulisan merah "termasuk X pembatalan/retur" untuk melihat daftarnya.
+- **Selisih lebih besar**: ada penjualan tunai yang tidak diinput, atau tercatat dengan metode lain.
+- **Setoran tercatat ke akun salah**: saat Terima, pilih "Uang ini sekarang dipegang di: Kas Owner".
+
+## Pertanyaan seputar uang muka / pre-order
+
+- Harga/satuan: harga tahap yang berjalan, terisi otomatis dengan info sisa pre-order.
+- Pembelian jadi utang tempo: tekan **Potong sekarang** di kartu uang muka.
+- Rak berkurang, uang belum: uang baru berkurang setelah pembelian dibayar dengan Potong uang muka.
+- Uang muka termasuk modal berputar, sebagai baris "Uang muka di supplier (pre-order)".
+
+## Riwayat QRIS & transfer
+
+- Per nota: Kasir → Riwayat transaksi → Metode bayar QRIS + Masuk ke akun. Total tampil di atas daftar.
+- Per akun: Keuangan → Kas masuk & keluar → filter akun QRIS (atau Riwayat → di kartu akun).
+
+## Melihat laba bersih
+
+Laporan → **Laba rugi** (pilih periode), Laporan → **Tutup bulan**, atau kartu Omzet bulan ini di Dashboard.
+
+## Ambil dari laba kotor?
+
+Laba kotor belum dikurangi gaji, listrik, sewa dan operasional. Ambil dari **laba bersih**, atau ambil sebagian saja (misal 50%) lalu cocokkan di Tutup bulan.
+
+## Tempo + ongkir
+
+Ongkir untuk **Pengantar toko** pada transaksi tempo ikut masuk tagihan pelanggan. Ongkir kurir luar (uang laci keluar) harus dibayar dulu lewat transfer/QRIS.
+
+## Membagikan panduan
+
+Buka topik di Panduan, lalu **💬 Bagikan ke WhatsApp** atau **📋 Salin** (tombolnya ada di bawah judul dan di akhir panduan).
