@@ -586,9 +586,16 @@ L.transfer = function (from, to, amt, note) {
   return DB.commit(ops).then(L.afterTx);
 };
 // owner menerima setoran uang besar dari kasir; selisih (kalau ada) dicatat di akun tujuan
-L.recvDeposit = function (sh, amt, note) {
-  amt = nz(amt); var ops = [], diff = r2(amt - nz(sh.big)), to = sh.depositTo;
-  ops.push({ t: 'upd', c: 'shifts', id: sh.id, d: { recvAt: Date.now(), recvBy: ME.email, recvByName: ME.name, recvAmt: amt, recvDiff: diff, recvNote: note || '' } });
+L.recvDeposit = function (sh, amt, note, to2) {
+  amt = nz(amt); var ops = [], diff = r2(amt - nz(sh.big)), to = sh.depositTo, d = { recvAt: Date.now(), recvBy: ME.email, recvByName: ME.name, recvAmt: amt, recvDiff: diff, recvNote: note || '' };
+  // setoran tercatat ke akun lain (misal BRI) padahal uangnya dipegang owner: pindahkan
+  if (to2 && to && to2 !== to && nz(sh.big)) {
+    var ref = newId();
+    L.cash(ops, to, -nz(sh.big), 'transfer', ref, '', 'Setoran kasir ' + (sh.byName || '') + ' dipindah ke ' + accName(to2));
+    L.cash(ops, to2, nz(sh.big), 'transfer', ref, '', 'Setoran kasir ' + (sh.byName || '') + ' (semula tercatat di ' + accName(to) + ')');
+    d.depositTo = to2; d.depositFrom0 = to; to = to2;
+  }
+  ops.push({ t: 'upd', c: 'shifts', id: sh.id, d: d });
   if (diff && to) L.cash(ops, to, diff, 'koreksi', sh.id, '', 'Selisih setoran kasir ' + (sh.byName || '') + (note ? ' · ' + note : ''));
   L.audit(ops, 'Terima setoran kasir', sh.byName || sh.by || '', 'tercatat ' + rp(sh.big) + ', diterima ' + rp(amt));
   return DB.commit(ops).then(L.afterTx);

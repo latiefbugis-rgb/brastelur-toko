@@ -362,13 +362,15 @@ function depPendingCard() {
 }
 ACT.depRecv = function (el) {
   var s = DB.get('shifts', el.dataset.id); if (!s) return;
-  modal('Terima setoran dari ' + (s.byName || s.by), '<p>Menurut laporan kasir: <b>' + rp(s.big) + '</b> (uang besar shift ' + fdt(s.date) + ' – ' + ftime(s.closeAt) + '), dicatat masuk ke <b>' + esc(accName(s.depositTo)) + '</b>.</p>' +
+  modal('Terima setoran dari ' + (s.byName || s.by), '<p>Menurut laporan kasir: <b>' + rp(s.big) + '</b> (uang besar shift ' + fdt(s.date) + ' – ' + ftime(s.closeAt) + ').</p>' +
+    fld('Uang ini sekarang dipegang di', '<select id="drT">' + opt(accs().filter(function (a) { return a.type !== 'tertunda'; }).map(function (a) { return { v: a.id, l: a.name + (a.id === s.depositTo ? ' (tercatat saat tutup kasir)' : '') }; }), (accs().filter(function (a) { return a.type === 'kas'; })[0] || {}).id || s.depositTo) + '</select>') + '<div id="drTI" class="mu" style="font-size:12px;margin:-4px 0 8px"></div>' +
     fld('Uang yang benar-benar diterima (hitung)', '<input type="number" step="any" inputmode="numeric" id="drA" value="' + nz(s.big) + '">') + '<div id="drD"></div>' +
     fld('Catatan', '<input id="drN" placeholder="misal: kurang 1 lembar 50rb">') + '<div class="row end"><button class="btn o" data-act="closeModal">Batal</button><button class="btn g" id="drGo">Simpan</button></div>');
-  var upd = function () { var d = nz($('drA').value) - nz(s.big); $('drD').innerHTML = $('drA').value === '' ? '' : d ? '<div class="alert ' + (d < 0 ? 'bad' : '') + '">Selisih <b>' + rp(d) + '</b> (' + (d < 0 ? 'kurang' : 'lebih') + '). Dicatat sebagai koreksi di ' + esc(accName(s.depositTo)) + '.</div>' : '<div class="alert ok">Cocok ✔</div>'; };
-  $('drA').oninput = upd; upd();
+  var upd = function () { var d = nz($('drA').value) - nz(s.big); $('drD').innerHTML = $('drA').value === '' ? '' : d ? '<div class="alert ' + (d < 0 ? 'bad' : '') + '">Selisih <b>' + rp(d) + '</b> (' + (d < 0 ? 'kurang' : 'lebih') + '). Dicatat sebagai koreksi di ' + esc(accName($('drT').value)) + '.</div>' : '<div class="alert ok">Cocok ✔</div>';
+    $('drTI').innerHTML = $('drT').value !== s.depositTo ? 'Saat tutup kasir tercatat ke <b>' + esc(accName(s.depositTo)) + '</b>. ' + rp(s.big) + ' akan dipindah ke <b>' + esc(accName($('drT').value)) + '</b>.' : 'Tetap di ' + esc(accName(s.depositTo)) + ' (pilih ini kalau uangnya memang sudah disetor ke sana).'; };
+  $('drA').oninput = upd; $('drT').onchange = upd; upd();
   $('drGo').onclick = function () { if ($('drA').value === '') return toast('Isi jumlah yang diterima', true);
-    L.recvDeposit(s, $('drA').value, $('drN').value.trim()).then(function () { closeModal(); toast('Setoran diterima'); }); };
+    L.recvDeposit(s, $('drA').value, $('drN').value.trim(), $('drT').value).then(function () { closeModal(); toast('Setoran diterima'); }); };
 };
 
 /* ---------- setor tunai (ATM / teller) ke rekening ---------- */
