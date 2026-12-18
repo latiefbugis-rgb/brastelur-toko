@@ -81,7 +81,7 @@ function invMoves(q) {
   h += '<div class="card flat"><div class="tw"><table><tr><th>Waktu</th><th>Produk</th><th>Jenis (sumber)</th><th>Referensi</th><th class="num">Masuk / keluar</th>' + (cost ? '<th class="num">Nilai</th>' : '') + '<th>Oleh</th></tr>';
   list.slice(0, 500).forEach(function (m) {
     var p = prod(m.pid);
-    h += '<tr><td>' + fdt(m.date) + '</td><td>' + esc(p ? p.name : m.pid) + '</td><td>' + esc(MOVE_TYPES[m.type] || m.type) + (m.note ? '<div class="mu">' + esc(m.note) + '</div>' : '') + '</td>' +
+    h += '<tr><td>' + fdt(m.date) + '</td><td>' + esc(p ? p.name : m.pid) + '</td><td>' + esc(MOVE_TYPES[m.type] || m.type) + (m.note ? '<div class="mu">' + esc(m.note) + '</div>' : '') + (m.photo ? ' <a href="#" data-act="movePhoto" data-id="' + m.id + '">📷 foto</a>' : (/rusak|kedaluwarsa/.test(m.type) ? ' <span class="mu" style="font-size:11px">tanpa foto</span>' : '')) + '</td>' +
       '<td>' + (m.type.indexOf('jual') >= 0 && m.ref && DB.get('sales', m.ref) ? '<a href="#" data-act="saleView" data-id="' + m.ref + '">' + esc(m.refNo) + '</a>' : esc(m.refNo || '')) + '</td>' +
       '<td class="num ' + (m.qty < 0 ? 'bad' : 'ok') + '">' + (m.qty > 0 ? '+' : '') + esc(fmtQty(p, m.qty)) + '</td>' + (cost ? '<td class="num">' + rp(m.qty * m.cost) + '</td>' : '') + '<td class="mu">' + esc((m.by || '').split('@')[0]) + '</td></tr>';
   });
@@ -96,15 +96,22 @@ ACT.invAdj = function (el) {
   modal(staff ? 'Lapor barang rusak / hilang' : 'Penyesuaian stok', fld('Produk', '<select id="ajP">' + opt(ps.map(function (p) { return { v: p.id, l: p.name + ' (stok ' + fmtQty(p, p.stock) + ')' }; }), pid) + '</select>') +
     fld('Jenis', '<select id="ajT">' + opt(types, 'rusak') + '</select>') +
     '<div class="fr">' + fld('Jumlah', '<input type="number" step="any" min="0" id="ajQ">') + fld('Satuan', '<select id="ajU"></select>') + '</div>' + fld('Keterangan', '<input id="ajN" placeholder="contoh: 12 telur pecah saat bongkar">') +
+    '<div id="ajPh">' + fld('📷 Foto bukti', '<label class="btn o" style="display:inline-block;cursor:pointer">📷 Ambil / pilih foto<input type="file" accept="image/*" capture="environment" id="ajF" hidden></label> <span id="ajPr" class="mu"></span>') +
+    '<img id="ajI" style="display:none;max-width:100%;max-height:220px;border-radius:8px;margin:6px 0"></div>' +
     '<p class="mu">' + (staff ? 'Stok langsung berkurang dan laporan ini tampil di dashboard owner/manager.' : 'Nilai barang rusak, kedaluwarsa dan hilang (dengan HPP) dicatat sebagai kerugian di laporan laba rugi.') + '</p><div class="row end"><button class="btn" id="ajGo">Simpan</button></div>');
   function units() { var p = prod($('ajP').value); $('ajU').innerHTML = opt(unitsOf(p).map(function (u) { return u.n; }), baseUnit(p)); }
   $('ajP').onchange = units; units();
+  var photo = '', needPh = function () { return staff && ($('ajT').value === 'rusak' || $('ajT').value === 'kedaluwarsa'); };
+  var syncPh = function () { var t = $('ajT').value; $('ajPh').hidden = !/rusak|kedaluwarsa|hilang/.test(t); $('ajPr').innerHTML = needPh() ? '<b class="bad">(wajib)</b>' : '(opsional)'; };
+  $('ajT').onchange = syncPh; syncPh();
+  $('ajF').onchange = function () { var f = this.files[0]; if (!f) return; resizeImage(f, 720, function (u) { photo = u; $('ajI').src = u; $('ajI').style.display = 'block'; }); };
   $('ajGo').onclick = function () {
     var p = prod($('ajP').value), t = $('ajT').value, q = nz($('ajQ').value) * unitOf(p, $('ajU').value).f;
     if (q <= 0) return toast('Isi jumlah', true);
     if (staff && !$('ajN').value.trim()) return toast('Tulis penyebabnya', true);
+    if (needPh() && !photo) return toast('Foto barang yang rusak/kedaluwarsa wajib dilampirkan', true);
     var type = t.replace(/[+-]/, ''), sign = t === 'koreksi+' ? 1 : -1;
-    L.adjust(p.id, sign * q, type, $('ajN').value).then(function () { closeModal(); toast('Stok diperbarui'); });
+    L.adjust(p.id, sign * q, type, $('ajN').value, /rusak|kedaluwarsa|hilang/.test(t) ? photo : '').then(function () { closeModal(); toast('Stok diperbarui'); });
   };
 };
 
@@ -203,4 +210,10 @@ page('kemas', { title: 'Kemas ulang / sortir', icon: '🔄', short: 'Kemas', ren
 ACT.minDaysSave = function () {
   var d = Math.round(nz($('minDaysIn').value)); if (d < 1 || d > 30) return toast('Isi 1–30 hari', true);
   DB.upd('settings', 'main', { minDays: d }).then(function () { _perDayC.k = ''; toast('Stok minimum sekarang untuk ' + d + ' hari penjualan'); rerender(); });
+};
+
+ACT.movePhoto = function (el) {
+  var m = DB.get('moves', el.dataset.id), p = prod(m.pid), u = DB.all('users').filter(function (x) { return x.email === m.by; })[0];
+  modal('Foto bukti: ' + (MOVE_TYPES[m.type] || m.type), '<p><b>' + esc(p ? p.name : m.pid) + '</b> ' + esc(fmtQty(p, Math.abs(m.qty))) + '<br><span class="mu">' + fdt(m.date) + ' · oleh ' + esc((u && u.name) || m.by || '') + (m.note ? ' · ' + esc(m.note) : '') + '</span></p>' +
+    '<img src="' + esc(m.photo) + '" style="max-width:100%;border-radius:8px">');
 };

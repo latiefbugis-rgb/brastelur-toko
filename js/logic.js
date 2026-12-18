@@ -488,10 +488,11 @@ L.returnPurchase = function (pu, lines, opts) {
 };
 
 /* ---------- PERSEDIAAN ---------- */
-L.adjust = function (pid, qty, type, note) {
+L.adjust = function (pid, qty, type, note, photo) {
   var p = prod(pid), ops = [], ctx = L.ctx(), c = nz(p && p.cost); if (!p || !qty) throw new Error('Jumlah tidak boleh 0');
   if (qty < 0) c = L.lotOut(ops, ctx, pid, -qty).cost / -qty; else L.lotIn(ops, ctx, pid, qty, c, type);
   L.move(ops, pid, qty, type, '', '', c, note);
+  if (photo) ops.forEach(function (o) { if (o.c === 'moves' && o.t === 'set' && o.d.pid === pid && o.d.type === type) o.d.photo = photo; });
   L.finishCost(ops, ctx);
   L.audit(ops, 'Stok ' + type, p.name, num(qty) + ' ' + baseUnit(p) + (note ? ' · ' + note : ''));
   return DB.commit(ops).then(L.afterTx);

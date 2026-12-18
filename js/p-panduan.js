@@ -289,7 +289,12 @@ G('rusak', 'Barang', 'Telur pecah, barang rusak/hilang & stock opname', 'all', '
   '<ul><li><b>Persediaan → Lapor rusak / hilang</b>: pilih barang, jumlah (telur pecah bisa per butir), dan alasannya. Stok berkurang dengan catatan sumbernya.</li>' +
   '<li><b>Stock opname</b>: hitung fisik barang, isi jumlahnya. Selisih dicatat otomatis tanpa mengubah data penjualan atau saldo. Kekurangan barang masuk laporan Laba rugi sebagai barang hilang/susut.</li>' +
   '<li><b>Menyamakan stok tanpa pengaruh keuangan</b> (masa penyesuaian data): di Stock opname centang <b>Penyesuaian data awal</b> sebelum menyimpan. Kas, rekening, utang, laporan penjualan, dan laba rugi tidak berubah; hanya stok (dan nilai persediaan) yang disamakan. Khusus owner/manager.</li>' +
-  '<li>Riwayat semua perubahan stok ada di <b>Persediaan → Riwayat pergerakan</b>.</li></ul>');
+  '<li>Riwayat semua perubahan stok ada di <b>Persediaan → Riwayat pergerakan</b>.</li></ul>' +
+  '<h4>📷 Foto bukti (mencegah kecurangan)</h4><ul><li>Karyawan melapor dari <b>Kasir → ⚠️ Lapor rusak</b>. Untuk jenis <b>Rusak / pecah</b> dan <b>Kedaluwarsa</b>, <b>foto wajib</b>: tekan <b>📷 Ambil / pilih foto</b>, foto barangnya (sebelum dibuang), lalu Simpan. Tanpa foto, laporan tidak bisa disimpan.</li>' +
+  '<li>Untuk <b>Hilang</b> foto tidak wajib (barangnya memang tidak ada), tapi keterangan tetap wajib.</li>' +
+  '<li>Owner/manager melihat fotonya di <b>Dashboard</b> (peringatan barang rusak hari ini, ikon 📷) dan di <b>Persediaan → Riwayat pergerakan</b> (tautan <b>📷 foto</b>), lengkap dengan jam dan nama karyawan yang melapor.</li>' +
+  '<li>Laporan lama atau yang dicatat owner tanpa foto ditandai <b>tanpa foto</b>.</li>' +
+  '<li>Tips: foto barang bersama tempatnya (rak/karung) agar jelas jumlahnya, misal telur pecah dijejer di atas tray.</li></ul>');
 G('susut', 'Barang', 'Telur pecah & susut: lihat di mana, dampaknya ke laporan', 'boss', 'reports',
   '<p>Ada <b>dua jenis</b> pencatatan barang berkurang, dan dampaknya ke laporan berbeda:</p>' +
   '<div class="tw"><table><tr><th></th><th>A. Susut saat kemas ulang / sortir</th><th>B. Lapor rusak / hilang</th></tr>' +
