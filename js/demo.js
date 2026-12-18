@@ -15,6 +15,7 @@ var Demo = {
     var T0 = dayStart(realNow()), at = function (dayOff, h, m) { return T0 + dayOff * DAY + (h || 9) * 3600000 + (m || 0) * 60000; };
     function setNow(t) { Date.now = function () { return t; }; }
     try {
+      L.noGuard = true;
       ME = { email: 'owner@demo', name: 'Owner', role: 'owner', isOwner: true };
       setNow(at(-36));
       Demo.base();
@@ -180,7 +181,7 @@ var Demo = {
       DB.apply({ t: 'set', c: 'content', id: 'ct1', d: { day: dk(realNow() + DAY), platform: 'Instagram', status: 'rencana', title: 'Reels: cara memilih kurma Ajwa asli', promo: 'pr1' } });
       DB.apply({ t: 'set', c: 'content', id: 'ct2', d: { day: dk(realNow() - 2 * DAY), platform: 'WhatsApp Status', status: 'tayang', title: 'Harga telur hari ini' } });
     } finally {
-      Date.now = realNow; ME = realMe;
+      Date.now = realNow; ME = realMe; L.noGuard = false;
     }
     DB.saveLocal();
   }

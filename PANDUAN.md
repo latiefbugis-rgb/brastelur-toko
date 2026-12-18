@@ -532,3 +532,7 @@ Keuangan → Laci kasir → kartu **Setoran kasir menunggu diterima** → **✔ 
 1. Pilih akun tempat uang disimpan (biasanya **Kas Owner**). Kalau saat tutup kasir tercatat ke akun lain, nilainya dipindah otomatis.
 2. Isi jumlah yang benar-benar diterima. Kalau berbeda, selisihnya tercatat.
 3. Setelah Simpan, muncul **laporan setoran diterima**: tekan **📋 Salin** atau **💬 Kirim ke grup WhatsApp**. Laporan ini bisa dibuka lagi lewat tautan **📤 Laporan** di riwayat shift.
+
+## Aturan transaksi per shift
+
+Karyawan hanya bisa membuat transaksi di **shift yang dibukanya sendiri**. Kalau laci belum dibuka, atau shift yang berjalan milik kasir lain, transaksi ditolak dengan pesan penjelasan. Owner dan admin tetap bisa bertransaksi. Shift yang dibuka sebelum aturan ini berlaku tidak terkena aturan.

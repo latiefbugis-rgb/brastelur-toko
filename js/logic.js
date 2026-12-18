@@ -196,7 +196,17 @@ L.calcSale = function (d) {
     hpp: hpp, profit: r2(total - tax - hpp), goods: goods, ongTempo: ongTempo, commission: commission, cust: cust, ref: ref,
     ongkir: ongkir, ongkirMode: x.ongkirMode === 'toko' ? 'toko' : 'kurir', tunaiOut: tunaiOut, extraIn: extraIn, cashOut: r2(tunaiOut + (x.ongkirMode === 'toko' ? 0 : ongkir)), toPay: r2(total + extraIn) };
 };
+// kasir hanya boleh transaksi di shift miliknya sendiri (berlaku untuk shift yang dibuka setelah aturan ini ada)
+L.shiftBlock = function () {
+  if (isBoss() || L.noGuard) return '';
+  if (!accs().some(function (a) { return a.type === 'laci'; })) return '';
+  var o = DB.all('shifts').filter(function (x) { return !x.closed; })[0];
+  if (!o) return 'Laci belum dibuka. Tekan Mulai shift dulu dengan akun Anda sendiri.';
+  if (o.strict && o.by !== ME.email) return 'Shift yang berjalan milik ' + (o.byName || o.by) + '. Transaksi hanya bisa dilakukan oleh kasir yang memulai shift. Minta ' + (o.byName || o.by) + ' menekan Laporan & ganti shift, lalu Anda Mulai shift dengan akun Anda.';
+  return '';
+};
 L.saveSale = function (d) {
+  if (!d.hist && !d.imp && !d.backdate && !L.realNow) { var sb = L.shiftBlock(); if (sb) throw new Error(sb); }
   if (d.backdate) return L.at(d.backdate, function () { return L.saveSale(Object.assign({}, d, { backdate: 0 })); });
   var hist = !!d.hist;
   if (hist && d.extra && nz(d.extra.ongkir) + nz(d.extra.tunai)) throw new Error('Ongkir / uang tunai tidak bisa dipakai untuk transaksi data lama');
@@ -622,7 +632,7 @@ L.reconcile = function (acc, actual, note) {
 };
 L.openShift = function (acc, counted) {
   var a = DB.get('accounts', acc), ops = [], id = newId(), diff = r2(nz(counted) - nz(a.balance));
-  ops.push({ t: 'set', c: 'shifts', id: id, d: { date: Date.now(), acc: acc, openCount: nz(counted), openExpected: nz(a.balance), openDiff: diff, by: ME.email, byName: ME.name, closed: false } });
+  ops.push({ t: 'set', c: 'shifts', id: id, d: { date: Date.now(), acc: acc, openCount: nz(counted), openExpected: nz(a.balance), openDiff: diff, by: ME.email, byName: ME.name, closed: false, strict: true } });
   if (diff) L.cash(ops, acc, diff, 'koreksi', id, '', 'Selisih buka laci');
   L.audit(ops, 'Buka laci', a.name, rp(counted));
   return DB.commit(ops);

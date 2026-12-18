@@ -103,7 +103,8 @@ G('mulai-shift', 'Kasir', 'Tutorial karyawan: memulai shift kasir', 'all', 'pos'
   '<li>Langsung menekan Mulai shift tanpa menghitung uang (memakai angka catatan) → selisih tidak ketahuan.</li>' +
   '<li>Berjualan saat masih login akun orang lain → transaksi tercatat atas nama orang lain.</li>' +
   '<li>Lupa tutup shift sebelum pulang → kasir berikutnya tidak bisa memulai shiftnya sendiri.</li>' +
-  '<li>Mengetik 500.000 dengan titik atau "500rb" → ketik angka saja: <b>500000</b>.</li></ul>');
+  '<li>Mengetik 500.000 dengan titik atau "500rb" → ketik angka saja: <b>500000</b>.</li></ul>' +
+  '<p><b>Aturan:</b> karyawan hanya bisa membuat transaksi di <b>shift yang dia buka sendiri</b>. Kalau laci belum dibuka, atau shift yang berjalan milik kasir lain, tombol Bayar ditolak. Owner dan admin tetap bisa bertransaksi kapan saja.</p>');
 G('tutup-kasir', 'Kasir', 'Tutorial karyawan: tutup kasir & laporan ke grup', 'all', 'pos',
   '<p>Lakukan di akhir shift, sebelum menyerahkan uang ke owner.</p><ol>' +
   '<li><b>Kasir → Laci kasir → Laporan &amp; ganti shift</b>. Di atas tampil hitungan aplikasi: modal awal, penjualan tunai, pengeluaran laci, dan <b>Seharusnya di laci</b>.</li>' +
