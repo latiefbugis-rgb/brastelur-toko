@@ -84,7 +84,11 @@ G('jenis-pengeluaran-laci', 'Kasir', 'Pengeluaran laci: modal barang, operasiona
   '<ul><li>Semua tetap mengurangi uang laci dan muncul di laporan shift dengan labelnya (misal "Pribadi owner: belanja dapur"), jadi laci tetap cocok.</li>' +
   '<li>Laba bersih (Laporan → Laba rugi) hanya dikurangi pengeluaran <b>operasional</b>. Barang dagangan baru menjadi biaya (HPP) saat terjual.</li>' +
   '<li>Uang yang dipinjam karyawan dicatat di menu <b>Kasbon</b>, bukan di sini.</li>' +
-  '<li>Di <b>Tutup bulan</b>, pengeluaran laci dirinci per jenis, dan "Uang pribadi owner" punya bagian sendiri.</li></ul>');
+  '<li>Di <b>Tutup bulan</b>, pengeluaran laci dirinci per jenis, dan "Uang pribadi owner" punya bagian sendiri.</li></ul>' +
+  '<h4>⚡ Pengeluaran yang berulang (sekali klik)</h4><ul><li>Di jendela <b>− Pengeluaran laci</b>, <b>+ Pengeluaran</b>, dan <b>− Ambil pribadi</b> muncul tombol <b>⚡ Sering dicatat</b>.</li>' +
+  '<li>Tombol dibuat otomatis dari pengeluaran yang pernah dicatat 4 bulan terakhir (yang paling sering di depan). Tidak perlu diatur.</li>' +
+  '<li>Klik tombolnya: jenis, kategori, keterangan, dan jumlah terakhir terisi sendiri. Kalau jumlahnya beda, ubah saja, lalu <b>Simpan</b>.</li>' +
+  '<li>Supaya tombolnya rapi, tulis keterangan yang sama setiap kali (misal selalu "Plastik kresek", bukan kadang "beli plastik").</li></ul>');
 G('ongkir-laci', 'Kasir', 'Tutorial: transfer + ongkir, ongkir diambil tunai dari laci', 'all', 'pos',
   '<p>Dipakai kalau pelanggan <b>mentransfer harga barang + ongkir</b>, lalu ongkirnya diberikan <b>tunai dari laci</b> kepada pengantar/kurir.</p>' +
   '<h4>Langkah di kasir</h4><ol>' +

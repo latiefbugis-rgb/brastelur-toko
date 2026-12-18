@@ -61,15 +61,35 @@ ACT.cashCSV = function () {
   sortBy(DB.all('cash').filter(function (c) { return inPeriod(c.date, pr); }), function (c) { return c.date; }).forEach(function (c) { rows.push([fdt(c.date), accName(c.acc), CASH_KINDS[c.kind] || c.kind, c.cat || '', c.refNo || '', c.note || '', c.amt, c.by]); });
   downloadFile('kas-' + dk(pr.from) + '.csv', toCSV(rows), 'text/csv');
 };
+// pengeluaran yang sering dicatat: dibentuk otomatis dari riwayat 120 hari, untuk diisi sekali klik
+function expQuick(kinds) {
+  var since = Date.now() - 120 * 864e5, g = {};
+  DB.all('cash').forEach(function (c) {
+    if (kinds.indexOf(c.kind) < 0 || c.ref || c.void || c.voidOf || nz(c.date) < since || !(c.note || '').trim()) return;
+    var key = c.kind + '|' + (c.kind === 'biaya' ? c.cat || '' : '') + '|' + c.note.trim().toLowerCase(), x = g[key];
+    if (!x) x = g[key] = { kind: c.kind, cat: c.kind === 'biaya' ? c.cat || '' : '', note: c.note.trim(), n: 0, at: 0, amt: 0 };
+    x.n++; if (nz(c.date) > x.at) { x.at = nz(c.date); x.amt = Math.abs(nz(c.amt)); }
+  });
+  var L2 = Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return b.n - a.n || b.at - a.at; }).slice(0, 10);
+  if (!L2.length) return '<p class="mu" style="font-size:12px;margin:0 0 8px">💡 Pengeluaran yang sering dicatat akan muncul di sini sebagai tombol cepat.</p>';
+  window._EXQ = L2;
+  return '<div style="margin:0 0 8px"><div class="mu" style="font-size:12px;margin-bottom:4px">⚡ Sering dicatat (klik untuk isi otomatis, jumlah bisa diubah):</div><div style="display:flex;flex-wrap:wrap;gap:6px">' +
+    L2.map(function (x, i) { return '<button type="button" class="btn o sm exq" data-i="' + i + '" style="text-align:left">' + (x.kind === 'prive' ? '👤 ' : '🧾 ') + esc(x.note) + ' <b>' + rp(x.amt) + '</b></button>'; }).join('') + '</div></div>';
+}
+function expQuickBind(fill) {
+  document.querySelectorAll('.exq').forEach(function (b) { b.onclick = function () { fill(window._EXQ[+b.dataset.i]); }; });
+}
 ACT.cashNew = function (el) {
   var k = el.dataset.k, s = S(), titles = { biaya: 'Pengeluaran operasional', modal: 'Setor modal', prive: 'Ambil uang pribadi (prive)', lain: 'Pemasukan lain' };
   var promos = DB.all('promos');
   var h = '<div class="fr">' + fld('Jumlah (Rp)', '<input type="number" step="any" id="ceA">') + fld(k === 'biaya' || k === 'prive' ? 'Dibayar dari' : 'Masuk ke', '<select id="ceAcc">' + opt(accs().map(function (a) { return { v: a.id, l: a.name + ' (' + rp(a.balance) + ')' }; }), accFor(k === 'biaya' ? 'tunai' : 'transfer')) + '</select>') + '</div>';
   if (k === 'biaya') h += '<div class="fr">' + fld('Kategori', '<select id="ceC">' + opt(s.expenseCats, '') + '</select>') + (promos.length ? fld('Untuk kampanye (opsional)', '<select id="ceCamp">' + opt(promos.map(function (p) { return { v: p.id, l: p.name || p.code }; }), '', '-') + '</select>') : '') + '</div>';
   h += fld('Keterangan', '<input id="ceN">');
+  if (k === 'biaya' || k === 'prive') h = expQuick([k]) + h;
   if (k === 'modal') h += '<p class="mu">Uang dari owner/investor untuk usaha. Tidak dihitung sebagai omzet atau laba.</p>';
   if (k === 'prive') h += '<p class="mu">Uang usaha yang diambil untuk keperluan pribadi. Tidak dihitung sebagai biaya usaha, jadi laba tetap akurat.</p>';
   modal(titles[k], h + '<div class="row end"><button class="btn" id="ceGo">Simpan</button></div>');
+  expQuickBind(function (x) { $('ceA').value = x.amt; $('ceN').value = x.note; if ($('ceC') && x.cat) $('ceC').value = x.cat; $('ceA').focus(); });
   $('ceGo').onclick = function () {
     try { L.cashEntry({ kind: k, acc: $('ceAcc').value, amt: $('ceA').value, cat: $('ceC') ? $('ceC').value : '', camp: $('ceCamp') ? $('ceCamp').value : '', note: $('ceN').value }).then(function () { closeModal(); toast('Tersimpan'); }); }
     catch (e) { toast(e.message, true); }
@@ -150,11 +170,12 @@ ACT.drawerExp = function (el) {
     { v: 'prive', l: '👤 Kebutuhan pribadi owner', s: 'Diambil untuk keperluan pribadi. <b>Tidak mengurangi laba</b>, tapi mengurangi modal (tercatat sebagai ambil pribadi).' },
     { v: 'barang', l: '📦 Beli barang dagangan', s: 'Uang dipakai membeli stok (misal telur dari warga). <b>Bukan biaya</b>: uang berubah menjadi stok, jadi modal tetap.' }];
   modal('Pengeluaran dari ' + a.name, '<p style="margin:0 0 6px"><b>Uangnya dipakai untuk apa?</b></p><div id="dxK">' + kinds.map(function (k, i) { return '<label style="display:flex;gap:8px;align-items:flex-start;padding:8px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;cursor:pointer"><input type="radio" name="dxk" value="' + k.v + '"' + (i ? '' : ' checked') + ' style="width:auto;margin-top:3px"><span><b>' + k.l + '</b><div class="mu" style="font-size:12px">' + k.s + '</div></span></label>'; }).join('') + '</div>' +
-    '<div id="dxF"><div class="fr">' + fld('Jumlah (Rp)', '<input type="number" step="any" inputmode="numeric" id="dxA">') + '<span id="dxCw">' + fld('Kategori', '<select id="dxC">' + opt(S().expenseCats, 'Lain-lain') + '</select>') + '</span></div>' +
+    '<div id="dxF">' + expQuick(['biaya', 'prive']) + '<div class="fr">' + fld('Jumlah (Rp)', '<input type="number" step="any" inputmode="numeric" id="dxA">') + '<span id="dxCw">' + fld('Kategori', '<select id="dxC">' + opt(S().expenseCats, 'Lain-lain') + '</select>') + '</span></div>' +
     fld('Keterangan (wajib)', '<input id="dxN" placeholder="misal: beli plastik kresek, bensin antar barang">') + '<div class="row end"><button class="btn r" id="dxGo">Simpan pengeluaran</button></div></div>' +
     '<div id="dxB" hidden><div class="alert">Supaya <b>stok bertambah</b> dan modal tercatat, catat lewat <b>Barang masuk</b>: pilih supplier/warga, isi barangnya, lalu di pembayaran pilih <b>' + esc(a.name) + '</b>. Uang laci berkurang otomatis dan muncul di laporan shift sebagai "Bayar barang".</div><div class="row end"><a class="btn" href="#/terima" data-act="closeModal">Buka Barang masuk →</a></div></div>');
   var sync = function () { var k = document.querySelector('input[name=dxk]:checked').value; $('dxF').hidden = k === 'barang'; $('dxB').hidden = k !== 'barang'; $('dxCw').hidden = k !== 'biaya'; $('dxN').placeholder = k === 'prive' ? 'misal: belanja dapur, uang sekolah anak' : 'misal: beli plastik kresek, bensin antar barang'; };
   document.querySelectorAll('input[name=dxk]').forEach(function (x) { x.onchange = sync; }); sync();
+  expQuickBind(function (x) { document.querySelector('input[name=dxk][value=' + x.kind + ']').checked = true; sync(); $('dxA').value = x.amt; $('dxN').value = x.note; if (x.cat) $('dxC').value = x.cat; $('dxA').focus(); });
   $('dxGo').onclick = function () {
     var k = document.querySelector('input[name=dxk]:checked').value;
     if (!$('dxN').value.trim()) return toast('Isi keterangan', true);
