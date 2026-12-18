@@ -1,0 +1,87 @@
+/* p-pesan.js: rencana pemesanan ke supplier — produk yang biasa dipesan, penjualan N hari terakhir dikurangi stok */
+var PL = { qty: {} };
+function plBuyUnit(p) { var us = unitsOf(p); return unitOf(p, p.buyUnit || us[us.length - 1].n); }
+function plData(sid, days, all) {
+  var now = Date.now(), from = now - days * DAY, hist = {};
+  DB.all('purchases').forEach(function (pu) {
+    if (pu.supId !== sid || pu.status === 'batal') return;
+    (pu.items || []).forEach(function (it) {
+      var h = hist[it.pid] = hist[it.pid] || { n: 0, last: 0, price: 0, unit: '' };
+      h.n++; var t = nz(pu.recvDate || pu.date);
+      if (t >= h.last && nz(it.base)) { h.last = t; h.price = nz(it.qty) * nz(it.price) / nz(it.base); h.unit = it.unit; }
+    });
+  });
+  var sold = {}, onPO = {};
+  DB.all('sales').forEach(function (s) { if (s.status === 'batal' || s.date < from) return; (s.items || []).forEach(function (it) { sold[it.pid] = nz(sold[it.pid]) + nz(it.base); }); });
+  DB.all('purchases').forEach(function (pu) { if (pu.status !== 'po') return; (pu.items || []).forEach(function (it) { onPO[it.pid] = nz(onPO[it.pid]) + nz(it.base); }); });
+  var ps = DB.all('products').filter(function (p) { return p.active !== false && !p.repackOf && (all || hist[p.id] || p.lastSup === sid); });
+  return sortBy(ps.map(function (p) {
+    var h = hist[p.id] || { n: 0, price: nz(p.lastBuy) }, u = plBuyUnit(p), sd = nz(sold[p.id]), st = nz(p.stock), po = nz(onPO[p.id]);
+    var need = Math.max(0, sd - st - po), sug = need > 0 ? Math.ceil(need / u.f - 1e-9) : 0, perDay = sd / days;
+    return { p: p, n: h.n, price: h.price || nz(p.lastBuy), u: u, sold: sd, stock: st, po: po, need: need, sug: sug, days: perDay > 0 ? st / perDay : null };
+  }), function (r) { return -(r.n * 1000 + r.sold / (r.u.f || 1)); });
+}
+function puPlan(q) {
+  var sups = sortBy(DB.all('suppliers').filter(function (x) { return x.active !== false; }), function (x) { return x.name; });
+  var sid = q.s || '', days = Math.max(1, Math.round(nz(q.d) || 7)), all = q.all === '1';
+  var h = '<div class="card"><p class="mu" style="margin:0 0 8px">Pilih supplier. Muncul produk yang biasa dipesan dari supplier itu, penjualannya ' + days + ' hari terakhir, dan stok sekarang. <b>Saran pesan = terjual − stok − yang sudah di-PO</b>, dalam satuan beli.</p><div class="fr">' +
+    fld('Supplier', '<select data-ch="plF" data-k="s">' + opt(sups.map(function (x) { return { v: x.id, l: x.name }; }), sid, 'Pilih supplier') + '</select>') +
+    fld('Rekap penjualan (hari ke belakang)', '<div class="row" style="gap:4px"><input type="number" min="1" step="1" value="' + days + '" data-ch="plF" data-k="d" style="width:70px">' + [3, 7, 14, 30].map(function (n) { return '<button class="btn ' + (n === days ? '' : 'o ') + 'sm" data-act="plDays" data-n="' + n + '">' + n + '</button>'; }).join('') + '</div>') + '</div>' +
+    (sid ? '<label style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" data-ch="plF" data-k="all"' + (all ? ' checked' : '') + ' style="width:auto"> Tampilkan juga produk lain (belum pernah dipesan dari supplier ini)</label>' : '') + '</div>';
+  if (!sid) return h + empty('Pilih supplier dulu');
+  var rows = plData(sid, days, all), sup = DB.get('suppliers', sid);
+  if (!rows.length) return h + '<div class="card">' + empty('Belum ada pembelian dari ' + esc(sup.name) + '. Centang "Tampilkan juga produk lain" untuk memilih produk.') + '</div>';
+  var cost = canCost();
+  h += '<div class="card flat"><div class="tw"><table class="stack" id="plT"><tr><th>Produk</th><th class="num">Terjual ' + days + ' hari</th><th class="num">Stok sekarang</th><th class="num">Sudah di-PO</th><th class="num">Kurang</th><th>Pesan</th>' + (cost ? '<th class="num">Harga terakhir</th><th class="num">Subtotal</th>' : '') + '</tr>';
+  rows.forEach(function (r) {
+    var p = r.p, q0 = PL.qty[p.id] != null ? PL.qty[p.id] : r.sug, pr = r.price * r.u.f;
+    h += '<tr><td class="stH"><b>' + esc(p.name) + '</b><div class="mu" style="font-size:12px">' + (r.n ? 'dipesan ' + r.n + '× dari supplier ini' : 'belum pernah dari supplier ini') + (r.days != null ? ' · stok cukup ±' + num(Math.floor(r.days)) + ' hari' : r.sold ? '' : ' · tidak ada penjualan') + '</div></td>' +
+      '<td class="num" data-l="Terjual ' + days + ' hari">' + esc(fmtQty(p, r.sold)) + '<div class="mu" style="font-size:12px">±' + num(Math.round(r.sold / days / r.u.f * 10) / 10) + ' ' + esc(r.u.n) + '/hari</div></td>' +
+      '<td class="num" data-l="Stok sekarang">' + esc(fmtQty(p, r.stock)) + '</td>' +
+      '<td class="num" data-l="Sudah di-PO">' + (r.po ? esc(fmtQty(p, r.po)) : '–') + '</td>' +
+      '<td class="num" data-l="Kurang">' + (r.need > 0 ? '<b class="bad">' + esc(fmtQty(p, r.need)) + '</b>' : '<span class="ok">cukup</span>') + '</td>' +
+      '<td data-l="Pesan"><div class="row" style="flex-wrap:nowrap;gap:4px"><input type="number" min="0" step="any" class="plQ" data-pid="' + p.id + '" value="' + (q0 || '') + '" placeholder="0" style="width:80px"><span class="mu">' + esc(r.u.n) + '</span></div>' + (r.sug ? '<div class="mu" style="font-size:12px">saran ' + num(r.sug) + ' ' + esc(r.u.n) + '</div>' : '') + '</td>' +
+      (cost ? '<td class="num" data-l="Harga terakhir">' + (pr ? rp(pr) + '<div class="mu" style="font-size:12px">/' + esc(r.u.n) + '</div>' : '–') + '</td><td class="num plSub" data-l="Subtotal" data-pr="' + pr + '">' + rp(nz(q0) * pr) + '</td>' : '') + '</tr>';
+  });
+  h += '</table></div>' + (cost ? '<div class="row end" style="margin-top:8px"><span>Perkiraan total: <b id="plTot">' + rp(sum(rows, function (r) { return nz(PL.qty[r.p.id] != null ? PL.qty[r.p.id] : r.sug) * r.price * r.u.f; })) + '</b></span></div>' : '') +
+    '<div class="row end" style="flex-wrap:wrap;margin-top:8px"><button class="btn o" data-act="plReset">↺ Pakai saran</button><button class="btn o" data-act="plCopy">📋 Salin pesanan</button>' +
+    (sup.wa ? '<button class="btn o" data-act="plWa">💬 Kirim ke ' + esc(sup.name) + '</button>' : '<button class="btn o" data-act="plWa">💬 Kirim ke WhatsApp</button>') +
+    (isBoss() ? '<button class="btn" data-act="plPO">Buat Purchase Order →</button>' : '') + '</div>' +
+    '<p class="mu" style="font-size:12px;margin:8px 0 0">Jumlah "Pesan" bisa diubah. Produk dengan jumlah 0 tidak ikut dipesan. Penjualan dihitung dari semua nota (kecuali dibatalkan), termasuk penjualan satuan kecil (kg, liter, butir) yang diambil dari satuan besar.</p></div>';
+  setTimeout(function () {
+    document.querySelectorAll('.plQ').forEach(function (x) { x.oninput = function () { PL.qty[x.dataset.pid] = x.value === '' ? 0 : nz(x.value); var td = x.closest('tr').querySelector('.plSub'); if (td) td.textContent = rp(nz(x.value) * nz(td.dataset.pr)); var t = 0; document.querySelectorAll('.plQ').forEach(function (y) { var s2 = y.closest('tr').querySelector('.plSub'); if (s2) t += nz(y.value) * nz(s2.dataset.pr); }); if ($('plTot')) $('plTot').textContent = rp(t); }; });
+  }, 0);
+  return h;
+}
+ACT.plF = function (el) {
+  var o = {}, k = el.dataset.k; o[k] = el.type === 'checkbox' ? (el.checked ? '1' : '') : el.value;
+  if (k === 's') PL.qty = {};
+  go(link('purchases', Object.assign({}, CUR.q, { tab: 'pesan' }, o)));
+};
+ACT.plDays = function (el) { go(link('purchases', Object.assign({}, CUR.q, { tab: 'pesan', d: el.dataset.n }))); };
+ACT.plReset = function () { PL.qty = {}; rerender(); };
+function plItems() {
+  var sid = CUR.q.s, rows = plData(sid, Math.max(1, Math.round(nz(CUR.q.d) || 7)), CUR.q.all === '1'), out = [];
+  rows.forEach(function (r) { var el = document.querySelector('.plQ[data-pid="' + r.p.id + '"]'), q = el ? nz(el.value) : 0; if (q > 0) out.push({ r: r, qty: q }); });
+  return out;
+}
+function plText() {
+  var sup = DB.get('suppliers', CUR.q.s) || {}, it = plItems();
+  return 'Assalamualaikum ' + (sup.contact || sup.name || '') + ', ' + S().storeName + ' ingin memesan:\n' + it.map(function (x) { return '- ' + x.r.p.name + ': ' + num(x.qty) + ' ' + x.r.u.n; }).join('\n') + '\n\nMohon info ketersediaan & total harganya. Terima kasih 🙏';
+}
+ACT.plCopy = function () {
+  if (!plItems().length) return toast('Belum ada jumlah pesanan', true);
+  var t = plText();
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('Pesanan disalin'); }, function () { modal('Salin pesanan', '<textarea style="width:100%;height:240px">' + esc(t) + '</textarea>'); });
+};
+ACT.plWa = function () {
+  if (!plItems().length) return toast('Belum ada jumlah pesanan', true);
+  var sup = DB.get('suppliers', CUR.q.s) || {}, t = plText();
+  window.open(sup.wa ? waLink(sup.wa, t) : waShare(t), '_blank');
+};
+ACT.plPO = function () {
+  var it = plItems(); if (!it.length) return toast('Belum ada jumlah pesanan', true);
+  PU = { id: '', supId: CUR.q.s, items: it.map(function (x) { return { pid: x.r.p.id, unit: x.r.u.n, qty: x.qty, price: r2(x.r.price * x.r.u.f) || '', exp: '' }; }), extra: {}, disc: 0, note: 'Dari rencana pesan (' + (CUR.q.d || 7) + ' hari)', payAmt: 0, payAcc: accFor('transfer'), dueDate: '' };
+  puForm();
+  toast('Periksa lalu tekan "Simpan sebagai PO". Saat barang datang, buka PO → Terima barang.');
+};

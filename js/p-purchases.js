@@ -4,9 +4,9 @@ page('purchases', {
   top: function () { return '<button class="btn a" data-act="puNew">+ Pembelian</button>'; },
   render: function (q) {
     var t = q.tab || 'list', ap = L.payables();
-    var h = tabs('purchases', t, [['list', 'Pembelian'], ['po', 'Purchase Order'], ['utang', 'Utang supplier (' + ap.length + ')'], ['sup', 'Supplier & warga'], ['retur', 'Retur']]);
+    var h = tabs('purchases', t, [['list', 'Pembelian'], ['pesan', '📋 Rencana pesan'], ['po', 'Purchase Order'], ['utang', 'Utang supplier (' + ap.length + ')'], ['sup', 'Supplier & warga'], ['retur', 'Retur']]);
     if (q.auto && t === 'po') { setTimeout(function () { puAutoPO(); go(link('purchases', { tab: 'po' })); }, 0); }
-    return h + ({ list: puList, po: puPO, utang: puDebts, sup: supList, retur: puReturns }[t] || puList)(q);
+    return h + ({ list: puList, pesan: puPlan, po: puPO, utang: puDebts, sup: supList, retur: puReturns }[t] || puList)(q);
   }
 });
 function puStatus(p) {

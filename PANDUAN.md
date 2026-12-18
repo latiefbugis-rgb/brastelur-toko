@@ -555,3 +555,12 @@ Tercatat otomatis: rekening +215.000, laci −15.000 ("Ongkir dibayar tunai ke k
 - Cara rapi (owner): batalkan nota, lalu input ulang dengan **Kurir luar**.
 
 Setiap topik panduan di aplikasi sekarang punya tombol **💬 Bagikan ke WhatsApp** dan **📋 Salin teks tutorial**.
+
+## Rencana pesan ke supplier
+
+Buka **Pembelian → 📋 Rencana pesan**:
+1. Pilih supplier. Produk yang biasa dipesan dari supplier itu langsung muncul (centang "Tampilkan juga produk lain" untuk produk lain).
+2. Atur jumlah hari rekap penjualan (ketik, atau tekan 3/7/14/30).
+3. Tabel menampilkan Terjual, Stok sekarang, Sudah di-PO, dan **Kurang = terjual − stok − sudah di-PO**.
+4. Kolom **Pesan** terisi saran dalam satuan beli dan bisa diubah.
+5. Kirim ke WhatsApp supplier, salin, atau **Buat Purchase Order**.

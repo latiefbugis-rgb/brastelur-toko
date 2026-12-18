@@ -276,6 +276,15 @@ G('umur', 'Barang', 'Umur stok: barang terlalu lama', 'boss', 'inventory',
   '<li><b>🐢 Lambat</b>: dengan kecepatan jual 30 hari terakhir, stok baru habis setelah lewat umur ideal. Kurangi jumlah pembelian berikutnya.</li>' +
   '<li>Ketuk nama produk untuk melihat umur tiap kiriman. Barang lama yang sudah rusak/habis dicatat lewat Lapor rusak atau Stock opname.</li></ul>' +
   '<p class="mu">Peringatan juga muncul di dashboard dan angka merah di menu Persediaan.</p>');
+G('rencana-pesan', 'Barang', 'Rencana pesan ke supplier (berdasarkan penjualan)', 'boss', 'purchases',
+  '<p>Menghitung berapa yang perlu dipesan dari <b>penjualan beberapa hari terakhir dikurangi stok</b>.</p>' +
+  '<ol><li>Buka <b>Pembelian → 📋 Rencana pesan</b>.</li>' +
+  '<li>Pilih <b>Supplier</b>. Muncul produk yang biasa dipesan dari supplier itu, yang paling sering di atas. Centang <b>Tampilkan juga produk lain</b> kalau ingin menambah produk yang belum pernah dipesan dari supplier itu.</li>' +
+  '<li>Atur <b>Rekap penjualan</b>: ketik jumlah hari, atau tekan 3 / 7 / 14 / 30.</li>' +
+  '<li>Lihat kolomnya: <b>Terjual</b> (dan rata-rata per hari), <b>Stok sekarang</b>, <b>Sudah di-PO</b> (pesanan yang belum datang), dan <b>Kurang</b> = terjual − stok − sudah di-PO.</li>' +
+  '<li>Kolom <b>Pesan</b> terisi saran dalam satuan beli (misal rak/karung), dibulatkan ke atas. Ubah sesuai kebutuhan. Isi 0 kalau tidak dipesan.</li>' +
+  '<li>Lalu pilih: <b>💬 Kirim ke supplier</b> (teks pesanan ke WhatsApp), <b>📋 Salin pesanan</b>, atau <b>Buat Purchase Order</b> (cek harga, lalu Simpan sebagai PO). Saat barang datang: Purchase Order → <b>Terima barang</b>.</li></ol>' +
+  '<p class="mu">Penjualan dihitung dari semua nota yang tidak dibatalkan, termasuk penjualan satuan kecil (kg, liter, butir) dari produk yang sama. "Stok cukup ±X hari" = stok sekarang ÷ rata-rata terjual per hari.</p>');
 G('uang-muka', 'Barang', 'Uang muka / pre-order ke supplier', 'boss', 'purchases',
   '<p>Dipakai kalau toko <b>membayar dulu</b>, lalu supplier mengirim barangnya bertahap. Contoh: bayar Rp8.000.000 untuk 500 rak telur, datang 100 rak per kiriman.</p>' +
   '<h4>1. Saat membayar di awal</h4><ol><li>Buka <b>Pembelian → Utang supplier</b>.</li><li>Di kartu <b>💰 Uang muka / pre-order</b>, tekan <b>+ Bayar uang muka</b>.</li><li>Pilih supplier dan akun pembayaran (misal BRI Toko).</li><li>Boleh isi pesanannya: produk, satuan <b>rak</b>, jumlah <b>500</b>, harga <b>16.000</b>. Jumlah uang muka terisi otomatis Rp8.000.000.</li><li>Simpan.</li></ol>' +
