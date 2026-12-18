@@ -505,7 +505,9 @@ page('panduan', {
       if (g) {
         var prev = list[i - 1], next = list[i + 1];
         return '<div class="card" style="max-width:820px"><div class="row"><a class="btn o sm" href="' + link('panduan', q.pg ? { pg: q.pg } : {}) + '">← Semua panduan</a><span class="sp"></span><span class="tag">' + esc(g.cat) + '</span></div>' +
-          '<h2 style="margin:12px 0 8px">' + esc(g.title) + '</h2><div class="guide">' + g.html + '</div>' +
+          '<h2 style="margin:12px 0 8px">' + esc(g.title) + '</h2>' +
+          '<div class="row" style="margin:0 0 10px;gap:6px"><a class="btn g sm" target="_blank" rel="noopener" href="' + esc(waShare(guideText(g))) + '">💬 Bagikan ke WhatsApp</a><button class="btn o sm" data-act="guideCopy" data-id="' + g.id + '">📋 Salin</button></div>' +
+          '<div class="guide">' + g.html + '</div>' +
           '<div class="row" style="margin-top:12px"><a class="btn g sm" target="_blank" rel="noopener" href="' + esc(waShare(guideText(g))) + '">💬 Bagikan ke WhatsApp</a><button class="btn o sm" data-act="guideCopy" data-id="' + g.id + '">📋 Salin teks tutorial</button></div>' +
           (g.pg && PAGES[g.pg] && can(g.pg) && g.pg !== 'panduan' ? '<p style="margin-top:14px"><a class="btn" href="#/' + g.pg + '">Buka menu ' + esc(PAGES[g.pg].title) + ' →</a></p>' : '') +
           '<div class="row" style="margin-top:16px;border-top:1px solid var(--line);padding-top:10px">' + (prev ? '<a href="' + link('panduan', { t: prev.id }) + '">← ' + esc(prev.title) + '</a>' : '') + '<span class="sp"></span>' + (next ? '<a href="' + link('panduan', { t: next.id }) + '">' + esc(next.title) + ' →</a>' : '') + '</div></div>';
