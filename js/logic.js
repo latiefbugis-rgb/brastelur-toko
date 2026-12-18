@@ -186,12 +186,14 @@ L.calcSale = function (d) {
   var after = Math.max(0, r2(sub - disc - promoDisc)), tax = Math.round(after * nz(S().taxRate) / 100), total = Math.round(after + tax);
   var paidIn = sum(d.pays || [], function (x) { return x.amt; }), cashIn = sum((d.pays || []).filter(function (x) { return x.m === 'tunai'; }), function (x) { return x.amt; });
   // uang di luar harga barang yang ikut dibayar pelanggan: ongkir & uang tunai yang diminta pelanggan (keluar dari laci)
-  var x = d.extra || {}, ongkir = r2(nz(x.ongkir)), tunaiOut = r2(nz(x.tunai)), extraIn = r2(ongkir + tunaiOut);
+  var x = d.extra || {}, ongkir = r2(nz(x.ongkir)), tunaiOut = r2(nz(x.tunai)), extraIn = r2(ongkir + tunaiOut), goods = total, ongTempo = 0;
+  // ongkir pengantar toko pada penjualan tempo: ikut masuk tagihan (piutang) pelanggan
+  if (x.ongkirMode === 'toko' && ongkir > 0 && d.custId && paidIn < total + extraIn) { ongTempo = ongkir; total = r2(total + ongkir); extraIn = tunaiOut; }
   var change = Math.max(0, Math.min(cashIn, paidIn - extraIn - total)), paid = Math.max(0, Math.min(total, paidIn - extraIn - change)), due = r2(total - paid);
   var hpp = r2(sum(items, function (x) { return x.cost; })), ref = DB.get('customers', d.refId);
   var commission = ref ? Math.round((total - tax) * nz(ref.rate) / 100) : 0;
   return { items: items, subtotal: r2(sub), disc: disc, promo: promo ? promo.code : '', promoId: promo ? promo.id : '', promoDisc: promoDisc, tax: tax, total: total, paidIn: paidIn, change: change, paid: paid, due: due,
-    hpp: hpp, profit: r2(total - tax - hpp), commission: commission, cust: cust, ref: ref,
+    hpp: hpp, profit: r2(total - tax - hpp), goods: goods, ongTempo: ongTempo, commission: commission, cust: cust, ref: ref,
     ongkir: ongkir, ongkirMode: x.ongkirMode === 'toko' ? 'toko' : 'kurir', tunaiOut: tunaiOut, extraIn: extraIn, cashOut: r2(tunaiOut + (x.ongkirMode === 'toko' ? 0 : ongkir)), toPay: r2(total + extraIn) };
 };
 L.saveSale = function (d) {
@@ -208,10 +210,10 @@ L.saveSale = function (d) {
   pays.forEach(function (x) { if (ch > 0 && x.m === 'tunai') { var k = Math.min(ch, x.amt); x.amt = r2(x.amt - k); ch -= k; } });
   // ongkir & uang tunai untuk pelanggan diambil dari pembayaran transfer/QRIS, lalu tunainya keluar dari laci
   var outSrc = [], ongSrc = [], left = c.cashOut;
-  if (c.extraIn > 0 && paidAfterChange(pays) < c.extraIn) throw new Error('Pembayaran belum mencakup ongkir / uang tunai untuk pelanggan (' + rp(c.extraIn) + ')');
+  if (c.extraIn > 0 && paidAfterChange(pays) < c.extraIn) throw new Error('Pembayaran belum mencakup ' + (c.ongkir && !c.ongTempo ? (c.ongkirMode === 'kurir' ? 'ongkir kurir (dibayar tunai dari laci)' : 'ongkir') : 'uang tunai untuk pelanggan') + ' ' + rp(c.extraIn) + (c.ongkir && c.ongkirMode === 'kurir' && !c.ongTempo ? '. Untuk tempo, pilih Ongkir untuk: Pengantar toko, atau minta ongkirnya dibayar dulu.' : c.ongkir && !c.cust ? '. Untuk tempo, pilih pelanggan dulu.' : ''));
   pays.forEach(function (x) { if (left > 0 && x.m !== 'tunai') { var k = Math.min(left, x.amt); x.amt = r2(x.amt - k); left = r2(left - k); outSrc.push({ m: x.m, acc: x.acc, amt: k }); } });
   if (left > 0) throw new Error('Uang tunai yang keluar dari laci (' + rp(c.cashOut) + ') harus dibayar pelanggan lewat transfer/QRIS, bukan tunai.');
-  var ongLeft = c.ongkirMode === 'toko' ? c.ongkir : 0;
+  var ongLeft = c.ongkirMode === 'toko' && !c.ongTempo ? c.ongkir : 0;
   pays.slice().sort(function (a, b) { return (a.m === 'tunai') - (b.m === 'tunai'); }).forEach(function (x) { if (ongLeft > 0) { var k = Math.min(ongLeft, x.amt); x.amt = r2(x.amt - k); ongLeft = r2(ongLeft - k); ongSrc.push({ m: x.m, acc: x.acc, amt: k }); } });
   var laciAcc = (d.extra && d.extra.laci) || accFor('tunai');
   if (c.cashOut > 0 && !laciAcc) throw new Error('Belum ada akun laci kasir');
@@ -220,7 +222,7 @@ L.saveSale = function (d) {
   var sale = { no: no, date: now, branch: branch(), channel: d.channel || 'Toko', custId: c.cust ? c.cust.id : '', custName: c.cust ? c.cust.name : (d.custName || ''), refId: c.ref ? c.ref.id : '', refName: c.ref ? c.ref.name : '',
     tier: d.tier || 'retail', items: c.items, subtotal: c.subtotal, disc: c.disc, promo: c.promo, promoDisc: c.promoDisc, tax: c.tax, total: c.total, pays: pays, change: c.change, paid: c.paid, due: c.due,
     dueDate: c.due > 0 ? (d.dueDate || now + 14 * DAY) : 0, hpp: c.hpp, profit: c.profit, commission: c.commission, points: pts, status: 'ok', note: d.note || '', ship: d.ship || null,
-    extra: c.extraIn > 0 ? { ongkir: c.ongkir, ongkirMode: c.ongkirMode, ongkirNote: (d.extra || {}).ongkirNote || '', tunai: c.tunaiOut, cashOut: c.cashOut, laci: c.cashOut ? laciAcc : '', paidTotal: r2(c.paid + c.extraIn), src: outSrc.concat(ongSrc) } : null, by: ME.email, byName: ME.name, returned: 0, retCost: 0 };
+    ongTempo: c.ongTempo || 0, extra: c.extraIn > 0 || c.ongTempo ? { ongkir: c.ongkir, ongkirMode: c.ongkirMode, ongkirNote: (d.extra || {}).ongkirNote || '', tunai: c.tunaiOut, cashOut: c.cashOut, laci: c.cashOut ? laciAcc : '', paidTotal: r2(c.paid + c.extraIn), src: outSrc.concat(ongSrc) } : null, by: ME.email, byName: ME.name, returned: 0, retCost: 0 };
   var ctx = L.ctx();
   c.items.forEach(function (it) {
     if (hist) { ops.push({ t: 'upd', c: 'products', id: it.pid, d: { soldQty: DB.inc(it.base), lastSold: Math.max(now, nz(prod(it.pid).lastSold)) } }); return; } // data lama: stok sudah dihitung di stok awal

@@ -212,7 +212,7 @@ ACT.posPay = function () {
 function posPayModal() {
   var c = L.calcSale(posDraft());
   var h = '<div class="tot" style="text-align:center;font-size:32px">' + rp(c.toPay) + '</div>' +
-    (c.extraIn ? '<div class="mu" style="text-align:center">Barang ' + rp(c.total) + (c.ongkir ? ' + ongkir ' + rp(c.ongkir) : '') + (c.tunaiOut ? ' + uang tunai untuk pelanggan ' + rp(c.tunaiOut) : '') + '</div>' : '') +
+    (c.extraIn || c.ongTempo ? '<div class="mu" style="text-align:center">Barang ' + rp(c.goods) + (c.ongkir ? ' + ongkir ' + rp(c.ongkir) + (c.ongTempo ? ' (ikut tagihan tempo)' : '') : '') + (c.tunaiOut ? ' + uang tunai untuk pelanggan ' + rp(c.tunaiOut) : '') + '</div>' : '') +
     '<div class="pays" style="margin-top:12px">';
   POS.pays.forEach(function (x, i) {
     h += '<div class="pr2"><select data-ch="payRow" data-i="' + i + '" data-k="m">' + opt(PAY_METHODS, x.m) + '</select><select data-ch="payRow" data-i="' + i + '" data-k="acc" title="' + (x.m === 'transfer' ? 'Rekening tujuan transfer' : 'Masuk ke akun') + '">' + opt(accsFor(x.m).map(function (a) { return { v: a.id, l: a.name }; }), x.acc) + '</select>' +
@@ -248,7 +248,7 @@ function posPayModal() {
 }
 function payInfo() {
   var c = L.calcSale(posDraft()), h = '';
-  if ($('payXInfo')) $('payXInfo').innerHTML = c.cashOut > 0 ? '💵 Keluarkan <b>' + rp(c.cashOut) + '</b> tunai dari laci' + (c.ongkir && c.ongkirMode === 'kurir' ? ' (ongkir ' + rp(c.ongkir) + ' untuk kurir' + (c.tunaiOut ? ', ' + rp(c.tunaiOut) + ' untuk pelanggan' : '') + ')' : c.tunaiOut ? ' untuk pelanggan' : '') + '. Pastikan dana transfer/QRIS <b>' + rp(c.toPay) + '</b> sudah masuk. Tidak dihitung sebagai omzet maupun biaya.' : (c.ongkir ? 'Ongkir ' + rp(c.ongkir) + ' dicatat sebagai pemasukan ongkir toko.' : '');
+  if ($('payXInfo')) $('payXInfo').innerHTML = c.cashOut > 0 ? '💵 Keluarkan <b>' + rp(c.cashOut) + '</b> tunai dari laci' + (c.ongkir && c.ongkirMode === 'kurir' ? ' (ongkir ' + rp(c.ongkir) + ' untuk kurir' + (c.tunaiOut ? ', ' + rp(c.tunaiOut) + ' untuk pelanggan' : '') + ')' : c.tunaiOut ? ' untuk pelanggan' : '') + '. Pastikan dana transfer/QRIS <b>' + rp(c.toPay) + '</b> sudah masuk. Tidak dihitung sebagai omzet maupun biaya.' : (c.ongTempo ? 'Ongkir ' + rp(c.ongkir) + ' <b>ikut masuk tagihan tempo</b> pelanggan (pemasukan ongkir toko).' : c.ongkir ? 'Ongkir ' + rp(c.ongkir) + ' dicatat sebagai pemasukan ongkir toko.' + (c.ongkirMode === 'toko' && !POS.custId ? ' Untuk bayar nanti (tempo), pilih pelanggan dulu.' : '') : '');
   if (c.change > 0) h = '<div class="alert ok">Kembalian: <b>' + rp(c.change) + '</b></div>';
   else if (c.due > 0) {
     h = '<div class="alert ' + (POS.custId ? '' : 'bad') + '">Kurang <b>' + rp(c.due) + '</b> → dicatat sebagai <b>piutang (tempo)</b>' + (POS.custId ? '' : '. Pilih pelanggan dulu di keranjang.') + '</div>';
@@ -369,8 +369,8 @@ function receiptHTML(s) {
 function receiptText(s) {
   var st = S(), t = '*' + st.storeName + '*\n' + s.no + '\n' + fdt(s.date) + '\n\n';
   s.items.forEach(function (it) { t += it.name + '\n  ' + num(it.qty) + ' ' + it.unit + ' x ' + rp(it.price) + ' = ' + rp(it.sub) + '\n'; });
-  t += '\nSubtotal: ' + rp(s.subtotal) + (s.disc + nz(s.promoDisc) ? '\nDiskon: -' + rp(s.disc + nz(s.promoDisc)) : '') + (s.tax ? '\n' + st.taxName + ': ' + rp(s.tax) : '') + '\n*TOTAL: ' + rp(s.total) + '*\n';
-  if (s.extra) t += (s.extra.ongkir ? 'Ongkir: ' + rp(s.extra.ongkir) + '\n' : '') + (s.extra.tunai ? 'Uang tunai diterima: ' + rp(s.extra.tunai) + '\n' : '') + '*TOTAL BAYAR: ' + rp(s.total + nz(s.extra.ongkir) + nz(s.extra.tunai)) + '*\n';
+  t += '\nSubtotal: ' + rp(s.subtotal) + (s.disc + nz(s.promoDisc) ? '\nDiskon: -' + rp(s.disc + nz(s.promoDisc)) : '') + (s.tax ? '\n' + st.taxName + ': ' + rp(s.tax) : '') + '\n*TOTAL: ' + rp(s.total - nz(s.ongTempo)) + '*\n';
+  if (s.extra) t += (s.extra.ongkir ? 'Ongkir: ' + rp(s.extra.ongkir) + '\n' : '') + (s.extra.tunai ? 'Uang tunai diterima: ' + rp(s.extra.tunai) + '\n' : '') + '*TOTAL BAYAR: ' + rp(s.total - nz(s.ongTempo) + nz(s.extra.ongkir) + nz(s.extra.tunai)) + '*\n';
   salePaysShown(s).forEach(function (x) { t += x.m.toUpperCase() + ': ' + rp(x.amt) + '\n'; });
   if (s.due > 0) t += '*Sisa tempo: ' + rp(s.due) + '* (jatuh tempo ' + fdate(s.dueDate) + ')\n';
   return t + '\n' + st.receiptFooter;
@@ -464,9 +464,9 @@ function saleDetail(id) {
   var h = '<div class="row"><div><b>' + esc(s.no) + '</b> ' + saleStatus(s) + '<div class="mu">' + fdt(s.date) + ' · ' + esc(s.channel) + ' · ' + esc(s.custName || 'Umum') + (s.refName ? ' · via ' + esc(s.refName) : '') + ' · kasir ' + esc(s.byName || s.by) + '</div></div></div>';
   h += '<div class="tw"><table style="margin-top:8px"><tr><th>Barang</th><th class="num">Jumlah</th><th class="num">Harga</th><th class="num">Subtotal</th>' + (cost ? '<th class="num">HPP</th>' : '') + '</tr>';
   s.items.forEach(function (it) { h += '<tr><td>' + esc(it.name) + '</td><td class="num">' + num(it.qty) + ' ' + esc(it.unit) + '</td><td class="num">' + rp(it.price) + (it.disc ? '<div class="mu">-' + rp(it.disc) + '</div>' : '') + '</td><td class="num">' + rp(it.sub) + '</td>' + (cost ? '<td class="num">' + rp(it.cost) + '</td>' : '') + '</tr>'; });
-  h += '</table></div><table><tr><td>Total</td><td class="num"><b>' + rp(s.total) + '</b></td></tr>' + (cost ? '<tr><td>Laba kotor</td><td class="num">' + rp(s.profit) + '</td></tr>' : '') +
+  h += '</table></div><table><tr><td>Total' + (s.ongTempo ? ' (termasuk ongkir ' + rp(s.ongTempo) + ')' : '') + '</td><td class="num"><b>' + rp(s.total) + '</b></td></tr>' + (cost ? '<tr><td>Laba kotor</td><td class="num">' + rp(s.profit) + '</td></tr>' : '') +
     (s.commission ? '<tr><td>Komisi ' + esc(s.refName) + '</td><td class="num">' + rp(s.commission) + '</td></tr>' : '') +
-    (s.extra ? (s.extra.ongkir ? '<tr><td>Ongkir (' + (s.extra.ongkirMode === 'toko' ? 'pemasukan toko' : 'dibayar tunai ke kurir dari laci') + ')' + (s.extra.ongkirNote ? ' · ' + esc(s.extra.ongkirNote) : '') + '</td><td class="num">' + rp(s.extra.ongkir) + '</td></tr>' : '') +
+    (s.extra ? (s.extra.ongkir ? '<tr><td>Ongkir (' + (s.extra.ongkirMode === 'toko' ? (s.ongTempo ? 'pemasukan toko, ikut tagihan tempo' : 'pemasukan toko') : 'dibayar tunai ke kurir dari laci') + ')' + (s.extra.ongkirNote ? ' · ' + esc(s.extra.ongkirNote) : '') + '</td><td class="num">' + rp(s.extra.ongkir) + '</td></tr>' : '') +
       (s.extra.tunai ? '<tr><td>Uang tunai diberikan ke pelanggan dari laci</td><td class="num">' + rp(s.extra.tunai) + '</td></tr>' : '') : '') +
     salePaysShown(s).map(function (p) { return '<tr><td>' + p.m.toUpperCase() + ' → ' + esc(accName(p.acc)) + '</td><td class="num">' + rp(p.amt) + '</td></tr>'; }).join('') +
     (s.due > 0 ? '<tr><td class="warn">Sisa piutang (jatuh tempo ' + fdate(s.dueDate) + ')</td><td class="num warn">' + rp(s.due) + '</td></tr>' : '') +
