@@ -132,7 +132,7 @@ function puForm(fromPO) {
     h += '<tr><td><select class="piP" data-ch="puChange" style="min-width:160px">' + opt(ps.map(function (x) { return { v: x.id, l: x.name }; }), it.pid, 'Pilih produk') + '</select></td>' +
       '<td><input type="number" step="any" class="piQ" value="' + esc(it.qty) + '" data-ch="puChange" style="width:80px"></td>' +
       '<td><select class="piU" data-ch="puChange">' + (p ? opt(unitsOf(p).map(function (u) { return u.n + (u.f !== 1 ? ' (' + num(u.f) + ' ' + baseUnit(p) + ')' : ''); }).map(function (l, j) { return { v: unitsOf(p)[j].n, l: l }; }), it.unit) : '') + '</select></td>' +
-      '<td><input type="number" step="500" class="piR" value="' + esc(it.price) + '" data-ch="puChange" style="width:110px">' + (last ? '<div class="mu">terakhir ' + rp(last) + '</div>' : '') + '</td>' +
+      '<td><input type="number" step="500" class="piR" value="' + esc(it.price) + '" data-ch="puChange" style="width:110px">' + (last ? '<div class="mu">terakhir ' + rp(last) + '</div>' : '') + puPlanHint(it, p) + '</td>' +
       '<td><input type="date" class="piE" value="' + esc(it.exp) + '" style="width:140px"></td><td class="num">' + rp(nz(it.qty) * nz(it.price)) + '</td><td><button class="icon" data-act="puDel" data-i="' + i + '">✕</button></td></tr>';
   });
   h += '</table></div><div class="row"><button class="btn o sm" data-act="puAdd">+ Barang</button><button class="btn o sm" data-act="puOcr">📷 Baca foto nota</button></div>';
@@ -161,7 +161,7 @@ function puRead() {
     var r = rows[i], pid = r.querySelector('.piP').value, p = prod(pid), unit = r.querySelector('.piU').value, prev = PU._prev && PU._prev[i - 1];
     if (p && (!unit || (prev && prev.pid !== pid))) unit = p.buyUnit || unitsOf(p)[unitsOf(p).length - 1].n;
     var price = r.querySelector('.piR').value;
-    if (p && (price === '' || (prev && (prev.pid !== pid || prev.unit !== unit)))) price = p.lastBuy ? r2(nz(p.lastBuy) * unitOf(p, unit).f) : price;
+    if (p && (price === '' || (prev && (prev.pid !== pid || prev.unit !== unit)))) { var pp = puPlanFor(PU.supId, pid)[0]; price = pp ? r2(pp.price / (nz(pp.e.plan.f) || 1) * unitOf(p, unit).f) : p.lastBuy ? r2(nz(p.lastBuy) * unitOf(p, unit).f) : price; }
     PU.items.push({ pid: pid, unit: unit, qty: r.querySelector('.piQ').value, price: price, exp: r.querySelector('.piE').value });
   }
   PU._prev = PU.items.map(function (x) { return { pid: x.pid, unit: x.unit }; });
@@ -259,6 +259,14 @@ function dpPlans(sp) {
     var need = nz(pl.qty) * f, take = Math.min(need, pool[pl.pid]); pool[pl.pid] = r2(pool[pl.pid] - take);
     return { e: e, p: p, qty: nz(pl.qty), unit: pl.unit || (p ? baseUnit(p) : ''), price: nz(pl.price), got: r2(take / f), rest: r2(Math.max(0, nz(pl.qty) - take / f)) };
   });
+}
+// pre-order aktif untuk produk ini di supplier ini (urut tahap)
+function puPlanFor(supId, pid) { var sp = DB.get('suppliers', supId); return sp && pid ? dpPlans(sp).filter(function (x) { return x.e.plan.pid === pid && x.rest > 0 && x.price; }) : []; }
+function puPlanHint(it, p) {
+  var pl = puPlanFor(PU.supId, it.pid); if (!pl.length || !p) return '';
+  var f = unitOf(p, it.unit).f, q = nz(it.qty) * f, first = pl[0], firstLeft = first.rest * (nz(first.e.plan.f) || 1);
+  return '<div class="mu" style="font-size:12px;color:var(--gold,#9a6b00)">📦 Pre-order: ' + pl.map(function (x) { return 'sisa <b>' + num(x.rest) + ' ' + esc(x.unit) + '</b> @' + rp(x.price); }).join(', lalu ') +
+    (q > firstLeft + 1e-9 && pl.length > 1 ? '<br>⚠️ Melebihi sisa tahap pertama. Pecah jadi 2 baris: ' + num(first.rest) + ' ' + esc(first.unit) + ' @' + rp(first.price) + ' + sisanya @' + rp(pl[1].price) + '.' : '') + '</div>';
 }
 function dpCard() {
   var sps = DB.all('suppliers').filter(function (x) { return nz(x.dp) > 0.5 || dpPlans(x).some(function (pl) { return pl.rest > 0; }); });
