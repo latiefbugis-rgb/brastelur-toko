@@ -409,7 +409,9 @@ function posHistory(q) {
 function posShiftBanner() {
   var dr = accs().filter(function (a) { return a.type === 'laci'; }); if (!dr.length) return '';
   var open = DB.all('shifts').filter(function (s) { return !s.closed; });
-  if (open.length) { var o = open[0]; return '<div class="mu" style="font-size:13px;margin:-4px 0 8px">🟢 Shift berjalan: <b>' + esc(o.byName || o.by || '') + '</b> sejak ' + fdt(o.date) + '</div>'; }
+  if (open.length) { var o = open[0];
+    if (o.by && ME.email && o.by !== ME.email) return '<div class="card" style="border-left:4px solid var(--gold);padding:8px 12px;font-size:13px">⚠️ Shift yang berjalan atas nama <b>' + esc(o.byName || o.by) + '</b> (sejak ' + fdt(o.date) + '). Transaksi Anda tetap tercatat atas nama <b>' + esc(ME.name || ME.email) + '</b>, tapi uangnya masuk ke laporan laci shift ' + esc(o.byName || o.by) + '.' + (isBoss() ? '' : ' Kalau sekarang giliran Anda, minta ' + esc(o.byName || o.by) + ' menekan <b>Laporan &amp; ganti shift</b> dulu.') + '</div>';
+    return '<div class="mu" style="font-size:13px;margin:-4px 0 8px">🟢 Shift berjalan: <b>' + esc(o.byName || o.by || '') + '</b> sejak ' + fdt(o.date) + '</div>'; }
   return '<div class="card" style="border-left:4px solid var(--gold);padding:10px 14px"><div class="row"><span style="flex:1">⚠️ <b>Laci belum dibuka.</b> Mulai shift dulu: hitung uang modal di laci, lalu isi jumlahnya.</span>' +
     '<button class="btn g" data-act="shOpen" data-acc="' + dr[0].id + '">Mulai shift</button></div></div>';
 }
