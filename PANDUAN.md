@@ -564,3 +564,12 @@ Buka **Pembelian → 📋 Rencana pesan**:
 3. Tabel menampilkan Terjual, Stok sekarang, Sudah di-PO, dan **Kurang = terjual − stok − sudah di-PO**.
 4. Kolom **Pesan** terisi saran dalam satuan beli dan bisa diubah.
 5. Kirim ke WhatsApp supplier, salin, atau **Buat Purchase Order**.
+
+## Cek setoran kasir (owner)
+
+Buka **Keuangan → 🔍 Cek setoran kasir** (tersedia juga tombol 🔍 di kartu setoran menunggu). Setiap shift dicek dari 3 sisi:
+- **Seharusnya di laci**: dihitung dari transaksi (modal awal + penjualan tunai + piutang tunai − pengeluaran laci − tunai keluar).
+- **Dihitung kasir**: uang besar + uang kecil saat tutup shift, dan selisihnya.
+- **Uang besar → diterima owner**: jumlah yang Anda hitung saat menekan Terima.
+
+Status ⚠️ muncul untuk: selisih laci, transfer/QRIS yang dicek kasir tidak cocok, setoran belum diterima, selisih saat diterima, dan pembatalan/retur nota. Filter per kasir dan "Hanya yang perlu dicek" tersedia. **Rincian** menampilkan daftar nota tunai, pengeluaran laci, dan pembatalan di shift itu.

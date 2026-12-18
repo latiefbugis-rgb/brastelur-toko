@@ -6,8 +6,8 @@ page('finance', {
   top: function () { return '<button class="btn a" data-act="cashNew" data-k="biaya">+ Pengeluaran</button>'; },
   render: function (q) {
     var t = q.tab || 'ringkas';
-    var h = tabs('finance', t, [['ringkas', 'Ringkasan'], ['kas', 'Kas masuk & keluar'], ['laci', 'Laci kasir'], ['simulasi', 'Simulasi saldo'], ['akun', 'Akun & rekonsiliasi'], ['pinjaman', 'Pinjaman'], ['mutasi', 'Cocokkan mutasi bank']]);
-    return h + ({ ringkas: finSummary, kas: finCash, laci: finDrawer, simulasi: finSim, akun: finAccounts, pinjaman: finLoans, mutasi: finMutasi }[t] || finSummary)(q);
+    var h = tabs('finance', t, [['ringkas', 'Ringkasan'], ['kas', 'Kas masuk & keluar'], ['laci', 'Laci kasir']].concat(isBoss() ? [['cek', '🔍 Cek setoran kasir']] : []).concat([['simulasi', 'Simulasi saldo'], ['akun', 'Akun & rekonsiliasi'], ['pinjaman', 'Pinjaman'], ['mutasi', 'Cocokkan mutasi bank']]));
+    return h + ({ ringkas: finSummary, kas: finCash, laci: finDrawer, cek: finCek, simulasi: finSim, akun: finAccounts, pinjaman: finLoans, mutasi: finMutasi }[t] || finSummary)(q);
   }
 });
 function finSummary() {
@@ -375,7 +375,7 @@ function depPendingCard() {
   if (!isBoss()) return '';
   var l = depPending();
   if (!l.length) return '<div class="card flat"><b>💵 Konfirmasi setoran kasir</b><p class="mu" style="margin:4px 0 0">Belum ada setoran yang menunggu. Setelah kasir menekan <b>Tutup shift</b> dan mengisi <b>uang besar</b> lebih dari Rp0, setorannya muncul di sini dengan tombol <b>Terima</b> untuk owner.</p></div>';
-  return '<div class="card" style="border-left:4px solid var(--gold)"><h3>💵 Setoran kasir menunggu diterima (' + l.length + ')</h3><p class="mu">Hitung uang yang diserahkan kasir, lalu tekan <b>Terima</b>. Kalau jumlahnya beda, selisihnya tercatat.</p><table>' +
+  return '<div class="card" style="border-left:4px solid var(--gold)"><div class="row"><h3 style="flex:1;margin:0">💵 Setoran kasir menunggu diterima (' + l.length + ')</h3><a class="btn o sm" href="' + link('finance', { tab: 'cek' }) + '">🔍 Cek setoran</a></div><p class="mu">Hitung uang yang diserahkan kasir, lalu tekan <b>Terima</b>. Kalau jumlahnya beda, selisihnya tercatat.</p><table>' +
     l.map(function (s) { return '<tr><td>' + esc(s.byName || s.by) + '<div class="mu">tutup ' + fdt(s.closeAt) + ' · ke ' + esc(accName(s.depositTo)) + '</div></td><td class="num"><b>' + rp(s.big) + '</b></td><td style="text-align:right"><button class="btn g sm" data-act="depRecv" data-id="' + s.id + '">✔ Terima</button></td></tr>'; }).join('') + '</table></div>';
 }
 ACT.depRecv = function (el) {

@@ -166,7 +166,8 @@ G('cek-kasir', 'Kasir', 'Owner: mengecek pencatatan kasir', 'boss', 'pos',
   '<li><b>Keuangan → Akun &amp; rekonsiliasi → Cocokkan saldo</b> tiap rekening dengan saldo asli. Selisih kecil wajar (biaya admin), selisih besar = ada transaksi terlewat.</li>' +
   '<li><b>Stock opname</b> untuk produk utama (telur, beras): stok fisik vs aplikasi. Selisih stok sering berarti barang keluar tanpa dicatat di kasir.</li></ul>' +
   '<p><b>Tanda yang perlu diperhatikan</b>: selisih laci berulang pada kasir yang sama · banyak transaksi dibatalkan · diskon tidak wajar · pengeluaran laci tanpa nota · penjualan tunai turun tapi stok tetap berkurang.</p>' +
-  '<p class="mu">Penilaian kerapian kasir bisa dicatat di <b>Karyawan → Penilaian kinerja</b>.</p>');
+  '<p class="mu">Penilaian kerapian kasir bisa dicatat di <b>Karyawan → Penilaian kinerja</b>.</p>' +
+  '<h4>Fitur Cek setoran kasir</h4><p>Buka <b>Keuangan → 🔍 Cek setoran kasir</b>. Setiap shift dicek dari 3 sisi: <b>Seharusnya di laci</b> (dari transaksi), <b>Dihitung kasir</b> (uang besar + kecil), dan <b>Uang besar → diterima</b> owner. Kolom Status menandai ⚠️ selisih laci, transfer/QRIS tidak cocok, setoran belum diterima, selisih saat diterima, dan pembatalan nota. Pilih <b>Tampilkan: Hanya yang perlu dicek</b> untuk melihat yang bermasalah saja. Tombol <b>Rincian</b> menampilkan hitungan laci, setoran, cek transfer/QRIS, daftar nota tunai, pengeluaran laci, dan pembatalan di shift itu.</p>');
 G('shift', 'Kasir', 'Buka & tutup shift (ganti kasir)', 'all', 'pos',
   '<p>Jam pergantian bebas: shift dimulai saat ditekan <b>Mulai shift</b> dan selesai saat ditekan <b>Tutup shift</b>. Satu shift sehari juga boleh.</p><ol>' +
   '<li><b>Login</b> dengan akun karyawan sendiri (di HP/tablet kasir), supaya namanya tercatat di setiap transaksi.</li>' +
