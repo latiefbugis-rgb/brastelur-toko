@@ -81,7 +81,7 @@ function rpProd(q, pr) {
   h += '<div class="card flat"><div class="tw"><table><tr><th>#</th><th>Produk</th><th class="num">Terjual</th><th class="num">Transaksi</th><th class="num">Omzet</th>' + (cost ? '<th class="num">HPP</th><th class="num">Laba</th><th class="num">Margin</th>' : '') + '</tr>';
   list.forEach(function (x, i) {
     var p = prod(x.pid);
-    h += '<tr><td>' + (i + 1) + '</td><td><b>' + esc(x.name) + '</b></td><td class="num">' + esc(fmtQty(p, x.qty)) + '</td><td class="num">' + x.tx + '</td><td class="num">' + rp(x.omzet) + '</td>' + (cost ? '<td class="num">' + rp(x.hpp) + '</td><td class="num">' + rp(x.profit) + '</td><td class="num ' + (x.margin < 0.05 ? 'bad' : '') + '">' + pct(x.margin) + '</td>' : '') + '</tr>';
+    h += '<tr><td>' + (i + 1) + '</td><td><b>' + esc(x.name) + '</b>' + (cost && isBoss() && p ? '<div><a href="#" data-act="rkFixCost" data-pid="' + x.pid + '" style="font-size:12px;white-space:nowrap">✏️ perbaiki modal</a></div>' : '') + '</td><td class="num">' + esc(fmtQty(p, x.qty)) + '</td><td class="num">' + x.tx + '</td><td class="num">' + rp(x.omzet) + '</td>' + (cost ? '<td class="num">' + rp(x.hpp) + '</td><td class="num">' + rp(x.profit) + '</td><td class="num ' + (x.margin < 0.05 ? 'bad' : '') + '">' + pct(x.margin) + '</td>' : '') + '</tr>';
   });
   h += '</table>' + (list.length ? '' : empty('Belum ada penjualan')) + '</div></div>';
   // lambat / belum laku

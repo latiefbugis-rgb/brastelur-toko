@@ -208,15 +208,16 @@ ACT.rkDetail = function (el) {
 
 // perbaiki modal (HPP) produk pada penjualan yang sudah terjadi: hanya laba yang berubah; stok, uang, omzet tetap
 ACT.rkFixCost = function (el) {
-  var q = CUR.q, pr = period(q), g = q.g || rkDefaultG(pr), k = el.dataset.k, p = prod(el.dataset.pid), lines = [];
+  var q = CUR.q, pr = period(q), g = q.g || rkDefaultG(pr), k = el.dataset.k || '', p = prod(el.dataset.pid), lines = [];
+  var lbl = k ? rkLabel(k, g).replace(/<[^>]*>/g, '') : fdate(pr.from) + (pr.to - pr.from > DAY ? ' – ' + fdate(pr.to - DAY) : '');
   DB.all('sales').forEach(function (s) {
-    if (s.status === 'batal' || !inPeriod(s.date, pr) || rkKey(s.date, g) !== k) return;
+    if (s.status === 'batal' || !inPeriod(s.date, pr) || (k && rkKey(s.date, g) !== k)) return;
     s.items.forEach(function (it, i) { if (it.pid === p.id && nz(it.base) > 0) lines.push({ s: s, i: i, it: it }); });
   });
   if (!lines.length) return toast('Tidak ada penjualan produk ini di periode tersebut', true);
   var base = sum(lines, function (x) { return x.it.base; }), oldH = sum(lines, function (x) { return nz(x.it.cost); }), per = oldH / base;
   var us = unitsOf(p), u0 = (us.filter(function (u) { return u.n === p.buyUnit; })[0] || us[us.length - 1]).n;
-  modal('Perbaiki modal: ' + p.name, '<p><b>' + rkLabel(k, g).replace(/<[^>]*>/g, '') + '</b> · ' + lines.length + ' baris penjualan di ' + Object.keys(lines.reduce(function (o, x) { o[x.s.id] = 1; return o; }, {})).length + ' nota · terjual ' + esc(fmtQty(p, base)) + '</p>' +
+  modal('Perbaiki modal: ' + p.name, '<p><b>' + esc(lbl) + '</b> · ' + lines.length + ' baris penjualan di ' + Object.keys(lines.reduce(function (o, x) { o[x.s.id] = 1; return o; }, {})).length + ' nota · terjual ' + esc(fmtQty(p, base)) + '</p>' +
     '<div class="tw"><table><tr><td>Modal tercatat sekarang</td><td class="num" id="fcOld"></td></tr></table></div>' +
     '<div class="fr">' + fld('Modal yang benar (Rp)', '<input type="number" step="any" inputmode="numeric" id="fcV">') + fld('per satuan', '<select id="fcU">' + opt(us.map(function (u) { return u.n; }), u0) + '</select>') + '</div><div id="fcP"></div>' +
     '<div class="alert" style="margin:8px 0;font-size:13px">Yang berubah hanya <b>modal (HPP) dan laba</b> di laporan untuk penjualan ini. <b>Omzet, stok, uang di laci/rekening, dan modal produk saat ini tidak berubah.</b> Untuk penjualan berikutnya, perbaiki juga modal produk di <b>Barang → Produk</b> atau lot stoknya bila perlu.</div>' +
@@ -240,8 +241,8 @@ ACT.rkFixCost = function (el) {
     });
     DB.all('moves').forEach(function (m) { if (m.type === 'jual' && m.pid === p.id && bySale[m.ref]) ops.push({ t: 'upd', c: 'moves', id: m.id, d: { cost: r2(pb) } }); });
     var nh = r2(pb * base);
-    L.audit(ops, 'Perbaiki modal penjualan', p.name, rkLabel(k, g).replace(/<[^>]*>/g, '') + ': ' + rp(oldH) + ' → ' + rp(nh) + ' (' + lines.length + ' baris)');
-    DB.commit(ops).then(function () { closeModal(); toast('Modal diperbaiki: laba ' + rkLabel(k, g).replace(/<[^>]*>/g, '') + ' diperbarui'); rerender(); })
+    L.audit(ops, 'Perbaiki modal penjualan', p.name, lbl + ': ' + rp(oldH) + ' → ' + rp(nh) + ' (' + lines.length + ' baris)');
+    DB.commit(ops).then(function () { closeModal(); toast('Modal diperbaiki: laba ' + lbl + ' diperbarui'); rerender(); })
       .catch(function (e) { toast('Gagal: ' + e.message, true); });
   };
 };

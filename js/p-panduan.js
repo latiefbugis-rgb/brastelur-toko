@@ -302,6 +302,7 @@ G('perbaiki-modal', 'Laporan', 'Memperbaiki modal (HPP) penjualan yang sudah lew
   '<li>Di produk yang modalnya salah, tekan <b>✏️ perbaiki modal</b>.</li>' +
   '<li>Isi <b>modal yang benar</b> dan pilih satuannya (misal Rp42.000 per rak). Aplikasi menunjukkan total modal lama → baru dan berapa laba naik/turun.</li>' +
   '<li>Tekan <b>Simpan perbaikan</b>. Semua penjualan produk itu pada tanggal tersebut ikut diperbaiki.</li></ol>' +
+  '<p><b>Cara lain:</b> <b>Laporan → Produk</b>, pilih periode/tanggal di atas, lalu tekan <b>✏️ perbaiki modal</b> di bawah nama produk. Semua penjualan produk itu dalam periode yang dipilih ikut diperbaiki.</p>' +
   '<ul><li><b>Yang berubah:</b> modal (HPP) dan laba di semua laporan (Rekap, Produk, Laba rugi, Tutup bulan).</li>' +
   '<li><b>Yang tidak berubah:</b> omzet, harga jual, stok, uang laci/rekening, piutang, dan modal produk saat ini.</li>' +
   '<li>Kalau modal produknya sendiri juga salah untuk penjualan berikutnya, perbaiki juga di <b>Barang → Produk</b> (kolom modal).</li>' +
