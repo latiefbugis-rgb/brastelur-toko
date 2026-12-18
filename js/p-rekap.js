@@ -130,7 +130,7 @@ function rpRekap(q, pr) {
     '<th class="num">Omzet</th>' + (cost ? '<th class="num">Laba kotor</th><th class="num">Margin</th>' : '') + '</tr>' +
     D.order.slice().reverse().map(function (k) {
       var b = D.B[k], top = '';
-      if (!p1) { var tp = Object.keys(b.prods).sort(function (x, y) { return b.prods[y].omzet - b.prods[x].omzet; }).slice(0, 3); top = tp.map(function (id) { var pp = prod(id); return esc(pp ? pp.name : id) + ' <span class="mu">' + esc(fmtQty(pp, b.prods[id].qty)) + '</span>'; }).join(', '); }
+      if (!p1) { var tp = Object.keys(b.prods).sort(function (x, y) { return b.prods[y].omzet - b.prods[x].omzet; }).slice(0, 3); top = tp.map(function (id) { var pp = prod(id); return esc(pp ? pp.name : id) + ' <span class="mu">' + esc(fmtQty(pp, b.prods[id].qty)) + '</span>'; }).join(', '); if (b.n) top += '<div><a href="#" data-act="rkDetail" data-k="' + k + '" style="font-size:12px;white-space:nowrap">📋 rincian per produk</a></div>'; }
       var dim = !b.n ? ' style="color:var(--mu)"' : '';
       return '<tr' + dim + '><td>' + rkLabel(k, g) + '</td><td class="num">' + b.n + '</td>' +
         (p1 ? '<td class="num">' + (b.qty ? esc(fmtQty(p1, b.qty)) : '-') + '</td>' + unitNames.map(function (n) { return '<td class="num">' + (b.units[n] ? num(b.units[n], 2) : '-') + '</td>'; }).join('') : '<td>' + (top || '-') + '</td>') +
@@ -184,4 +184,24 @@ ACT.rkCSV = function () {
   }
   rows = rows.map(function (r) { return r.map(function (c) { return typeof c === 'string' ? c.replace(/<[^>]+>/g, '') : c; }); });
   downloadFile('rekap-penjualan-' + (q.sup ? rkSupName(q.sup === '-' ? '' : q.sup).replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '-' : '') + g + '-' + dk(D.from) + '.csv', toCSV(rows), 'text/csv');
+};
+
+// rincian penjualan per produk untuk satu baris rekap (satu hari/minggu/bulan)
+ACT.rkDetail = function (el) {
+  var q = CUR.q, pr = period(q), g = q.g || rkDefaultG(pr), D = rkData(q, pr, g), k = el.dataset.k, b = D.B[k], cost = canCost();
+  if (!b) return;
+  var ids = Object.keys(b.prods).sort(function (x, y) { return b.prods[y].omzet - b.prods[x].omzet; });
+  var h = '<p class="mu">' + b.n + ' transaksi · omzet <b>' + rp(b.omzet) + '</b>' + (cost ? ' · laba kotor <b>' + rp(b.omzet - b.hpp) + '</b>' : '') + '</p>' +
+    '<div class="tw"><table class="stack"><tr><th>Produk</th><th class="num">Terjual</th><th class="num">Omzet</th>' + (cost ? '<th class="num">Modal (HPP)</th><th class="num">Laba</th><th class="num">Margin</th>' : '') + '</tr>' +
+    ids.map(function (id) { var x = b.prods[id], pp = prod(id), lb = x.omzet - x.hpp;
+      return '<tr><td class="stH"><b>' + esc(pp ? pp.name : id) + '</b></td><td class="num" data-l="Terjual">' + esc(fmtQty(pp, x.qty)) + '</td><td class="num" data-l="Omzet">' + rp(x.omzet) + '</td>' +
+        (cost ? '<td class="num" data-l="Modal">' + rp(x.hpp) + '</td><td class="num ' + (lb < 0 ? 'bad' : '') + '" data-l="Laba">' + rp(lb) + '</td><td class="num" data-l="Margin">' + (x.omzet ? pct(lb / x.omzet) : '-') + '</td>' : '') + '</tr>'; }).join('') +
+    '<tr style="font-weight:700"><td class="stH">Total</td><td></td><td class="num" data-l="Omzet">' + rp(b.omzet) + '</td>' + (cost ? '<td class="num" data-l="Modal">' + rp(b.hpp) + '</td><td class="num" data-l="Laba">' + rp(b.omzet - b.hpp) + '</td><td class="num" data-l="Margin">' + (b.omzet ? pct((b.omzet - b.hpp) / b.omzet) : '-') + '</td>' : '') + '</tr></table></div>' +
+    '<div class="row end"><button class="btn o" id="rkdCp">📋 Salin</button><button class="btn g" id="rkdWa">📤 WhatsApp</button></div>';
+  var txt = '*RINCIAN PENJUALAN ' + rkLabel(k, g).replace(/<[^>]*>/g, '') + '*\n' + b.n + ' transaksi\n\n' + ids.map(function (id, i) { var x = b.prods[id], pp = prod(id);
+    return (i + 1) + '. ' + (pp ? pp.name : id) + ' — ' + fmtQty(pp, x.qty) + '\n   Omzet ' + rp(x.omzet) + (cost ? ' · Laba ' + rp(x.omzet - x.hpp) : ''); }).join('\n') +
+    '\n\n*Total omzet: ' + rp(b.omzet) + '*' + (cost ? '\n*Laba kotor: ' + rp(b.omzet - b.hpp) + '*' : '');
+  modal('Rincian per produk: ' + rkLabel(k, g).replace(/<[^>]*>/g, ''), h);
+  $('rkdCp').onclick = function () { navigator.clipboard.writeText(txt).then(function () { toast('Tersalin'); }); };
+  $('rkdWa').onclick = function () { window.open(waShare(txt), '_blank'); };
 };
