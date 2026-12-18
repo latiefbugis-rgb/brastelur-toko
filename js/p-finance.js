@@ -100,6 +100,7 @@ function shiftSummary(sh, end) {
     var due = Math.max(0, nz(x.total) - sum(x.pays || [], function (p) { return p.amt; })); by.tempo += due; if (due > 0) cnt.tempo = nz(cnt.tempo) + 1;
   });
   return {
+    cancels: cs.filter(function (c) { return (c.kind === 'jual' || c.kind === 'retur_jual') && c.amt < 0; }),
     open: nz(sh.openCount), cashSales: f('jual') + f('retur_jual'), arIn: f('piutang'), exps: exps, expTotal: -sum(exps, function (c) { return c.amt; }),
     outs: outs, outTotal: -sum(outs, function (c) { return c.amt; }),
     transfers: f('transfer') - sum(outs, function (c) { return c.amt; }), other: f('lain') + f('modal') + f('pinjam'), salesCount: sales.length, salesTotal: sum(sales, function (x) { return x.total; }), byMethod: by, cnt: cnt, byAcc: byAcc
@@ -116,7 +117,7 @@ function finDrawer() {
     if (sh) {
       var m = shiftSummary(sh);
       h += '<div class="grid g4" style="margin:10px 0"><div class="stat"><div class="k">Modal awal</div><div class="v">' + rp(m.open) + '</div></div>' +
-        '<div class="stat"><div class="k">Penjualan tunai</div><div class="v ok">' + rp(m.cashSales) + '</div><div class="s">+ piutang tunai ' + rp(m.arIn) + '</div></div>' +
+        '<div class="stat"><div class="k">Penjualan tunai</div><div class="v ok">' + rp(m.cashSales) + '</div><div class="s">+ piutang tunai ' + rp(m.arIn) + '</div>' + (m.cancels.length ? '<div class="s bad"><a href="#" data-act="shCancels" data-id="' + sh.id + '" style="color:inherit">termasuk ' + m.cancels.length + ' pembatalan/retur −' + rp(-sum(m.cancels, function (c) { return c.amt; })) + ' ›</a></div>' : '') + '</div>' +
         '<div class="stat"><div class="k">Pengeluaran laci</div><div class="v bad">' + rp(m.expTotal) + '</div><div class="s">' + m.exps.length + ' catatan</div></div>' +
         '<div class="stat"><div class="k">Seharusnya di laci</div><div class="v">' + rp(a.balance) + '</div></div></div>';
       if (m.exps.length) h += '<table>' + m.exps.map(function (c) { return '<tr><td class="mu">' + ftime(c.date) + '</td><td>' + esc(expLabel(c)) + (c.cat ? ' <span class="tag">' + esc(c.cat) + '</span>' : '') + '<div class="mu">' + esc((c.by || '').split('@')[0]) + '</div></td><td class="num bad">' + rp(-c.amt) + '</td></tr>'; }).join('') + '</table>';
@@ -151,6 +152,11 @@ ACT.drawerExp = function (el) {
     if (!$('dxN').value.trim()) return toast('Isi keterangan', true);
     try { L.cashEntry({ kind: 'biaya', acc: a.id, amt: $('dxA').value, cat: $('dxC').value, note: $('dxN').value.trim() }).then(function () { closeModal(); toast('Pengeluaran laci dicatat'); }); } catch (e) { toast(e.message, true); }
   };
+};
+ACT.shCancels = function (el) {
+  var sh = DB.get('shifts', el.dataset.id), m = shiftSummary(sh);
+  modal('Tunai keluar karena pembatalan / retur', '<p class="mu">Nota yang dibatalkan atau diretur selama shift ini. Uang tunainya dianggap dikembalikan dari laci, jadi mengurangi penjualan tunai shift ini, termasuk nota dari hari sebelumnya.</p><div class="tw"><table><tr><th>Waktu</th><th>Keterangan</th><th>Oleh</th><th class="num">Jumlah</th></tr>' +
+    m.cancels.map(function (c) { var sl = DB.get('sales', c.ref); return '<tr><td>' + fdt(c.date) + '</td><td>' + esc(c.note || '') + (sl ? '<div class="mu">nota tanggal ' + fdt(sl.date) + '</div>' : '') + '</td><td>' + esc(((DB.all('users').filter(function (u) { return u.email === c.by; })[0] || {}).name) || c.by || '') + '</td><td class="num bad">' + rp(c.amt) + '</td></tr>'; }).join('') + '</table></div>');
 };
 ACT.shOpen = function (el) {
   var a = DB.get('accounts', el.dataset.acc), last = sortBy(DB.all('shifts').filter(function (s) { return s.closed && s.acc === a.id; }), function (s) { return s.closeAt; }, true)[0];
