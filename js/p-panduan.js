@@ -72,6 +72,16 @@ G('tunai-keluar', 'Kasir', 'Ongkir & tarik tunai dari laci', 'all', 'pos',
   '<li>Pelanggan bayar lebih untuk mengambil uang tunai (misal parkir): isi <b>Uang tunai untuk pelanggan</b>.</li>' +
   '<li>Hanya tukar transfer jadi tunai tanpa belanja: <b>Laci kasir → ⇄ Tukar transfer jadi tunai</b>.</li></ul>' +
   '<p class="mu">Semua tercatat di laporan shift sebagai "Tunai keluar", jadi hitungan laci tetap cocok. Untuk QRIS, pastikan notifikasi sudah masuk sebelum memberi uang.</p>');
+G('jenis-pengeluaran-laci', 'Kasir', 'Pengeluaran laci: modal barang, operasional, atau pribadi', 'all', 'pos',
+  '<p>Saat mengambil uang dari laci, tekan <b>Laci kasir → − Pengeluaran laci</b>, lalu pilih <b>uangnya dipakai untuk apa</b>:</p>' +
+  '<table><tr><th>Pilihan</th><th>Contoh</th><th>Pengaruh ke laba</th></tr>' +
+  '<tr><td><b>📦 Beli barang dagangan</b></td><td>telur dari warga, beras dari toko lain</td><td>Bukan biaya. Uang menjadi stok (modal tetap). Dicatat lewat <b>Barang masuk</b>, bayar dari laci.</td></tr>' +
+  '<tr><td><b>🧾 Operasional toko</b></td><td>plastik, bensin, parkir, makan karyawan</td><td><b>Mengurangi laba.</b> Pilih kategorinya.</td></tr>' +
+  '<tr><td><b>👤 Kebutuhan pribadi owner</b></td><td>belanja dapur, uang sekolah</td><td>Tidak mengurangi laba. Dicatat sebagai <b>ambil pribadi (prive)</b>, mengurangi modal.</td></tr></table>' +
+  '<ul><li>Semua tetap mengurangi uang laci dan muncul di laporan shift dengan labelnya (misal "Pribadi owner: belanja dapur"), jadi laci tetap cocok.</li>' +
+  '<li>Laba bersih (Laporan → Laba rugi) hanya dikurangi pengeluaran <b>operasional</b>. Barang dagangan baru menjadi biaya (HPP) saat terjual.</li>' +
+  '<li>Uang yang dipinjam karyawan dicatat di menu <b>Kasbon</b>, bukan di sini.</li>' +
+  '<li>Di <b>Tutup bulan</b>, pengeluaran laci dirinci per jenis, dan "Uang pribadi owner" punya bagian sendiri.</li></ul>');
 G('ongkir-laci', 'Kasir', 'Tutorial: transfer + ongkir, ongkir diambil tunai dari laci', 'all', 'pos',
   '<p>Dipakai kalau pelanggan <b>mentransfer harga barang + ongkir</b>, lalu ongkirnya diberikan <b>tunai dari laci</b> kepada pengantar/kurir.</p>' +
   '<h4>Langkah di kasir</h4><ol>' +

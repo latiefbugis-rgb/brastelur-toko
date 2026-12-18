@@ -132,7 +132,7 @@ function finDrawer() {
   hist.forEach(function (s) { h += '<tr><td>' + fdt(s.date) + '<div class="mu">s/d ' + fdt(s.closeAt) + '</div></td><td>' + esc(s.byName || s.by) + '</td><td class="num">' + rp(s.openCount) + '</td><td class="num">' + (s.sum ? rp(s.sum.cashSales + s.sum.arIn) : '-') + '</td><td class="num">' + (s.sum ? rp(s.sum.expTotal) : '-') + '</td><td class="num">' + (s.big != null ? rp(s.big) + depTag(s) : '-') + '</td><td class="num">' + (s.small != null ? rp(s.small) : rp(s.closeCount)) + '</td><td class="num ' + (s.closeDiff < 0 ? 'bad' : s.closeDiff > 0 ? 'warn' : 'ok') + '">' + rp(s.closeDiff) + '</td><td><button class="btn o sm" data-act="shReport" data-id="' + s.id + '">💬</button></td></tr>'; });
   return h + '</table>' + (hist.length ? '' : empty('Belum ada riwayat shift')) + '</div></div>';
 }
-function expLabel(c) { return (c.kind === 'beli' || c.kind === 'utang' ? 'Bayar barang: ' : '') + (c.note || c.cat || CASH_KINDS[c.kind] || ''); }
+function expLabel(c) { return (c.kind === 'beli' || c.kind === 'utang' ? 'Bayar barang: ' : c.kind === 'prive' ? 'Pribadi owner: ' : c.kind === 'biaya' && c.cat ? c.cat + ': ' : '') + (c.note || c.cat || CASH_KINDS[c.kind] || ''); }
 ACT.cashSwapNew = function (el) {
   var a = DB.get('accounts', el.dataset.acc), banks = accs().filter(function (x) { return x.type === 'bank' || x.type === 'ewallet' || x.type === 'tertunda'; });
   modal('Tukar transfer jadi tunai', '<p class="mu">Pelanggan mentransfer / bayar QRIS ke rekening toko, lalu menerima uang tunai dari <b>' + esc(a.name) + '</b>. Uang laci berkurang, saldo rekening bertambah; tidak dihitung sebagai omzet atau biaya. <b>Cek dulu dananya sudah masuk</b> sebelum memberikan uang.</p>' +
@@ -145,12 +145,20 @@ ACT.cashSwapNew = function (el) {
   };
 };
 ACT.drawerExp = function (el) {
-  var a = DB.get('accounts', el.dataset.acc);
-  modal('Pengeluaran dari ' + a.name, '<div class="fr">' + fld('Jumlah (Rp)', '<input type="number" step="any" inputmode="numeric" id="dxA">') + fld('Kategori', '<select id="dxC">' + opt(S().expenseCats, 'Lain-lain') + '</select>') + '</div>' +
-    fld('Keterangan (wajib)', '<input id="dxN" placeholder="misal: beli plastik kresek, bensin antar barang">') + '<p class="mu">Uang laci berkurang dan tercatat sebagai pengeluaran operasional. Untuk membeli barang dagangan (misal telur dari warga) pakai menu <b>Barang masuk</b> supaya stok bertambah.</p><div class="row end"><button class="btn r" id="dxGo">Simpan pengeluaran</button></div>');
+  var a = DB.get('accounts', el.dataset.acc), kinds = [
+    { v: 'biaya', l: '🧾 Operasional toko', s: 'plastik, bensin, parkir, makan karyawan, listrik… <b>Mengurangi laba.</b>' },
+    { v: 'prive', l: '👤 Kebutuhan pribadi owner', s: 'Diambil untuk keperluan pribadi. <b>Tidak mengurangi laba</b>, tapi mengurangi modal (tercatat sebagai ambil pribadi).' },
+    { v: 'barang', l: '📦 Beli barang dagangan', s: 'Uang dipakai membeli stok (misal telur dari warga). <b>Bukan biaya</b>: uang berubah menjadi stok, jadi modal tetap.' }];
+  modal('Pengeluaran dari ' + a.name, '<p style="margin:0 0 6px"><b>Uangnya dipakai untuk apa?</b></p><div id="dxK">' + kinds.map(function (k, i) { return '<label style="display:flex;gap:8px;align-items:flex-start;padding:8px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;cursor:pointer"><input type="radio" name="dxk" value="' + k.v + '"' + (i ? '' : ' checked') + ' style="width:auto;margin-top:3px"><span><b>' + k.l + '</b><div class="mu" style="font-size:12px">' + k.s + '</div></span></label>'; }).join('') + '</div>' +
+    '<div id="dxF"><div class="fr">' + fld('Jumlah (Rp)', '<input type="number" step="any" inputmode="numeric" id="dxA">') + '<span id="dxCw">' + fld('Kategori', '<select id="dxC">' + opt(S().expenseCats, 'Lain-lain') + '</select>') + '</span></div>' +
+    fld('Keterangan (wajib)', '<input id="dxN" placeholder="misal: beli plastik kresek, bensin antar barang">') + '<div class="row end"><button class="btn r" id="dxGo">Simpan pengeluaran</button></div></div>' +
+    '<div id="dxB" hidden><div class="alert">Supaya <b>stok bertambah</b> dan modal tercatat, catat lewat <b>Barang masuk</b>: pilih supplier/warga, isi barangnya, lalu di pembayaran pilih <b>' + esc(a.name) + '</b>. Uang laci berkurang otomatis dan muncul di laporan shift sebagai "Bayar barang".</div><div class="row end"><a class="btn" href="#/terima" data-act="closeModal">Buka Barang masuk →</a></div></div>');
+  var sync = function () { var k = document.querySelector('input[name=dxk]:checked').value; $('dxF').hidden = k === 'barang'; $('dxB').hidden = k !== 'barang'; $('dxCw').hidden = k !== 'biaya'; $('dxN').placeholder = k === 'prive' ? 'misal: belanja dapur, uang sekolah anak' : 'misal: beli plastik kresek, bensin antar barang'; };
+  document.querySelectorAll('input[name=dxk]').forEach(function (x) { x.onchange = sync; }); sync();
   $('dxGo').onclick = function () {
+    var k = document.querySelector('input[name=dxk]:checked').value;
     if (!$('dxN').value.trim()) return toast('Isi keterangan', true);
-    try { L.cashEntry({ kind: 'biaya', acc: a.id, amt: $('dxA').value, cat: $('dxC').value, note: $('dxN').value.trim() }).then(function () { closeModal(); toast('Pengeluaran laci dicatat'); }); } catch (e) { toast(e.message, true); }
+    try { L.cashEntry({ kind: k, acc: a.id, amt: $('dxA').value, cat: k === 'biaya' ? $('dxC').value : 'Prive', note: $('dxN').value.trim() }).then(function () { closeModal(); toast(k === 'prive' ? 'Ambil pribadi dicatat (tidak mengurangi laba)' : 'Pengeluaran laci dicatat'); }); } catch (e) { toast(e.message, true); }
   };
 };
 ACT.shCancels = function (el) {

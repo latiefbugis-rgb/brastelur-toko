@@ -573,3 +573,12 @@ Buka **Keuangan → 🔍 Cek setoran kasir** (tersedia juga tombol 🔍 di kartu
 - **Uang besar → diterima owner**: jumlah yang Anda hitung saat menekan Terima.
 
 Status ⚠️ muncul untuk: selisih laci, transfer/QRIS yang dicek kasir tidak cocok, setoran belum diterima, selisih saat diterima, dan pembatalan/retur nota. Filter per kasir dan "Hanya yang perlu dicek" tersedia. **Rincian** menampilkan daftar nota tunai, pengeluaran laci, dan pembatalan di shift itu.
+
+## Pengeluaran laci: modal barang, operasional, atau pribadi
+
+Laci kasir → **− Pengeluaran laci**, lalu pilih jenisnya:
+- **📦 Beli barang dagangan**: bukan biaya, uang menjadi stok. Dicatat lewat **Barang masuk**, bayar dari laci.
+- **🧾 Operasional toko** (plastik, bensin, parkir…): **mengurangi laba**.
+- **👤 Kebutuhan pribadi owner**: tidak mengurangi laba, dicatat sebagai ambil pribadi (prive) dan mengurangi modal.
+
+Semua tetap mengurangi uang laci dan muncul berlabel di laporan shift. Pinjaman karyawan dicatat di **Kasbon**.
