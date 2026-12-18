@@ -513,3 +513,13 @@ Dipakai kalau toko membayar dulu, lalu supplier mengirim barangnya bertahap. Con
 1. **Saat membayar di awal:** Pembelian → Utang supplier → kartu **💰 Uang muka / pre-order** → **+ Bayar uang muka**. Pilih supplier dan akun, lalu isi pesanannya (produk, rak, 500, harga 16.000). Uang keluar dari rekening, tapi tercatat sebagai uang muka di supplier: bukan biaya, dan modal berputar tetap.
 2. **Setiap kiriman datang:** catat di Pembelian seperti biasa, lalu pilih **Dari akun: 💰 Potong uang muka supplier**. Stok bertambah, uang muka berkurang, dan tidak ada uang keluar lagi.
 3. **Memantau:** kartu uang muka menampilkan sisa uang dan "datang 100 / 500 rak". Ada juga Riwayat, **Uang muka dikembalikan** dan **Tandai pre-order selesai**.
+
+## Menunda nota (simpan sementara)
+
+Dipakai kalau nota belum tuntas (pelanggan mengambil uang dulu, masih memilih barang) padahal pelanggan berikutnya sudah menunggu.
+
+1. Di Kasir, tekan **⏸ Tunda** di keranjang, lalu isi nama atau tanda pelanggan (misal "Ibu baju merah").
+2. Keranjang menjadi kosong. Layani pelanggan berikutnya.
+3. Nota yang ditunda muncul di kotak **⏸ Nota ditunda**. Tekan **Lanjutkan**, lalu Bayar.
+
+Catatan: kalau keranjang masih berisi barang saat menekan Lanjutkan, keranjang itu ikut ditunda otomatis. Nota ditunda belum mengurangi stok, dan hanya tersimpan di HP/laptop yang dipakai.

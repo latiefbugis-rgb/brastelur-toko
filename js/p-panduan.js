@@ -161,6 +161,10 @@ G('shift', 'Kasir', 'Buka & tutup shift (ganti kasir)', 'all', 'pos',
 G('retur', 'Kasir', 'Membatalkan & retur penjualan', 'all', 'pos',
   '<ul><li><b>Kasir → Riwayat transaksi</b> → buka nota.</li><li><b>Batalkan</b>: untuk transaksi yang salah input. Stok, uang, dan piutang dikembalikan.</li>' +
   '<li><b>Retur</b>: pelanggan mengembalikan sebagian barang. Pilih barangnya dan cara pengembalian uang.</li></ul>');
+G('tunda-nota', 'Kasir', 'Menunda nota (simpan sementara)', 'all', 'pos',
+  '<p>Dipakai kalau nota belum tuntas, misalnya pelanggan mengambil uang dulu atau masih memilih barang, padahal pelanggan berikutnya sudah menunggu.</p>' +
+  '<ol><li>Di Kasir, saat keranjang berisi barang, tekan <b>⏸ Tunda</b>.</li><li>Isi nama atau tanda pelanggan (misal: <i>Ibu baju merah</i>), lalu tekan Tunda. Keranjang menjadi kosong.</li><li>Layani pelanggan berikutnya seperti biasa.</li><li>Nota yang ditunda muncul di kotak <b>⏸ Nota ditunda</b> di atas keranjang. Tekan <b>Lanjutkan</b> untuk membukanya lagi, lalu Bayar.</li></ol>' +
+  '<ul><li>Kalau keranjang sedang berisi barang saat menekan Lanjutkan, keranjang itu ikut ditunda otomatis, jadi tidak ada yang hilang.</li><li>Nota ditunda <b>belum mengurangi stok</b> dan belum tercatat sebagai penjualan sampai dibayar.</li><li>Nota ditunda tersimpan di <b>HP/laptop yang dipakai</b>, jadi selesaikan di perangkat yang sama.</li><li>Tombol ✕ menghapus nota ditunda yang batal.</li></ul>');
 G('salah-ambil', 'Kasir', 'Salah ambil barang (tercatat A, diberikan B)', 'all', 'pos',
   '<p><b>A. Ketahuan cepat (hari itu juga): batalkan lalu input ulang</b> — cara paling rapi.</p><ol>' +
   '<li><b>Kasir → Riwayat transaksi</b> → buka nota → <b>Batalkan</b>, alasan misal <i>"salah produk, seharusnya B"</i>. Stok A kembali, uang yang tercatat dikeluarkan dulu dari akunnya.</li>' +

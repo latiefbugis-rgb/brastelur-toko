@@ -64,7 +64,7 @@ function posCart() {
   var s = S(), custs = sortBy(DB.all('customers'), function (c) { return c.name.toLowerCase(); });
   var resellers = custs.filter(function (c) { return c.cat === 'Reseller' || c.cat === 'Dropshipper'; });
   var c = L.calcSale(posDraft()), cost = canCost();
-  var h = '<div class="row"><h3 style="margin:0;flex:1">Keranjang (' + POS.cart.length + ')</h3>' + (POS.cart.length ? '<button class="btn o sm" data-act="posClear">Kosongkan</button>' : '') + '</div>';
+  var h = '<div class="row"><h3 style="margin:0;flex:1">Keranjang (' + POS.cart.length + ')</h3>' + (POS.cart.length ? '<button class="btn o sm" data-act="posHold" title="Simpan sementara, lanjut transaksi berikutnya">⏸ Tunda</button><button class="btn o sm" data-act="posClear">Kosongkan</button>' : '') + '</div>' + posHeldBar();
   h += '<div class="fr" style="margin-top:8px"><label class="f"><span>Pelanggan</span><div class="row" style="flex-wrap:nowrap"><select data-ch="posCust">' + opt(custs.map(function (x) { return { v: x.id, l: x.name + (x.cat ? ' · ' + x.cat : '') }; }), POS.custId, 'Umum (tanpa nama)') + '</select><button class="btn o sm" data-act="posNewCust" title="Pelanggan baru">+</button></div></label>' +
     '<label class="f"><span>Sumber penjualan</span><select data-ch="posChannel">' + opt(s.channels, POS.channel) + '</select></label>' +
     '<label class="f"><span>Harga</span><select data-ch="posTier">' + opt(TIERS, POS.tier) + '</select></label>' +
@@ -132,6 +132,46 @@ ACT.posCat = function (el) { POS.cat = el.dataset.c; posCats(); posGrid(); };
 ACT.posAdd = function (el) { posAddProduct(prod(el.dataset.id)); };
 ACT.posAddU = function (el) { posAddProduct(prod(el.dataset.id), el.dataset.u); };
 ACT.posDel = function (el) { POS.cart.splice(+el.dataset.i, 1); posSave(); posCart(); };
+/* ---------- nota ditunda (simpan sementara di perangkat ini) ---------- */
+var HOLD_KEYS = ['cart', 'custId', 'refId', 'channel', 'tier', 'disc', 'promo', 'note', 'pays', 'extra', 'back'];
+function posHeld() { try { return JSON.parse(localStorage.getItem('bt_held') || '[]'); } catch (e) { return []; } }
+function posHeldSave(l) { localStorage.setItem('bt_held', JSON.stringify(l)); }
+function posHeldBar() {
+  var l = posHeld(); if (!l.length) return '';
+  return '<div class="card" style="margin:8px 0;padding:8px 10px;background:var(--warnBg,#fff7e6)"><b>⏸ Nota ditunda (' + l.length + ')</b>' + l.map(function (x, i) {
+    return '<div class="row" style="margin-top:6px;flex-wrap:nowrap"><div style="flex:1;min-width:0"><b>' + esc(x.label) + '</b><div class="mu" style="font-size:12px">' + ftime(x.at) + ' · ' + x.st.cart.length + ' barang · ' + rp(x.total) + (x.by ? ' · ' + esc(x.by) : '') + '</div></div>' +
+      '<button class="btn sm" data-act="posResume" data-i="' + i + '">Lanjutkan</button><button class="icon" data-act="posHeldDel" data-i="' + i + '" aria-label="Hapus nota ditunda">✕</button></div>';
+  }).join('') + '</div>';
+}
+function posHoldNow(label) {
+  var st = {}; HOLD_KEYS.forEach(function (k) { st[k] = JSON.parse(JSON.stringify(POS[k] === undefined ? null : POS[k])); });
+  var c = POS.custId ? DB.get('customers', POS.custId) : null, l = posHeld();
+  l.push({ id: newId(), at: Date.now(), by: ME.name || '', label: label || (c ? c.name : 'Nota ' + (l.length + 1)), total: L.calcSale(posDraft()).total, st: st });
+  posHeldSave(l); posReset();
+}
+ACT.posHold = function () {
+  var c = POS.custId ? DB.get('customers', POS.custId) : null;
+  modal('Tunda nota', '<p class="mu">Keranjang ini disimpan sementara. Anda bisa melayani pelanggan berikutnya, lalu tekan <b>Lanjutkan</b> untuk menyelesaikannya. Stok belum berkurang sampai nota dibayar.</p>' +
+    fld('Nama / tanda nota', '<input id="hdL" value="' + esc(c ? c.name : '') + '" placeholder="misal: Ibu baju merah, ambil uang dulu">') + '<div class="row end"><button class="btn" id="hdGo">⏸ Tunda</button></div>');
+  setTimeout(function () { $('hdL') && $('hdL').focus(); }, 50);
+  $('hdL').onkeydown = function (e) { if (e.key === 'Enter') $('hdGo').click(); };
+  $('hdGo').onclick = function () { posHoldNow($('hdL').value.trim()); closeModal(); posCart(); toast('Nota ditunda. Silakan lanjut transaksi berikutnya'); };
+};
+ACT.posResume = function (el) {
+  var l = posHeld(), i = +el.dataset.i, x = l[i]; if (!x) return;
+  function go() {
+    l = posHeld(); l.splice(l.findIndex(function (y) { return y.id === x.id; }), 1); posHeldSave(l);
+    if (POS.cart.length) posHoldNow('');
+    HOLD_KEYS.forEach(function (k) { POS[k] = x.st[k]; });
+    POS.cart = (POS.cart || []).filter(function (it) { return prod(it.pid); }); POS.pays = POS.pays || [];
+    posSave(); posCart(); toast('Melanjutkan: ' + x.label);
+  }
+  if (POS.cart.length) confirmBox('Keranjang sekarang masih berisi barang. Keranjang ini akan ikut ditunda, lalu nota "' + x.label + '" dibuka. Lanjut?', 'Lanjutkan', go); else go();
+};
+ACT.posHeldDel = function (el) {
+  var l = posHeld(), x = l[+el.dataset.i]; if (!x) return;
+  confirmBox('Hapus nota ditunda "' + x.label + '"? (' + x.st.cart.length + ' barang, ' + rp(x.total) + ')', 'Hapus', function () { l.splice(+el.dataset.i, 1); posHeldSave(l); posCart(); });
+};
 ACT.posClear = function () { confirmBox('Kosongkan keranjang?', 'Kosongkan', function () { posReset(); posCart(); }); };
 function posReset() { POS.extra = null; POS.back = null; POS.cart = []; POS.disc = 0; POS.promo = ''; POS.pays = []; POS.note = ''; POS.refId = ''; POS.custId = ''; POS.tier = 'retail'; POS.channel = S().channels[0] || 'Toko'; posSave(); }
 ACT.posLine = function (el) {
