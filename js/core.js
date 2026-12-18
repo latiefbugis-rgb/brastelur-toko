@@ -101,6 +101,13 @@ DB.commit = function (ops) {
     ops.forEach(DB.apply); DB.saveLocal(); DB.changed();
     return Promise.resolve();
   }
+  // Firestore menolak nilai undefined di mana pun (termasuk di dalam array/objek): ganti dengan null
+  function fsClean(v) {
+    if (v === undefined) return null;
+    if (Array.isArray(v)) return v.map(fsClean);
+    if (v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype) { var o = {}; Object.keys(v).forEach(function (k) { o[k] = fsClean(v[k]); }); return o; }
+    return v;
+  }
   var fs = DB.fs, FV = firebase.firestore.FieldValue, chunks = [];
   for (var i = 0; i < ops.length; i += 450) chunks.push(ops.slice(i, i + 450));
   var ps = chunks.map(function (ch) {
@@ -111,7 +118,7 @@ DB.commit = function (ops) {
       var d = {};
       Object.keys(op.d).forEach(function (k) {
         var v = op.d[k];
-        d[k] = v && typeof v === 'object' && '__inc' in v ? FV.increment(v.__inc) : (v === undefined ? null : v);
+        d[k] = v && typeof v === 'object' && '__inc' in v ? FV.increment(v.__inc) : fsClean(v);
       });
       if (op.t === 'set') b.set(ref, d);
       else if (op.t === 'rep') b.update(ref, d); // ganti isi field seluruhnya (untuk map yang ada kunci terhapus)
