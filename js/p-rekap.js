@@ -194,7 +194,7 @@ ACT.rkDetail = function (el) {
   var h = '<p class="mu">' + b.n + ' transaksi · omzet <b>' + rp(b.omzet) + '</b>' + (cost ? ' · laba kotor <b>' + rp(b.omzet - b.hpp) + '</b>' : '') + '</p>' +
     '<div class="tw"><table class="stack"><tr><th>Produk</th><th class="num">Terjual</th><th class="num">Omzet</th>' + (cost ? '<th class="num">Modal (HPP)</th><th class="num">Laba</th><th class="num">Margin</th>' : '') + '</tr>' +
     ids.map(function (id) { var x = b.prods[id], pp = prod(id), lb = x.omzet - x.hpp;
-      return '<tr><td class="stH"><b>' + esc(pp ? pp.name : id) + '</b></td><td class="num" data-l="Terjual">' + esc(fmtQty(pp, x.qty)) + '</td><td class="num" data-l="Omzet">' + rp(x.omzet) + '</td>' +
+      return '<tr><td class="stH"><b>' + esc(pp ? pp.name : id) + '</b>' + (cost && isBoss() && pp ? ' <a href="#" data-act="rkFixCost" data-pid="' + id + '" data-k="' + k + '" style="font-size:12px;font-weight:400;white-space:nowrap">✏️ perbaiki modal</a>' : '') + '</td><td class="num" data-l="Terjual">' + esc(fmtQty(pp, x.qty)) + '</td><td class="num" data-l="Omzet">' + rp(x.omzet) + '</td>' +
         (cost ? '<td class="num" data-l="Modal">' + rp(x.hpp) + '</td><td class="num ' + (lb < 0 ? 'bad' : '') + '" data-l="Laba">' + rp(lb) + '</td><td class="num" data-l="Margin">' + (x.omzet ? pct(lb / x.omzet) : '-') + '</td>' : '') + '</tr>'; }).join('') +
     '<tr style="font-weight:700"><td class="stH">Total</td><td></td><td class="num" data-l="Omzet">' + rp(b.omzet) + '</td>' + (cost ? '<td class="num" data-l="Modal">' + rp(b.hpp) + '</td><td class="num" data-l="Laba">' + rp(b.omzet - b.hpp) + '</td><td class="num" data-l="Margin">' + (b.omzet ? pct((b.omzet - b.hpp) / b.omzet) : '-') + '</td>' : '') + '</tr></table></div>' +
     '<div class="row end"><button class="btn o" id="rkdCp">📋 Salin</button><button class="btn g" id="rkdWa">📤 WhatsApp</button></div>';
@@ -204,4 +204,44 @@ ACT.rkDetail = function (el) {
   modal('Rincian per produk: ' + rkLabel(k, g).replace(/<[^>]*>/g, ''), h);
   $('rkdCp').onclick = function () { navigator.clipboard.writeText(txt).then(function () { toast('Tersalin'); }); };
   $('rkdWa').onclick = function () { window.open(waShare(txt), '_blank'); };
+};
+
+// perbaiki modal (HPP) produk pada penjualan yang sudah terjadi: hanya laba yang berubah; stok, uang, omzet tetap
+ACT.rkFixCost = function (el) {
+  var q = CUR.q, pr = period(q), g = q.g || rkDefaultG(pr), k = el.dataset.k, p = prod(el.dataset.pid), lines = [];
+  DB.all('sales').forEach(function (s) {
+    if (s.status === 'batal' || !inPeriod(s.date, pr) || rkKey(s.date, g) !== k) return;
+    s.items.forEach(function (it, i) { if (it.pid === p.id && nz(it.base) > 0) lines.push({ s: s, i: i, it: it }); });
+  });
+  if (!lines.length) return toast('Tidak ada penjualan produk ini di periode tersebut', true);
+  var base = sum(lines, function (x) { return x.it.base; }), oldH = sum(lines, function (x) { return nz(x.it.cost); }), per = oldH / base;
+  var us = unitsOf(p), u0 = (us.filter(function (u) { return u.n === p.buyUnit; })[0] || us[us.length - 1]).n;
+  modal('Perbaiki modal: ' + p.name, '<p><b>' + rkLabel(k, g).replace(/<[^>]*>/g, '') + '</b> · ' + lines.length + ' baris penjualan di ' + Object.keys(lines.reduce(function (o, x) { o[x.s.id] = 1; return o; }, {})).length + ' nota · terjual ' + esc(fmtQty(p, base)) + '</p>' +
+    '<div class="tw"><table><tr><td>Modal tercatat sekarang</td><td class="num" id="fcOld"></td></tr></table></div>' +
+    '<div class="fr">' + fld('Modal yang benar (Rp)', '<input type="number" step="any" inputmode="numeric" id="fcV">') + fld('per satuan', '<select id="fcU">' + opt(us.map(function (u) { return u.n; }), u0) + '</select>') + '</div><div id="fcP"></div>' +
+    '<div class="alert" style="margin:8px 0;font-size:13px">Yang berubah hanya <b>modal (HPP) dan laba</b> di laporan untuk penjualan ini. <b>Omzet, stok, uang di laci/rekening, dan modal produk saat ini tidak berubah.</b> Untuk penjualan berikutnya, perbaiki juga modal produk di <b>Barang → Produk</b> atau lot stoknya bila perlu.</div>' +
+    '<div class="row end"><button class="btn o" data-act="closeModal">Batal</button><button class="btn g" id="fcGo">Simpan perbaikan</button></div>');
+  function f() { return unitOf(p, $('fcU').value).f || 1; }
+  function upd() {
+    $('fcOld').innerHTML = rp(per * f()) + ' / ' + esc($('fcU').value) + ' <span class="mu">(total ' + rp(oldH) + ')</span>';
+    var v = $('fcV').value; if (v === '') { $('fcP').innerHTML = ''; return; }
+    var nh = r2(nz(v) / f() * base), d = oldH - nh;
+    $('fcP').innerHTML = '<p>Total modal <b>' + rp(oldH) + ' → ' + rp(nh) + '</b> · laba ' + (d >= 0 ? 'naik' : 'turun') + ' <b class="' + (d >= 0 ? 'ok' : 'bad') + '">' + rp(Math.abs(d)) + '</b></p>';
+  }
+  $('fcU').onchange = upd; $('fcV').oninput = upd; upd();
+  $('fcGo').onclick = function () {
+    if ($('fcV').value === '' || nz($('fcV').value) < 0) return toast('Isi modal yang benar', true);
+    var pb = nz($('fcV').value) / f(), ops = [], bySale = {};
+    lines.forEach(function (x) { (bySale[x.s.id] = bySale[x.s.id] || { s: x.s, idx: [] }).idx.push(x.i); });
+    Object.keys(bySale).forEach(function (id) {
+      var s = bySale[id].s, items = s.items.map(function (it, i) { return bySale[id].idx.indexOf(i) >= 0 ? Object.assign({}, it, { cost: r2(nz(it.base) * pb), costWas: it.costWas != null ? it.costWas : nz(it.cost) }) : it; });
+      var hpp = r2(sum(items, function (x) { return nz(x.cost); }));
+      ops.push({ t: 'upd', c: 'sales', id: id, d: { items: items, hpp: hpp, profit: r2(nz(s.total) - nz(s.tax) - hpp) } });
+    });
+    DB.all('moves').forEach(function (m) { if (m.type === 'jual' && m.pid === p.id && bySale[m.ref]) ops.push({ t: 'upd', c: 'moves', id: m.id, d: { cost: r2(pb) } }); });
+    var nh = r2(pb * base);
+    L.audit(ops, 'Perbaiki modal penjualan', p.name, rkLabel(k, g).replace(/<[^>]*>/g, '') + ': ' + rp(oldH) + ' → ' + rp(nh) + ' (' + lines.length + ' baris)');
+    DB.commit(ops).then(function () { closeModal(); toast('Modal diperbaiki: laba ' + rkLabel(k, g).replace(/<[^>]*>/g, '') + ' diperbarui'); rerender(); })
+      .catch(function (e) { toast('Gagal: ' + e.message, true); });
+  };
 };

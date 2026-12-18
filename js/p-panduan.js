@@ -295,6 +295,17 @@ G('rusak', 'Barang', 'Telur pecah, barang rusak/hilang & stock opname', 'all', '
   '<li>Owner/manager melihat fotonya di <b>Dashboard</b> (peringatan barang rusak hari ini, ikon 📷) dan di <b>Persediaan → Riwayat pergerakan</b> (tautan <b>📷 foto</b>), lengkap dengan jam dan nama karyawan yang melapor.</li>' +
   '<li>Laporan lama atau yang dicatat owner tanpa foto ditandai <b>tanpa foto</b>.</li>' +
   '<li>Tips: foto barang bersama tempatnya (rak/karung) agar jelas jumlahnya, misal telur pecah dijejer di atas tray.</li></ul>');
+G('perbaiki-modal', 'Laporan', 'Memperbaiki modal (HPP) penjualan yang sudah lewat', 'boss', 'reports',
+  '<p>Kalau laba suatu hari terlihat salah karena <b>modal produk tercatat salah</b> (misal data lama diimpor dengan modal keliru), modalnya bisa diperbaiki tanpa membatalkan nota.</p>' +
+  '<ol><li>Buka <b>Laporan → Rekap penjualan</b>, pilih periode yang mencakup tanggalnya (misal 7 hari terakhir atau pilih tanggal).</li>' +
+  '<li>Di baris tanggal itu tekan <b>📋 rincian per produk</b>.</li>' +
+  '<li>Di produk yang modalnya salah, tekan <b>✏️ perbaiki modal</b>.</li>' +
+  '<li>Isi <b>modal yang benar</b> dan pilih satuannya (misal Rp42.000 per rak). Aplikasi menunjukkan total modal lama → baru dan berapa laba naik/turun.</li>' +
+  '<li>Tekan <b>Simpan perbaikan</b>. Semua penjualan produk itu pada tanggal tersebut ikut diperbaiki.</li></ol>' +
+  '<ul><li><b>Yang berubah:</b> modal (HPP) dan laba di semua laporan (Rekap, Produk, Laba rugi, Tutup bulan).</li>' +
+  '<li><b>Yang tidak berubah:</b> omzet, harga jual, stok, uang laci/rekening, piutang, dan modal produk saat ini.</li>' +
+  '<li>Kalau modal produknya sendiri juga salah untuk penjualan berikutnya, perbaiki juga di <b>Barang → Produk</b> (kolom modal).</li>' +
+  '<li>Setiap perbaikan tercatat di <b>Log aktivitas</b> (siapa, kapan, modal lama → baru). Khusus owner/manager.</li></ul>');
 G('susut', 'Barang', 'Telur pecah & susut: lihat di mana, dampaknya ke laporan', 'boss', 'reports',
   '<p>Ada <b>dua jenis</b> pencatatan barang berkurang, dan dampaknya ke laporan berbeda:</p>' +
   '<div class="tw"><table><tr><th></th><th>A. Susut saat kemas ulang / sortir</th><th>B. Lapor rusak / hilang</th></tr>' +
