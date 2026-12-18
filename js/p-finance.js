@@ -225,13 +225,16 @@ ACT.shClose = function (el) {
   $('scB').oninput = upd; $('scK').oninput = upd;
   document.querySelectorAll('.scX').forEach(function (x) { x.oninput = function () { var r = nc[+x.dataset.i], d = r2(nz(x.value) - r.rec), td = x.parentNode.nextSibling; td.innerHTML = x.value === '' ? '' : d ? '<span class="tag bad">' + (d < 0 ? 'kurang ' : 'lebih ') + rp(Math.abs(d)) + '</span>' : '<span class="tag ok">cocok ✔</span>'; }; });
   $('scGo').onclick = function () {
-    if ($('scB').value === '' || $('scK').value === '') return toast('Isi uang besar dan uang kecil (boleh 0)', true);
-    var xs = [].slice.call(document.querySelectorAll('.scX')); if (xs.some(function (x) { return x.value === ''; })) return toast('Isi semua cek transfer & QRIS (boleh 0)', true);
+    var xs = [].slice.call(document.querySelectorAll('.scX')), empty = [$('scB'), $('scK')].concat(xs).filter(function (x) { return x.value === ''; });
+    [$('scB'), $('scK')].concat(xs).forEach(function (x) { x.style.borderColor = x.value === '' ? 'var(--bad, #d33)' : ''; x.style.borderWidth = x.value === '' ? '2px' : ''; });
+    if (empty.length) { empty[0].scrollIntoView({ block: 'center' }); empty[0].focus();
+      return toast(empty[0] === $('scB') || empty[0] === $('scK') ? 'Isi uang besar dan uang kecil (ketik 0 kalau tidak ada)' : 'Isi semua kotak cek transfer & QRIS yang bergaris merah (ketik 0 kalau tidak ada)', true); }
     var ncs = nc.map(function (r, i) { return { k: r.k, l: r.l, rec: r.rec, n: r.n, chk: nz(xs[i].value) }; });
     var b = nz($('scB').value), k = nz($('scK').value);
     if (b > 0 && !$('scT').value) return toast('Pilih tujuan setoran', true);
     L.closeShift(sh, b + k, { to: $('scT').value, amt: b }, { big: b, small: k, note: $('scN').value, depositTo: $('scT').value, nc: ncs, sum: { cashSales: m.cashSales, arIn: m.arIn, expTotal: m.expTotal, exps: m.exps.map(function (c) { return { note: expLabel(c), amt: -c.amt }; }), salesCount: m.salesCount, salesTotal: m.salesTotal, byMethod: m.byMethod, cnt: m.cnt, byAcc: m.byAcc, expected: nz(a.balance), transfers: m.transfers + m.other, outTotal: m.outTotal, outs: m.outs.map(function (c) { return { note: c.note, amt: -c.amt }; }) } })
-      .then(function () { closeModal(); toast('Shift ditutup'); setTimeout(function () { shiftReport(sh.id, true); }, 80); });
+      .then(function () { closeModal(); toast('Shift ditutup'); setTimeout(function () { shiftReport(sh.id, true); }, 80); })
+      .catch(function (e) { toast('Gagal menutup shift: ' + (e && e.message || e) + '. Periksa internet lalu coba lagi.', true); });
   };
 };
 // daftar transfer & QRIS yang dicek kasir saat tutup shift (semua rekening/QRIS toko, termasuk yang 0)
