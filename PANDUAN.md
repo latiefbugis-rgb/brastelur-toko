@@ -523,3 +523,11 @@ Dipakai kalau nota belum tuntas (pelanggan mengambil uang dulu, masih memilih ba
 3. Nota yang ditunda muncul di kotak **⏸ Nota ditunda**. Tekan **Lanjutkan**, lalu Bayar.
 
 Catatan: kalau keranjang masih berisi barang saat menekan Lanjutkan, keranjang itu ikut ditunda otomatis. Nota ditunda belum mengurangi stok, dan hanya tersimpan di HP/laptop yang dipakai.
+
+## Owner menerima setoran kasir
+
+Keuangan → Laci kasir → kartu **Setoran kasir menunggu diterima** → **✔ Terima**.
+
+1. Pilih akun tempat uang disimpan (biasanya **Kas Owner**). Kalau saat tutup kasir tercatat ke akun lain, nilainya dipindah otomatis.
+2. Isi jumlah yang benar-benar diterima. Kalau berbeda, selisihnya tercatat.
+3. Setelah Simpan, muncul **laporan setoran diterima**: tekan **📋 Salin** atau **💬 Kirim ke grup WhatsApp**. Laporan ini bisa dibuka lagi lewat tautan **📤 Laporan** di riwayat shift.

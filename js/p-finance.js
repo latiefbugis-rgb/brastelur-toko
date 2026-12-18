@@ -351,7 +351,7 @@ function depPending() { return sortBy(DB.all('shifts').filter(function (s) { ret
 function depTag(s) {
   if (!(nz(s.big) > 0)) return '';
   if (!s.recvAt) return '<div><span class="tag warn">belum diterima owner</span></div>';
-  return '<div><span class="tag ' + (s.recvDiff ? 'bad' : 'ok') + '">' + (s.recvDiff ? 'diterima ' + rp(s.recvAmt) : 'diterima ✔') + '</span></div>';
+  return '<div><span class="tag ' + (s.recvDiff ? 'bad' : 'ok') + '">' + (s.recvDiff ? 'diterima ' + rp(s.recvAmt) : 'diterima ✔') + '</span>' + (isBoss() ? ' <a href="#" data-act="depRep" data-id="' + s.id + '" style="font-size:12px">📤 Laporan</a>' : '') + '</div>';
 }
 function depPendingCard() {
   if (!isBoss()) return '';
@@ -370,8 +370,26 @@ ACT.depRecv = function (el) {
     $('drTI').innerHTML = $('drT').value !== s.depositTo ? 'Saat tutup kasir tercatat ke <b>' + esc(accName(s.depositTo)) + '</b>. ' + rp(s.big) + ' akan dipindah ke <b>' + esc(accName($('drT').value)) + '</b>.' : 'Tetap di ' + esc(accName(s.depositTo)) + ' (pilih ini kalau uangnya memang sudah disetor ke sana).'; };
   $('drA').oninput = upd; $('drT').onchange = upd; upd();
   $('drGo').onclick = function () { if ($('drA').value === '') return toast('Isi jumlah yang diterima', true);
-    L.recvDeposit(s, $('drA').value, $('drN').value.trim(), $('drT').value).then(function () { closeModal(); toast('Setoran diterima'); }); };
+    L.recvDeposit(s, $('drA').value, $('drN').value.trim(), $('drT').value).then(function () { toast('Setoran diterima'); depReport(s.id); }); };
 };
+
+// laporan owner: setoran tunai dari kasir sudah diterima
+function depText(s) {
+  var st = S(), d = nz(s.recvDiff);
+  return '*SETORAN KASIR DITERIMA*\n' + st.storeName + '\n\n' +
+    'Kasir: ' + (s.byName || s.by) + '\nShift: ' + fdt(s.date) + ' – ' + ftime(s.closeAt) + '\n\n' +
+    'Uang besar menurut laporan kasir: ' + rp(s.big) + '\nUang diterima owner: *' + rp(s.recvAmt) + '*\n' +
+    (d ? '⚠️ Selisih: ' + rp(d) + ' (' + (d < 0 ? 'kurang' : 'lebih') + ')\n' : '✅ Cocok, tidak ada selisih\n') +
+    'Disimpan di: ' + accName(s.depositTo) + '\n' + (s.recvNote ? 'Catatan: ' + s.recvNote + '\n' : '') +
+    '\nDiterima oleh ' + (s.recvByName || s.recvBy || '') + ', ' + fdt(s.recvAt);
+}
+function depReport(id) {
+  var s = DB.get('shifts', id); if (!s || !s.recvAt) return closeModal();
+  var t = depText(s);
+  modal('Laporan setoran diterima', '<p class="mu">Kirim ke grup agar kasir tahu setorannya sudah diterima.</p><pre id="shRepTxt" style="white-space:pre-wrap;background:#f5faf7;padding:10px;border-radius:8px;font-size:13px">' + esc(t) + '</pre>' +
+    '<div class="row end"><button class="btn o" data-act="closeModal">Tutup</button><button class="btn o" data-act="shRepCopy">📋 Salin</button><a class="btn g" target="_blank" rel="noopener" href="' + esc(waShare(t)) + '">💬 Kirim ke grup WhatsApp</a></div>');
+}
+ACT.depRep = function (el) { depReport(el.dataset.id); };
 
 /* ---------- setor tunai (ATM / teller) ke rekening ---------- */
 ACT.atmDeposit = function () {

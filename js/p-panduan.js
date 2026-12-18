@@ -112,7 +112,7 @@ G('tutup-kasir', 'Kasir', 'Tutorial karyawan: tutup kasir & laporan ke grup', 'a
   '<li class="mu">Di BRI Merchant yang dilihat adalah <b>transaksi masuk</b> (nominal yang dibayar pelanggan), bukan dana yang sudah cair ke rekening. Pencairan ke rekening dicatat owner lewat <b>Keuangan → Catat pencairan</b>.</li>' +
   '<li><b>Uang besar disetor ke</b>: pilih <b>Kas Owner</b> (uang tunai belum masuk bank).</li>' +
   '<li>Tekan <b>Tutup shift &amp; buat laporan</b>.</li>' +
-  '<li>Serahkan <b>uang besar</b> ke owner. Owner menghitung lalu menekan <b>Terima</b>.</li>' +
+  '<li>Serahkan <b>uang besar</b> ke owner. Owner menghitung, memilih akun tempat uang disimpan (misal Kas Owner), lalu menekan <b>Terima</b>. Setelah itu muncul <b>laporan setoran diterima</b> yang bisa disalin atau dikirim ke grup WhatsApp (bisa dibuka lagi lewat tautan 📤 Laporan di riwayat shift).</li>' +
   '<li>Di jendela <b>Laporan shift</b>: tekan <b>💬 Kirim ke grup WhatsApp</b> (atau <b>📋 Salin</b> lalu tempel di grup).</li>' +
   '<li>Kasir berikutnya: <b>Mulai shift berikutnya</b>.</li></ol>' +
   '<p><b>Isi laporan ke grup</b></p><pre style="white-space:pre-wrap;background:#f5faf7;padding:8px;border-radius:8px;font-size:12px">🧾 LAPORAN TUTUP KASIR\n• Modal awal\n• Uang masuk (tunai)\n• Uang besar (diserahkan ke Kas Owner)\n• Uang kecil (tinggal di laci)\n• Transfer BRI Toko ✔\n• Transfer Mandiri Toko ✔\n• QRIS BRI ✔\n• QRIS Mandiri ✔\nTotal penjualan, pengeluaran laci, selisih laci\n✅ Semua data cocok.</pre>' +
