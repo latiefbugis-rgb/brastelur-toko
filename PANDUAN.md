@@ -536,3 +536,22 @@ Keuangan → Laci kasir → kartu **Setoran kasir menunggu diterima** → **✔ 
 ## Aturan transaksi per shift
 
 Karyawan hanya bisa membuat transaksi di **shift yang dibukanya sendiri**. Kalau laci belum dibuka, atau shift yang berjalan milik kasir lain, transaksi ditolak dengan pesan penjelasan. Owner dan admin tetap bisa bertransaksi. Shift yang dibuka sebelum aturan ini berlaku tidak terkena aturan.
+
+## Tutorial: transfer + ongkir, ongkir diambil tunai dari laci
+
+1. Masukkan barang ke keranjang, lalu tekan **Bayar**.
+2. Buka **Ongkir & uang tunai**, lalu isi **Ongkir dibayar pelanggan** (misal 15000).
+3. **Ongkir untuk:** pilih **Kurir luar: dibayar tunai dari laci**.
+4. Metode bayar **Transfer/QRIS** sebesar barang + ongkir (misal 200.000 + 15.000 = 215.000).
+5. Pastikan dana masuk, lalu **Simpan transaksi**.
+6. Keluarkan ongkir tunai dari laci untuk pengantar, sesuai petunjuk di layar.
+
+Tercatat otomatis: rekening +215.000, laci −15.000 ("Ongkir dibayar tunai ke kurir"), omzet 200.000. Di laporan shift muncul sebagai "Tunai keluar", jadi tidak ada selisih.
+
+**Pengantar toko** hanya dipilih kalau ongkir disimpan toko dan tidak ada uang yang diambil dari laci.
+
+**Terlanjur memilih Pengantar toko, padahal uangnya diambil dari laci:**
+- Cara cepat (kasir): Laci kasir → **− Pengeluaran laci**, jumlah = ongkir, kategori **Transport**, keterangan "Ongkir nota PJ-xxxx, salah pilih mode". Laci cocok lagi, laba tidak berubah.
+- Cara rapi (owner): batalkan nota, lalu input ulang dengan **Kurir luar**.
+
+Setiap topik panduan di aplikasi sekarang punya tombol **💬 Bagikan ke WhatsApp** dan **📋 Salin teks tutorial**.

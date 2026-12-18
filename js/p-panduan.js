@@ -72,6 +72,27 @@ G('tunai-keluar', 'Kasir', 'Ongkir & tarik tunai dari laci', 'all', 'pos',
   '<li>Pelanggan bayar lebih untuk mengambil uang tunai (misal parkir): isi <b>Uang tunai untuk pelanggan</b>.</li>' +
   '<li>Hanya tukar transfer jadi tunai tanpa belanja: <b>Laci kasir → ⇄ Tukar transfer jadi tunai</b>.</li></ul>' +
   '<p class="mu">Semua tercatat di laporan shift sebagai "Tunai keluar", jadi hitungan laci tetap cocok. Untuk QRIS, pastikan notifikasi sudah masuk sebelum memberi uang.</p>');
+G('ongkir-laci', 'Kasir', 'Tutorial: transfer + ongkir, ongkir diambil tunai dari laci', 'all', 'pos',
+  '<p>Dipakai kalau pelanggan <b>mentransfer harga barang + ongkir</b>, lalu ongkirnya diberikan <b>tunai dari laci</b> kepada pengantar/kurir.</p>' +
+  '<h4>Langkah di kasir</h4><ol>' +
+  '<li>Masukkan barang ke keranjang, lalu tekan <b>Bayar</b>.</li>' +
+  '<li>Buka <b>Ongkir &amp; uang tunai</b>, lalu isi <b>Ongkir dibayar pelanggan</b> (misal 15000).</li>' +
+  '<li><b>Ongkir untuk:</b> pilih <b>Kurir luar: dibayar tunai dari laci</b>.</li>' +
+  '<li>Metode bayar <b>Transfer</b> (atau QRIS) sebesar <b>barang + ongkir</b>. Contoh: barang Rp200.000 + ongkir Rp15.000 = Rp215.000.</li>' +
+  '<li>Pastikan dana sudah masuk (cek notifikasi atau mutasi), lalu tekan <b>Simpan transaksi</b>.</li>' +
+  '<li>Aplikasi menampilkan <b>💵 Keluarkan Rp15.000 tunai dari laci</b>. Ambil uangnya, lalu berikan ke pengantar.</li></ol>' +
+  '<h4>Yang tercatat otomatis</h4><ul>' +
+  '<li>Rekening: +Rp215.000.</li>' +
+  '<li>Laci: −Rp15.000, dengan keterangan "Ongkir dibayar tunai ke kurir".</li>' +
+  '<li>Omzet: Rp200.000. Ongkir bukan omzet dan bukan biaya.</li>' +
+  '<li>Laporan shift: baris <b>Tunai keluar, sudah dibayar lewat transfer/QRIS</b>. "Seharusnya di laci" sudah dikurangi, jadi <b>tidak ada selisih</b> saat tutup shift.</li></ul>' +
+  '<h4>Kapan memilih "Pengantar toko"?</h4>' +
+  '<p>Hanya kalau ongkir <b>disimpan toko</b> (masuk pemasukan ongkir) dan <b>tidak ada uang yang diambil dari laci</b>. Kalau pengantar menerima ongkirnya tunai, pilih <b>Kurir luar</b>.</p>' +
+  '<h4>Terlanjur memilih "Pengantar toko", padahal uangnya diambil dari laci</h4>' +
+  '<p>Transaksi tidak perlu dibatalkan. Pilih salah satu cara:</p><ol>' +
+  '<li><b>Cara cepat (kasir):</b> buka <b>Laci kasir → − Pengeluaran laci</b>. Jumlah: ongkir yang diambil (misal 15000). Kategori: <b>Transport</b>. Keterangan: <i>Ongkir nota PJ-xxxx, salah pilih mode</i>. Hasilnya laci cocok lagi saat tutup shift. Pemasukan ongkir dan biaya transportnya saling menghapus, jadi laba tidak berubah.</li>' +
+  '<li><b>Cara rapi (owner):</b> buka Riwayat transaksi → nota itu → <b>Batalkan</b>, lalu input ulang dengan <b>Kurir luar</b>. Dipakai kalau ingin laporan ongkir benar-benar bersih.</li></ol>' +
+  '<p class="mu">Jangan mengambil uang laci tanpa dicatat. Laci akan kurang saat tutup shift, dan selisihnya menjadi tanggung jawab kasir yang membuka shift.</p>');
 G('mulai-shift', 'Kasir', 'Tutorial karyawan: memulai shift kasir', 'all', 'pos',
   '<p>Lakukan setiap kali mulai jaga kasir: pagi hari, atau saat menggantikan kasir sebelumnya. Shift dimulai saat tombol <b>Mulai shift</b> ditekan, jamnya bebas.</p>' +
   '<p><b>1. Masuk ke aplikasi</b></p><ol>' +
@@ -476,6 +497,7 @@ page('panduan', {
         var prev = list[i - 1], next = list[i + 1];
         return '<div class="card" style="max-width:820px"><div class="row"><a class="btn o sm" href="' + link('panduan', q.pg ? { pg: q.pg } : {}) + '">← Semua panduan</a><span class="sp"></span><span class="tag">' + esc(g.cat) + '</span></div>' +
           '<h2 style="margin:12px 0 8px">' + esc(g.title) + '</h2><div class="guide">' + g.html + '</div>' +
+          '<div class="row" style="margin-top:12px"><a class="btn g sm" target="_blank" rel="noopener" href="' + esc(waShare(guideText(g))) + '">💬 Bagikan ke WhatsApp</a><button class="btn o sm" data-act="guideCopy" data-id="' + g.id + '">📋 Salin teks tutorial</button></div>' +
           (g.pg && PAGES[g.pg] && can(g.pg) && g.pg !== 'panduan' ? '<p style="margin-top:14px"><a class="btn" href="#/' + g.pg + '">Buka menu ' + esc(PAGES[g.pg].title) + ' →</a></p>' : '') +
           '<div class="row" style="margin-top:16px;border-top:1px solid var(--line);padding-top:10px">' + (prev ? '<a href="' + link('panduan', { t: prev.id }) + '">← ' + esc(prev.title) + '</a>' : '') + '<span class="sp"></span>' + (next ? '<a href="' + link('panduan', { t: next.id }) + '">' + esc(next.title) + ' →</a>' : '') + '</div></div>';
       }
@@ -523,4 +545,26 @@ ACT.navGuide = function (el, e) {
   if (e) { e.preventDefault(); e.stopPropagation(); }
   localStorage.setItem('bt_nav_guide', localStorage.getItem('bt_nav_guide') === '0' ? '1' : '0');
   renderNav();
+};
+
+// ubah panduan (HTML) jadi teks WhatsApp: *tebal*, poin bernomor, tanpa tag
+function guideText(g) {
+  var h = g.html, n = 0;
+  h = h.replace(/<h4[^>]*>([\s\S]*?)<\/h4>/g, '\n\n*$1*\n');
+  h = h.replace(/<ol[^>]*>([\s\S]*?)<\/ol>/g, function (m, inner) { n = 0; return '\n' + inner.replace(/<li[^>]*>/g, function () { n++; return '\n' + n + '. '; }) + '\n'; });
+  h = h.replace(/<li[^>]*>/g, '\n• ').replace(/<\/(li|ul|ol)>/g, '');
+  h = h.replace(/<tr[^>]*>/g, '\n').replace(/<\/t[dh]>\s*<t[dh][^>]*>/g, ' | ');
+  h = h.replace(/<br\s*\/?>/g, '\n').replace(/<p[^>]*>/g, '\n\n').replace(/<\/p>/g, '');
+  h = h.replace(/<b>([\s\S]*?)<\/b>/g, '*$1*').replace(/<i>([\s\S]*?)<\/i>/g, '_$1_');
+  h = h.replace(/<[^>]+>/g, '');
+  var d = document.createElement('textarea'); d.innerHTML = h; h = d.value;
+  h = h.replace(/\*\s*\*/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  return '*📖 PANDUAN ' + S().storeName + '*\n*' + g.title + '*\n\n' + h;
+}
+ACT.guideCopy = function (el) {
+  var g = GUIDE.filter(function (x) { return x.id === el.dataset.id; })[0]; if (!g) return;
+  var t = guideText(g);
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('Tutorial disalin, tinggal tempel di WhatsApp'); }, function () {
+    modal('Salin tutorial', '<textarea style="width:100%;height:320px">' + esc(t) + '</textarea><p class="mu">Tekan lama lalu pilih Salin semua.</p>');
+  });
 };
