@@ -295,6 +295,20 @@ G('rusak', 'Barang', 'Telur pecah, barang rusak/hilang & stock opname', 'all', '
   '<li>Owner/manager melihat fotonya di <b>Dashboard</b> (peringatan barang rusak hari ini, ikon 📷) dan di <b>Persediaan → Riwayat pergerakan</b> (tautan <b>📷 foto</b>), lengkap dengan jam dan nama karyawan yang melapor.</li>' +
   '<li>Laporan lama atau yang dicatat owner tanpa foto ditandai <b>tanpa foto</b>.</li>' +
   '<li>Tips: foto barang bersama tempatnya (rak/karung) agar jelas jumlahnya, misal telur pecah dijejer di atas tray.</li></ul>');
+G('kasbon-barang', 'Karyawan & toko', 'Kasbon dalam bentuk barang (karyawan mengambil produk)', 'boss', 'kasbon',
+  '<p>Contoh: karyawan mengambil 2 rak telur dan 1 karung beras untuk di rumah, dibayar dengan potong gaji.</p>' +
+  '<ol><li>Buka <b>Kasbon</b>, tekan <b>📦 Kasbon barang</b> (khusus owner/manager).</li>' +
+  '<li>Pilih <b>karyawan</b> dan <b>dihitung dengan</b>: <b>Harga jual biasa</b> atau <b>Harga modal</b> (tanpa untung, sebagai keringanan untuk karyawan).</li>' +
+  '<li>Pilih barang, satuan, dan jumlah. Tekan <b>+ Barang</b> untuk barang lain. Total kasbon tampil di bawah.</li>' +
+  '<li>Tekan <b>Simpan kasbon barang</b>, lalu <b>💬 Kabari</b> karyawannya lewat WhatsApp.</li></ol>' +
+  '<table><tr><th>Yang terjadi</th><th>Keterangan</th></tr>' +
+  '<tr><td>Stok berkurang</td><td>Lewat nota penjualan atas nama "Karyawan: nama", saluran <b>Kasbon karyawan</b></td></tr>' +
+  '<tr><td>Kasbon tercatat</td><td>Status dibayar, keterangan "Barang: …", dikirim ke aplikasi absensi untuk <b>memotong gaji</b></td></tr>' +
+  '<tr><td>Uang</td><td><b>Tidak ada uang keluar/masuk.</b> Tercatat masuk lalu keluar di Kas Owner pada saat yang sama (saldo tetap). Laci kasir tidak tersentuh.</td></tr>' +
+  '<tr><td>Laporan</td><td>Omzet & laba penjualan barang tercatat; nilainya juga masuk <b>Gaji</b> (uang muka gaji). Saat bayar gaji akhir bulan, bayar hanya <b>sisa gaji</b> dari absensi.</td></tr></table>' +
+  '<ul><li><b>Jangan</b> mencatatnya di Kasir sebagai penjualan biasa lalu ditambah kasbon uang, karena kasbon dan uang laci akan dobel.</li>' +
+  '<li>Kalau terlanjur dicatat sebagai penjualan biasa di kasir (uang belum dibayar): batalkan nota itu, lalu catat ulang lewat <b>📦 Kasbon barang</b>.</li>' +
+  '<li>Karyawan tidak bisa mencatat kasbon barang sendiri; minta karyawan mengajukan, lalu owner/manager yang mencatat.</li></ul>');
 G('koreksi-harga-beli', 'Barang', 'Harga dari supplier berubah setelah barang diterima', 'boss', 'purchases',
   '<p>Contoh: telur sudah diinput Rp43.000/rak, lalu supplier mengabarkan harganya jadi Rp42.000/rak (atau naik).</p>' +
   '<ol><li>Buka <b>Pembelian</b>, tekan nota pembelian yang harganya berubah.</li>' +

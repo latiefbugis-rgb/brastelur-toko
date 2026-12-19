@@ -80,7 +80,7 @@ page('kasbon', {
       fld('Jumlah (Rp)', '<input type="number" name="amt" step="1000" min="0" inputmode="numeric">') + '</div>' + fld('Keperluan', '<input name="reason" placeholder="misal: biaya sekolah anak">') + '</div>' +
       (!boss && emp ? '<p class="mu">Kasbon disetujui bulan ini: <b>' + rp(kbMonth(emp.id)) + '</b>. Kasbon yang disetujui otomatis memotong gaji di aplikasi absensi.</p>' : '') +
       (!boss && !emp ? '<div class="alert">Akun Anda belum terhubung ke data karyawan. Minta owner mengisi email Anda di Karyawan → Data karyawan.</div>' : '') +
-      '<button class="btn a" data-act="kbAsk">' + (boss ? 'Simpan permohonan' : 'Kirim permohonan') + '</button></div>';
+      '<button class="btn a" data-act="kbAsk">' + (boss ? 'Simpan permohonan' : 'Kirim permohonan') + '</button>' + (boss ? ' <button class="btn o" data-act="kbGoods">📦 Kasbon barang</button>' : '') + '</div>';
 
     var list = sortBy(DB.all('kasbon').filter(function (k) { return boss || (emp && k.emp === emp.id) || k.email === ME.email; }), function (k) { return k.date; }, true);
     if (boss) {
@@ -182,3 +182,67 @@ ACT.kbNo = function (el) {
   };
 };
 ACT.kbSync = function (el) { Abs.push(DB.get('kasbon', el.dataset.id)).then(function () { toast('Terkirim ke absensi'); }).catch(function (e) { toast(e.message, true); }); };
+
+/* Kasbon dalam bentuk barang: stok berkurang lewat nota penjualan (pembeli = karyawan), lalu nilainya
+   dicatat sebagai kasbon (pengeluaran kategori Gaji) yang memotong gaji. Uangnya masuk & keluar di akun yang sama (netral). */
+var KBG = { rows: [] };
+ACT.kbGoods = function () {
+  KBG = { emp: (emps()[0] || {}).id, basis: 'retail', rows: [{ pid: '', unit: '', qty: 1 }], reason: '' };
+  kbGoodsForm();
+};
+function kbgPrice(p, u, basis) { return basis === 'cost' ? r2(nz(p.cost) * (unitOf(p, u).f || 1)) : priceOf(p, u, 'retail'); }
+function kbGoodsForm() {
+  var ps = sortBy(DB.all('products').filter(function (p) { return p.active !== false; }), function (p) { return p.name; }), tot = 0, cost = canCost();
+  var rows = KBG.rows.map(function (r, i) {
+    var p = prod(r.pid), u = p ? (r.unit || p.saleUnit || baseUnit(p)) : '', pr = p ? kbgPrice(p, u, KBG.basis) : 0, sub = r2(pr * nz(r.qty)); tot += sub; r.unit = u;
+    return '<tr><td class="stH"><select class="kgP" data-i="' + i + '">' + opt([{ v: '', l: '— pilih barang —' }].concat(ps.map(function (x) { return { v: x.id, l: x.name + ' (stok ' + fmtQty(x, x.stock) + ')' }; })), r.pid) + '</select></td>' +
+      '<td data-l="Satuan"><select class="kgU" data-i="' + i + '">' + (p ? opt(unitsOf(p).map(function (x) { return x.n; }), u) : '') + '</select></td>' +
+      '<td data-l="Jumlah"><input type="number" step="any" min="0" class="kgQ" data-i="' + i + '" value="' + r.qty + '" style="max-width:90px"></td>' +
+      '<td class="num" data-l="Harga">' + rp(pr) + '</td><td class="num" data-l="Subtotal"><b>' + rp(sub) + '</b></td><td><button class="btn o sm" data-act="kbgDel" data-i="' + i + '">✕</button></td></tr>';
+  }).join('');
+  var e = DB.get('employees', KBG.emp), max = nz(S().kasbonMax), used = e ? kbMonth(e.id) : 0;
+  modal('📦 Kasbon barang', '<p class="mu">Karyawan mengambil barang toko sebagai kasbon. Stok berkurang, nilainya dicatat sebagai kasbon dan dipotong dari gaji.</p>' +
+    '<div class="fr">' + fld('Karyawan', '<select id="kgE">' + opt(emps().map(function (x) { return { v: x.id, l: x.name }; }), KBG.emp) + '</select>') +
+    fld('Dihitung dengan', '<select id="kgB">' + opt([{ v: 'retail', l: 'Harga jual biasa' }].concat(cost ? [{ v: 'cost', l: 'Harga modal (tanpa untung)' }] : []), KBG.basis) + '</select>') + '</div>' +
+    '<div class="tw"><table class="stack"><tr><th>Barang</th><th>Satuan</th><th>Jumlah</th><th class="num">Harga</th><th class="num">Subtotal</th><th></th></tr>' + rows + '</table></div>' +
+    '<button class="btn o sm" data-act="kbgAdd">+ Barang</button>' + fld('Keterangan (opsional)', '<input id="kgN" value="' + esc(KBG.reason) + '" placeholder="misal: untuk kebutuhan rumah">') +
+    '<div class="alert" style="margin:8px 0">Total kasbon: <b style="font-size:18px">' + rp(tot) + '</b>' + (e ? '<br><span class="mu">Kasbon ' + esc(e.name) + ' bulan ini sebelumnya: ' + rp(used) + (max ? ' · batas ' + rp(max) : '') + '</span>' : '') + '</div>' +
+    '<div class="row end"><button class="btn o" data-act="closeModal">Batal</button><button class="btn g" id="kgGo">Simpan kasbon barang</button></div>');
+  var keep = function () { KBG.emp = $('kgE').value; KBG.basis = $('kgB').value; KBG.reason = $('kgN').value; };
+  $('kgE').onchange = function () { keep(); kbGoodsForm(); }; $('kgB').onchange = function () { keep(); kbGoodsForm(); };
+  document.querySelectorAll('.kgP').forEach(function (x) { x.onchange = function () { keep(); var r = KBG.rows[+x.dataset.i]; r.pid = x.value; r.unit = ''; kbGoodsForm(); }; });
+  document.querySelectorAll('.kgU').forEach(function (x) { x.onchange = function () { keep(); KBG.rows[+x.dataset.i].unit = x.value; kbGoodsForm(); }; });
+  document.querySelectorAll('.kgQ').forEach(function (x) { x.onchange = function () { keep(); KBG.rows[+x.dataset.i].qty = x.value; kbGoodsForm(); }; });
+  $('kgGo').onclick = function () { keep(); kbGoodsSave(this); };
+}
+ACT.kbgAdd = function () { KBG.emp = $('kgE').value; KBG.basis = $('kgB').value; KBG.reason = $('kgN').value; KBG.rows.push({ pid: '', unit: '', qty: 1 }); kbGoodsForm(); };
+ACT.kbgDel = function (el) { KBG.emp = $('kgE').value; KBG.basis = $('kgB').value; KBG.reason = $('kgN').value; KBG.rows.splice(+el.dataset.i, 1); if (!KBG.rows.length) KBG.rows.push({ pid: '', unit: '', qty: 1 }); kbGoodsForm(); };
+function kbGoodsSave(btn) {
+  var e = DB.get('employees', KBG.emp); if (!e) return toast('Pilih karyawan', true);
+  var rows = KBG.rows.filter(function (r) { return r.pid && nz(r.qty) > 0; }); if (!rows.length) return toast('Pilih barang dan jumlahnya', true);
+  var items = rows.map(function (r) { var p = prod(r.pid); return { pid: r.pid, unit: r.unit, qty: nz(r.qty), price: kbgPrice(p, r.unit, KBG.basis) }; });
+  var total = Math.round(sum(items, function (x) { return x.qty * x.price; })); if (total <= 0) return toast('Nilai barang Rp0', true);
+  var max = nz(S().kasbonMax); if (max && total + kbMonth(e.id) > max && !confirm('Melebihi batas kasbon per bulan (' + rp(max) + '). Tetap simpan?')) return;
+  // akun netral: uang "masuk" dari penjualan lalu langsung "keluar" sebagai kasbon di akun yang sama (tidak menyentuh laci kasir bila ada Kas Owner)
+  var acc = (accs().filter(function (a) { return a.type === 'kas'; })[0] || liquidAccs().filter(function (a) { return a.type !== 'laci'; })[0] || liquidAccs()[0] || {}).id;
+  if (!acc) return toast('Belum ada akun kas', true);
+  var desc = items.map(function (x) { return (prod(x.pid) || {}).name + ' ' + num(x.qty) + ' ' + x.unit; }).join(', '), reason = 'Barang: ' + desc + (KBG.reason ? ' · ' + KBG.reason : '');
+  btn.disabled = true;
+  var sale;
+  try { sale = L.saveSale({ items: items, pays: [{ m: 'tunai', acc: acc, amt: total }], custName: 'Karyawan: ' + e.name, channel: 'Kasbon karyawan', note: 'Kasbon barang ' + e.name + (KBG.basis === 'cost' ? ' (harga modal)' : ''), kasbon: true }); }
+  catch (er) { btn.disabled = false; return toast(er.message, true); }
+  sale.then(function (s) {
+    var id = newId(), now = Date.now(), ops = [];
+    ops.push({ t: 'set', c: 'kasbon', id: id, d: { emp: e.id, empName: e.name, email: String(e.email || '').toLowerCase(), amt: total, reason: reason, date: now, status: 'dibayar', by: ME.email, goods: true, saleId: s.id, saleNo: s.no, paidAmt: total, acc: acc, paidAt: now, decidedBy: ME.email, decidedByName: ME.name, decidedAt: now, absSync: false } });
+    L.cash(ops, acc, -total, 'biaya', id, s.no, 'Kasbon barang ' + e.name + ' · ' + desc, { cat: 'Gaji' });
+    L.audit(ops, 'Kasbon barang', e.name, rp(total) + ' · ' + desc);
+    return DB.commit(ops).then(L.afterTx).then(function () {
+      var kk = DB.get('kasbon', id);
+      var after = Abs.user && Abs.loaded ? Abs.push(kk).then(function () { return 'Terkirim ke absensi ✔ (memotong gaji).'; }).catch(function (er) { return er.message; }) : Promise.resolve(ME.role === 'owner' ? 'Belum terkirim ke absensi: sambungkan dulu di kartu "Sambungan ke aplikasi absensi", lalu tekan Kirim.' : 'Akan dikirim ke absensi saat owner membuka menu Kasbon.');
+      return after.then(function (msg) {
+        var t = 'Assalamualaikum ' + e.name + ', kasbon barang ' + rp(total) + ' sudah dicatat:\n' + desc + '\nAkan dipotong dari gaji bulan ini. 🙏';
+        modal('Kasbon barang dicatat', '<p>Nota <b>' + esc(s.no) + '</b> · ' + rp(total) + '<br>Stok sudah berkurang. ' + esc(msg) + '</p><div class="row end">' + (e.wa ? '<a class="btn g" target="_blank" rel="noopener" href="' + esc(waLink(e.wa, t)) + '">💬 Kabari ' + esc(e.name) + '</a>' : '') + '<button class="btn o" data-act="closeModal">Tutup</button></div>');
+      });
+    });
+  }).catch(function (er) { btn.disabled = false; toast('Gagal: ' + er.message, true); });
+}
