@@ -295,6 +295,17 @@ G('rusak', 'Barang', 'Telur pecah, barang rusak/hilang & stock opname', 'all', '
   '<li>Owner/manager melihat fotonya di <b>Dashboard</b> (peringatan barang rusak hari ini, ikon 📷) dan di <b>Persediaan → Riwayat pergerakan</b> (tautan <b>📷 foto</b>), lengkap dengan jam dan nama karyawan yang melapor.</li>' +
   '<li>Laporan lama atau yang dicatat owner tanpa foto ditandai <b>tanpa foto</b>.</li>' +
   '<li>Tips: foto barang bersama tempatnya (rak/karung) agar jelas jumlahnya, misal telur pecah dijejer di atas tray.</li></ul>');
+G('prive-barang', 'Uang', 'Owner mengambil barang toko untuk keperluan pribadi', 'boss', 'finance',
+  '<p>Contoh: owner mengambil 2 rak telur dan 1 karung beras untuk di rumah.</p>' +
+  '<ol><li>Buka <b>Keuangan → Ringkasan</b>, tekan <b>👤 Ambil barang pribadi</b>. (Bisa juga dari <b>Persediaan → ± Sesuaikan / rusak / hilang</b>, jenis <b>👤 Diambil pribadi owner</b>.)</li>' +
+  '<li>Pilih produk, satuan, dan jumlah. Nilainya tampil otomatis dengan <b>harga modal</b>.</li>' +
+  '<li>Isi keterangan (misal "untuk rumah"), lalu <b>Simpan</b>.</li></ol>' +
+  '<table><tr><th>Yang terjadi</th><th></th></tr><tr><td>Stok</td><td>berkurang</td></tr><tr><td>Uang kas / rekening</td><td>tidak berubah</td></tr>' +
+  '<tr><td>Omzet & laba</td><td><b>tidak berubah</b> (bukan penjualan, bukan kerugian)</td></tr><tr><td>Modal berputar</td><td>berkurang sebesar harga modal barang</td></tr>' +
+  '<tr><td>Tutup bulan</td><td>masuk bagian <b>3. Uang pribadi owner</b> sebagai "Diambil pribadi: barang", dijumlahkan dengan ambil pribadi uang</td></tr></table>' +
+  '<ul><li><b>Jangan</b> mencatatnya sebagai penjualan di Kasir (omzet jadi palsu dan uang laci tidak cocok), dan <b>jangan</b> sebagai rusak/hilang (laba jadi terpotong padahal barangnya dipakai owner).</li>' +
+  '<li>Sama seperti ambil pribadi uang: aman selama total yang diambil tidak melebihi laba bersih bulan itu.</li>' +
+  '<li>Riwayatnya ada di <b>Persediaan → Riwayat pergerakan</b> (jenis "Diambil pribadi owner").</li></ul>');
 G('kasbon-barang', 'Karyawan & toko', 'Kasbon dalam bentuk barang (karyawan mengambil produk)', 'boss', 'kasbon',
   '<p>Contoh: karyawan mengambil 2 rak telur dan 1 karung beras untuk di rumah, dibayar dengan potong gaji.</p>' +
   '<ol><li>Buka <b>Kasbon</b>, tekan <b>📦 Kasbon barang</b> (khusus owner/manager).</li>' +

@@ -1,6 +1,6 @@
 /* p-inventory.js: persediaan, peringatan stok, riwayat pergerakan, kemas ulang, opname */
 var MOVE_TYPES = { jual: 'Penjualan', batal_jual: 'Batal jual', retur_jual: 'Retur dari pelanggan', beli: 'Pembelian', retur_beli: 'Retur ke supplier', rusak: 'Rusak / pecah', kedaluwarsa: 'Kedaluwarsa', hilang: 'Hilang',
-  koreksi: 'Penyesuaian', opname: 'Stock opname', sesuai_awal: 'Penyesuaian data awal', kemas_keluar: 'Kemas ulang (bahan)', kemas_masuk: 'Kemas ulang (hasil)', awal: 'Stok awal' };
+  koreksi: 'Penyesuaian', opname: 'Stock opname', sesuai_awal: 'Penyesuaian data awal', kemas_keluar: 'Kemas ulang (bahan)', kemas_masuk: 'Kemas ulang (hasil)', awal: 'Stok awal', prive: 'Diambil pribadi owner' };
 page('inventory', {
   title: 'Persediaan', icon: '🏬',
   render: function (q) {
@@ -92,18 +92,20 @@ ACT.invAdj = function (el) {
   var ps = sortBy(DB.all('products').filter(function (p) { return p.active !== false; }), function (p) { return p.name; }), pid = el.dataset.id || (ps[0] || {}).id;
   if (!pid) return toast('Belum ada produk', true);
   var staff = !isBoss() || el.dataset.staff, types = [{ v: 'rusak', l: 'Rusak / pecah (keluar)' }, { v: 'kedaluwarsa', l: 'Kedaluwarsa (keluar)' }, { v: 'hilang', l: 'Hilang (keluar)' }];
-  if (!staff) types = types.concat([{ v: 'koreksi-', l: 'Koreksi kurang (keluar)' }, { v: 'koreksi+', l: 'Koreksi lebih (masuk)' }]);
+  if (!staff) types = types.concat([{ v: 'koreksi-', l: 'Koreksi kurang (keluar)' }, { v: 'koreksi+', l: 'Koreksi lebih (masuk)' }, { v: 'prive', l: '👤 Diambil pribadi owner (keluar)' }]);
   modal(staff ? 'Lapor barang rusak / hilang' : 'Penyesuaian stok', fld('Produk', '<select id="ajP">' + opt(ps.map(function (p) { return { v: p.id, l: p.name + ' (stok ' + fmtQty(p, p.stock) + ')' }; }), pid) + '</select>') +
-    fld('Jenis', '<select id="ajT">' + opt(types, 'rusak') + '</select>') +
+    fld('Jenis', '<select id="ajT">' + opt(types, el.dataset.t || 'rusak') + '</select>') +
     '<div class="fr">' + fld('Jumlah', '<input type="number" step="any" min="0" id="ajQ">') + fld('Satuan', '<select id="ajU"></select>') + '</div>' + fld('Keterangan', '<input id="ajN" placeholder="contoh: 12 telur pecah saat bongkar">') +
-    '<div id="ajPh">' + fld('📷 Foto bukti', '<label class="btn o" style="display:inline-block;cursor:pointer">📷 Ambil / pilih foto<input type="file" accept="image/*" capture="environment" id="ajF" hidden></label> <span id="ajPr" class="mu"></span>') +
+    '<div id="ajPh">' + fld('📷 Foto bukti', '<label class="btn o" style="display:inline-block;cursor:pointer">📷 Ambil / pilih foto<input type="file" accept="image/*" capture="environment" id="ajF" hidden></label> <span id="ajPr" class="mu"></span>') + '<div id="ajPv"></div>' +
     '<img id="ajI" style="display:none;max-width:100%;max-height:220px;border-radius:8px;margin:6px 0"></div>' +
     '<p class="mu">' + (staff ? 'Stok langsung berkurang dan laporan ini tampil di dashboard owner/manager.' : 'Nilai barang rusak, kedaluwarsa dan hilang (dengan HPP) dicatat sebagai kerugian di laporan laba rugi.') + '</p><div class="row end"><button class="btn" id="ajGo">Simpan</button></div>');
   function units() { var p = prod($('ajP').value); $('ajU').innerHTML = opt(unitsOf(p).map(function (u) { return u.n; }), baseUnit(p)); }
   $('ajP').onchange = units; units();
   var photo = '', needPh = function () { return staff && ($('ajT').value === 'rusak' || $('ajT').value === 'kedaluwarsa'); };
   var syncPh = function () { var t = $('ajT').value; $('ajPh').hidden = !/rusak|kedaluwarsa|hilang/.test(t); $('ajPr').innerHTML = needPh() ? '<b class="bad">(wajib)</b>' : '(opsional)'; };
-  $('ajT').onchange = syncPh; syncPh();
+  var syncPv = function () { var t = $('ajT').value, p = prod($('ajP').value), q = nz($('ajQ').value) * (unitOf(p, $('ajU').value).f || 1);
+    $('ajPv').innerHTML = t !== 'prive' ? '' : '<div class="alert" style="margin:6px 0">Dicatat sebagai <b>ambil pribadi (prive) berupa barang</b> dengan nilai <b>harga modal</b>' + (q > 0 && canCost() ? ': <b>' + rp(L.peekCost(p.id, q)) + '</b>' : '') + '. Stok berkurang, <b>tidak dihitung omzet, tidak mengurangi laba</b>, tapi modal berputar berkurang. Tidak ada uang keluar/masuk.</div>'; };
+  $('ajT').onchange = function () { syncPh(); syncPv(); }; syncPh(); $('ajQ').oninput = syncPv; $('ajU').onchange = syncPv; $('ajP').addEventListener('change', syncPv);
   $('ajF').onchange = function () { var f = this.files[0]; if (!f) return; resizeImage(f, 720, function (u) { photo = u; $('ajI').src = u; $('ajI').style.display = 'block'; }); };
   $('ajGo').onclick = function () {
     var p = prod($('ajP').value), t = $('ajT').value, q = nz($('ajQ').value) * unitOf(p, $('ajU').value).f;

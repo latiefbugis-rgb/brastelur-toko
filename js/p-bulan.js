@@ -10,7 +10,8 @@ function monthData(pr) {
   laci.forEach(function (c) { var k = c.kind === 'biaya' ? (c.cat || 'Lain-lain') : (CASH_KINDS[c.kind] || c.kind); laciBy[k] = nz(laciBy[k]) - c.amt; });
   var prive = -sum(inP.filter(function (c) { return c.kind === 'prive'; }), function (c) { return c.amt; });
   var setor = sum(inP.filter(function (c) { return c.kind === 'modal'; }), function (c) { return c.amt; });
-  return { sm: sm, gaji: gaji, ops: ops, opsTot: opsTot, laci: laci, laciBy: laciBy, laciTot: -sum(laci, function (c) { return c.amt; }), prive: prive, setor: setor, cap: L.capital() };
+  var priveB = sum(DB.all('moves').filter(function (m) { return m.type === 'prive' && m.date >= pr.from && m.date < pr.to; }), function (m) { return -m.qty * nz(m.cost); });
+  return { sm: sm, gaji: gaji, ops: ops, opsTot: opsTot, laci: laci, laciBy: laciBy, laciTot: -sum(laci, function (c) { return c.amt; }), prive: prive, priveB: r2(priveB), setor: setor, cap: L.capital() };
 }
 function rpMonth(q, pr) {
   if (!canCost()) return '<div class="alert">Laporan ini hanya untuk owner / manager.</div>';
@@ -29,7 +30,7 @@ function rpMonth(q, pr) {
   h += '<div class="card"><h3>2. Pengeluaran laci kasir</h3><table>' + r('Total keluar dari laci', d.laciTot, true) +
     sortBy(Object.keys(d.laciBy), function (k) { return -d.laciBy[k]; }).map(function (k) { return sub(k, d.laciBy[k]); }).join('') + '</table>' +
     '<p class="mu">' + d.laci.length + ' catatan. Tidak termasuk setoran uang besar ke owner (itu hanya pindah tempat). <a href="' + link('finance', { tab: 'kas', p: 'custom', from: dk(pr.from), to: dk(pr.to - 1), acc: (accs().filter(function (a) { return a.type === 'laci'; })[0] || {}).id }) + '">Lihat rinciannya</a></p>' +
-    '<h3 style="margin-top:14px">3. Uang pribadi owner</h3><table>' + r('Diambil pribadi (prive)', d.prive) + r('Setor modal', d.setor) + '</table></div></div>';
+    '<h3 style="margin-top:14px">3. Uang pribadi owner</h3><table>' + r('Diambil pribadi: uang', d.prive) + (d.priveB ? r('Diambil pribadi: barang (harga modal)', d.priveB) + r('Total diambil pribadi', d.prive + d.priveB, true) : '') + r('Setor modal', d.setor) + '</table></div></div>';
   h += '<div class="card" style="max-width:720px"><h3>4. Modal yang berputar <span class="mu" style="font-weight:400">(posisi hari ini)</span></h3><table>' +
     r('Uang tunai & rekening (siap pakai)', cap.cash) + (cap.pending ? r('Dana QRIS / marketplace belum cair', cap.pending) : '') +
     r('Nilai stok produk (modal)', cap.inv) + r('Piutang pelanggan', cap.ar) + (cap.dp ? r('Uang muka di supplier (pre-order)', cap.dp) : '') +
@@ -43,7 +44,7 @@ function monthText(pr, d) {
   return '📊 *TUTUP BULAN* ' + S().storeName + '\n' + pr.label + '\n\n' +
     'Omzet: *' + rp(sm.omzet) + '* (' + sm.count + ' transaksi)\nHPP: ' + rp(sm.hpp) + '\nLaba kotor: *' + rp(sm.gp) + '* (' + pct(sm.margin) + ')\n' +
     'Operasional: ' + rp(d.opsTot) + '\nGaji pegawai: ' + rp(d.gaji) + (sm.commission ? '\nKomisi: ' + rp(sm.commission) : '') + (sm.loss ? '\nBarang rusak/susut: ' + rp(sm.loss) : '') +
-    '\nLaba bersih: *' + rp(sm.net) + '*\n\nPengeluaran laci: ' + rp(d.laciTot) + '\nAmbil pribadi: ' + rp(d.prive) + (d.setor ? '\nSetor modal: ' + rp(d.setor) : '') +
+    '\nLaba bersih: *' + rp(sm.net) + '*\n\nPengeluaran laci: ' + rp(d.laciTot) + '\nAmbil pribadi: ' + rp(d.prive + nz(d.priveB)) + (d.priveB ? ' (barang ' + rp(d.priveB) + ')' : '') + (d.setor ? '\nSetor modal: ' + rp(d.setor) : '') +
     '\n\n*Modal berputar (' + fdate(Date.now()) + ')*\nUang: ' + rp(cap.cash) + (cap.pending ? '\nQRIS belum cair: ' + rp(cap.pending) : '') + '\nStok: ' + rp(cap.inv) + '\nPiutang: ' + rp(cap.ar) + (cap.dp ? '\nUang muka supplier: ' + rp(cap.dp) : '') +
     '\nUtang supplier: −' + rp(cap.ap) + (cap.loan ? '\nUtang perorangan: −' + rp(cap.loan) : '') + '\n*Modal bersih: ' + rp(cap.total) + '*';
 }
