@@ -392,6 +392,13 @@ G('uang-muka', 'Barang', 'Uang muka / pre-order ke supplier', 'boss', 'purchases
   '<p>Kalau barang sudah dicatat tapi belum dipotong, buka utangnya lalu <b>Bayar</b> dan pilih akun <b>Potong uang muka supplier</b>.</p>' +
   '<h4>3. Memantau</h4><ul><li>Kartu uang muka menampilkan <b>sisa uang muka</b> dan <b>datang 100 / 500 rak · sisa 400 rak</b>.</li><li><b>Riwayat</b> menampilkan setiap pembayaran dan potongan.</li><li>Kalau supplier mengembalikan sisa uang, pakai <b>Uang muka dikembalikan</b>. Kalau pesanan sudah tuntas, pakai <b>Tandai pre-order selesai</b>.</li></ul>' +
   '<p class="mu">Kalau harga barang yang datang lebih mahal dari sisa uang muka, kekurangannya menjadi utang supplier biasa.</p>' +
+  '<h4>4. Membayar lagi (pesanan / PO berikutnya)</h4><ol><li>Buka <b>Pembelian → Utang supplier</b>, tekan <b>+ Bayar uang muka</b>.</li>' +
+  '<li>Pilih supplier yang sama (misal Bu Riry), akun pembayarnya (BRI / Mandiri / Kas Owner), produk, satuan, <b>jumlah dipesan</b>, dan <b>harga per satuan</b> pesanan baru. <b>Hitung kiriman mulai tanggal</b> biarkan hari ini.</li>' +
+  '<li>Jumlah uang muka terisi otomatis (jumlah × harga), bisa diubah kalau yang dibayar berbeda. Tekan <b>Simpan</b>.</li></ol>' +
+  '<ul><li>Saldo akun berkurang, saldo uang muka di supplier bertambah. Pesanan baru tampil sebagai baris sendiri, misal <i>0/200 rak @41.000</i>.</li>' +
+  '<li>Kiriman berikutnya memotong <b>pesanan lama dulu</b> (urut tanggal), baru pesanan baru. Harga di form pembelian ikut urutan itu.</li>' +
+  '<li>Sudah transfer tapi lupa dicatat? Pilih <b>⏮ Sudah dibayar sebelumnya</b> di Dibayar dari akun agar saldo rekening tidak terpotong dua kali.</li>' +
+  '<li>Kirim bukti transfer ke supplier dan ke grup seperti biasa.</li></ul>' +
   '<h4>Pertanyaan yang sering muncul</h4><ul>' +
   '<li><b>Harga/satuan diisi berapa?</b> Harga tahap pre-order yang sedang berjalan. Harga terisi otomatis kalau uang muka dicatat dengan produk yang sama, dan di bawahnya muncul info "📦 Pre-order: sisa … @…".</li>' +
   '<li><b>Pembelian malah jadi utang tempo?</b> Pembelian disimpan tanpa memotong uang muka. Tidak perlu dihapus: di kartu uang muka muncul <b>⚠️ Utang … belum dipotong</b>, tekan <b>Potong sekarang</b> (atau Bayar → akun Potong uang muka supplier).</li>' +
