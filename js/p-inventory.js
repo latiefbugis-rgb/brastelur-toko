@@ -219,3 +219,37 @@ ACT.movePhoto = function (el) {
   modal('Foto bukti: ' + (MOVE_TYPES[m.type] || m.type), '<p><b>' + esc(p ? p.name : m.pid) + '</b> ' + esc(fmtQty(p, Math.abs(m.qty))) + '<br><span class="mu">' + fdt(m.date) + ' · oleh ' + esc((u && u.name) || m.by || '') + (m.note ? ' · ' + esc(m.note) : '') + '</span></p>' +
     '<img src="' + esc(m.photo) + '" style="max-width:100%;border-radius:8px">');
 };
+
+/* ---------- ambil barang pribadi owner (beberapa barang sekaligus) ---------- */
+var PVG = { rows: [], note: '' };
+ACT.priveGoods = function () { PVG = { rows: [{ pid: '', unit: '', qty: 1 }], note: '' }; pvgForm(); };
+function pvgKeep() { PVG.note = $('pvN').value; }
+function pvgForm() {
+  var ps = sortBy(DB.all('products').filter(function (p) { return p.active !== false; }), function (p) { return p.name; }), ctx = L.ctx(), tot = 0, cost = canCost();
+  var rows = PVG.rows.map(function (r, i) {
+    var p = prod(r.pid), u = p ? (r.unit || p.saleUnit || baseUnit(p)) : '', base = p ? nz(r.qty) * (unitOf(p, u).f || 1) : 0, v = p && base > 0 ? L.lotOut([], ctx, p.id, base).cost : 0; tot += v; r.unit = u;
+    return '<tr><td class="stH"><select class="pvP" data-i="' + i + '">' + opt([{ v: '', l: '— pilih barang —' }].concat(ps.map(function (x) { return { v: x.id, l: x.name + ' (stok ' + fmtQty(x, x.stock) + ')' }; })), r.pid) + '</select></td>' +
+      '<td data-l="Satuan"><select class="pvU" data-i="' + i + '">' + (p ? opt(unitsOf(p).map(function (x) { return x.n; }), u) : '') + '</select></td>' +
+      '<td data-l="Jumlah"><input type="number" step="any" min="0" class="pvQ" data-i="' + i + '" value="' + r.qty + '" style="max-width:90px"></td>' +
+      (cost ? '<td class="num" data-l="Nilai modal">' + rp(v) + '</td>' : '') + '<td><button class="btn o sm" data-act="pvgDel" data-i="' + i + '">✕</button></td></tr>';
+  }).join('');
+  modal('👤 Ambil barang pribadi', '<p class="mu">Barang toko diambil owner untuk keperluan pribadi. Stok berkurang, dinilai dengan <b>harga modal</b>, dicatat sebagai ambil pribadi (prive). Tidak dihitung omzet dan tidak mengurangi laba.</p>' +
+    '<div class="tw"><table class="stack"><tr><th>Barang</th><th>Satuan</th><th>Jumlah</th>' + (cost ? '<th class="num">Nilai modal</th>' : '') + '<th></th></tr>' + rows + '</table></div>' +
+    '<button class="btn o sm" data-act="pvgAdd">+ Barang</button>' + fld('Keterangan', '<input id="pvN" value="' + esc(PVG.note) + '" placeholder="misal: untuk rumah">') +
+    (cost ? '<div class="alert" style="margin:8px 0">Total nilai (harga modal): <b style="font-size:18px">' + rp(tot) + '</b></div>' : '') +
+    '<div class="row end"><button class="btn o" data-act="closeModal">Batal</button><button class="btn g" id="pvGo">Simpan</button></div>');
+  document.querySelectorAll('.pvP').forEach(function (x) { x.onchange = function () { pvgKeep(); var r = PVG.rows[+x.dataset.i]; r.pid = x.value; r.unit = ''; pvgForm(); }; });
+  document.querySelectorAll('.pvU').forEach(function (x) { x.onchange = function () { pvgKeep(); PVG.rows[+x.dataset.i].unit = x.value; pvgForm(); }; });
+  document.querySelectorAll('.pvQ').forEach(function (x) { x.onchange = function () { pvgKeep(); PVG.rows[+x.dataset.i].qty = x.value; pvgForm(); }; });
+  $('pvGo').onclick = function () {
+    pvgKeep(); var btn = this, rows = PVG.rows.filter(function (r) { return r.pid && nz(r.qty) > 0; }).map(function (r) { var p = prod(r.pid); return { pid: r.pid, qty: nz(r.qty) * (unitOf(p, r.unit).f || 1) }; });
+    if (!rows.length) return toast('Pilih barang dan jumlahnya', true);
+    var short = rows.filter(function (r) { return r.qty > nz(prod(r.pid).stock) + 1e-9; })[0];
+    if (short && !confirm('Stok ' + prod(short.pid).name + ' di aplikasi kurang dari jumlah yang diambil. Tetap simpan?')) return;
+    btn.disabled = true;
+    try { L.adjustMany(rows, 'prive', PVG.note || 'Diambil pribadi owner').then(function (r) { closeModal(); toast('Tercatat: ambil barang pribadi ' + (cost ? rp(r.total) : '') + ' (' + r.names.length + ' barang)'); }).catch(function (e) { btn.disabled = false; toast(e.message, true); }); }
+    catch (e) { btn.disabled = false; toast(e.message, true); }
+  };
+}
+ACT.pvgAdd = function () { pvgKeep(); PVG.rows.push({ pid: '', unit: '', qty: 1 }); pvgForm(); };
+ACT.pvgDel = function (el) { pvgKeep(); PVG.rows.splice(+el.dataset.i, 1); if (!PVG.rows.length) PVG.rows.push({ pid: '', unit: '', qty: 1 }); pvgForm(); };

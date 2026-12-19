@@ -545,6 +545,20 @@ L.adjust = function (pid, qty, type, note, photo) {
   L.audit(ops, 'Stok ' + type, p.name, num(qty) + ' ' + baseUnit(p) + (note ? ' · ' + note : ''));
   return DB.commit(ops).then(L.afterTx);
 };
+// beberapa barang keluar sekaligus (misal ambil barang pribadi owner); satu catatan per barang, satu kali simpan
+L.adjustMany = function (rows, type, note) {
+  var ops = [], ctx = L.ctx(), tot = 0, names = [];
+  rows.forEach(function (r) {
+    var p = prod(r.pid), q = rq(nz(r.qty)); if (!p || q <= 0) return;
+    var c = L.lotOut(ops, ctx, r.pid, q).cost; tot += c;
+    L.move(ops, r.pid, -q, type, '', '', q ? c / q : 0, note);
+    names.push(p.name + ' ' + fmtQty(p, q));
+  });
+  if (!names.length) throw new Error('Pilih barang dan jumlahnya');
+  L.finishCost(ops, ctx);
+  L.audit(ops, 'Stok ' + type, names.join(', '), rp(tot) + (note ? ' · ' + note : ''));
+  return DB.commit(ops).then(L.afterTx).then(function () { return { total: r2(tot), names: names }; });
+};
 // stok awal: menambah stok + menentukan harga modal awal
 L.openingStock = function (pid, qty, cost) {
   var p = prod(pid), ops = [], ctx = L.ctx();

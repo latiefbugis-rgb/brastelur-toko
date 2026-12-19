@@ -298,7 +298,7 @@ G('rusak', 'Barang', 'Telur pecah, barang rusak/hilang & stock opname', 'all', '
 G('prive-barang', 'Uang', 'Owner mengambil barang toko untuk keperluan pribadi', 'boss', 'finance',
   '<p>Contoh: owner mengambil 2 rak telur dan 1 karung beras untuk di rumah.</p>' +
   '<ol><li>Buka <b>Keuangan → Ringkasan</b>, tekan <b>👤 Ambil barang pribadi</b>. (Bisa juga dari <b>Persediaan → ± Sesuaikan / rusak / hilang</b>, jenis <b>👤 Diambil pribadi owner</b>.)</li>' +
-  '<li>Pilih produk, satuan, dan jumlah. Nilainya tampil otomatis dengan <b>harga modal</b>.</li>' +
+  '<li>Pilih produk, satuan, dan jumlah. Untuk barang lain tekan <b>+ Barang</b> (bisa banyak barang sekaligus). Nilai tiap barang dan totalnya tampil otomatis dengan <b>harga modal</b>.</li>' +
   '<li>Isi keterangan (misal "untuk rumah"), lalu <b>Simpan</b>.</li></ol>' +
   '<table><tr><th>Yang terjadi</th><th></th></tr><tr><td>Stok</td><td>berkurang</td></tr><tr><td>Uang kas / rekening</td><td>tidak berubah</td></tr>' +
   '<tr><td>Omzet & laba</td><td><b>tidak berubah</b> (bukan penjualan, bukan kerugian)</td></tr><tr><td>Modal berputar</td><td>berkurang sebesar harga modal barang</td></tr>' +
