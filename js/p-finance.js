@@ -44,7 +44,7 @@ function finCash(q) {
   list.slice(0, 500).forEach(function (c) {
     h += '<tr><td>' + fdt(c.date) + '</td><td>' + esc(accName(c.acc)) + '</td><td>' + esc(CASH_KINDS[c.kind] || c.kind) + (c.cat ? '<div class="mu">' + esc(c.cat) + '</div>' : '') + '</td><td>' + (c.refNo ? esc(c.refNo) + ' · ' : '') + esc(c.note || '') + '</td>' +
       '<td class="num ok">' + (c.amt > 0 ? rp(c.amt) : '') + '</td><td class="num bad">' + (c.amt < 0 ? rp(-c.amt) : '') + '</td><td class="mu">' + esc((c.by || '').split('@')[0]) + '</td>' +
-      (isBoss() ? '<td>' + (c.void ? '<span class="tag bad">dibatalkan</span>' : c.voidOf ? '<span class="tag">pembatalan</span>' : L.cashGroup(c) ? '<button class="btn o sm" data-act="cashVoid" data-id="' + c.id + '">Batalkan</button>' : '') + '</td>' : '') + '</tr>';
+      (isBoss() ? '<td>' + (c.void ? '<span class="tag bad">dibatalkan</span>' : c.voidOf ? '<span class="tag">pembatalan</span>' : L.cashGroup(c) ? '<button class="btn o sm" data-act="cashVoid" data-id="' + c.id + '">Batalkan</button>' : '') + (!c.void && c.kind === 'transfer' && c.amt > 0 && /^Setor tunai dari/.test(c.note || '') ? ' <button class="btn o sm" data-act="atmRep" data-id="' + c.id + '">📤 Laporan</button>' : '') + '</td>' : '') + '</tr>';
   });
   return h + '</table>' + (list.length ? '' : empty('Tidak ada catatan')) + '</div></div>';
 }
@@ -455,5 +455,24 @@ ACT.atmDeposit = function () {
     fld('Keterangan', '<input id="adN" placeholder="misal: ATM BRI Pasar">') + '<div id="adI" class="mu"></div><div class="row end"><button class="btn o" data-act="closeModal">Batal</button><button class="btn g" id="adGo">Simpan</button></div>');
   var upd = function () { var a = nz($('adA').value), f = nz($('adFee').value); $('adI').innerHTML = a ? 'Saldo ' + esc(accName($('adT').value)) + ' bertambah <b>' + rp(a - f) + '</b>' + (f ? ' (setelah biaya ' + rp(f) + ')' : '') + '. Cocokkan dengan saldo di m-banking.' : ''; };
   $('adA').oninput = upd; $('adFee').oninput = upd; $('adT').onchange = upd;
-  $('adGo').onclick = function () { try { L.cashDeposit($('adF').value, $('adT').value, $('adA').value, $('adFee').value, $('adN').value.trim()).then(function () { closeModal(); toast('Setor tunai tercatat'); }); } catch (e) { toast(e.message, true); } };
+  $('adGo').onclick = function () {
+    var f = $('adF').value, t = $('adT').value, a = nz($('adA').value), fee = nz($('adFee').value), n = $('adN').value.trim();
+    try { L.cashDeposit(f, t, a, fee, n).then(function () { closeModal(); toast('Setor tunai tercatat'); atmReport({ from: f, to: t, amt: a, fee: fee, note: n, date: Date.now() }); }); } catch (e) { toast(e.message, true); }
+  };
+};
+function atmReport(x) {
+  var txt = '*🏧 LAPORAN SETOR TUNAI*\n' + S().storeName + '\n' + fdt(x.date) + '\n\nDari: ' + accName(x.from) + '\nKe rekening: ' + accName(x.to) + '\nJumlah disetor: *' + rp(x.amt) + '*' +
+    (x.fee ? '\nBiaya admin: ' + rp(x.fee) + '\nMasuk rekening: *' + rp(x.amt - x.fee) + '*' : '') + (x.note ? '\nKeterangan: ' + x.note : '') +
+    '\n\nSaldo sekarang (aplikasi):\n• ' + accName(x.from) + ': ' + rp((DB.get('accounts', x.from) || {}).balance) + '\n• ' + accName(x.to) + ': ' + rp((DB.get('accounts', x.to) || {}).balance) + '\n\nDicatat oleh: ' + (ME.name || ME.email);
+  modal('🏧 Laporan setor tunai', '<p class="mu">Kirim ke grup WhatsApp sebagai bukti. Sertakan juga foto struk ATM / slip setoran di grup.</p><textarea id="atX" rows="12" style="width:100%">' + esc(txt) + '</textarea>' +
+    '<div class="row end"><button class="btn o" data-act="closeModal">Tutup</button><button class="btn o" id="atC">📋 Salin</button><button class="btn g" id="atW">📤 Kirim ke WhatsApp</button></div>');
+  $('atC').onclick = function () { navigator.clipboard.writeText($('atX').value).then(function () { toast('Tersalin'); }); };
+  $('atW').onclick = function () { window.open(waShare($('atX').value), '_blank'); };
+}
+// laporan ulang dari riwayat kas
+ACT.atmRep = function (el) {
+  var c = DB.get('cash', el.dataset.id), g = DB.all('cash').filter(function (x) { return x.ref && x.ref === c.ref; });
+  var out = g.filter(function (x) { return x.kind === 'transfer' && x.amt < 0; })[0], inn = g.filter(function (x) { return x.kind === 'transfer' && x.amt > 0; })[0], fee = g.filter(function (x) { return x.kind === 'biaya'; })[0];
+  if (!out || !inn) return toast('Data setor tunai tidak lengkap', true);
+  atmReport({ from: out.acc, to: inn.acc, amt: inn.amt, fee: fee ? -fee.amt : 0, note: (inn.note.split(' · ')[1] || ''), date: inn.date });
 };

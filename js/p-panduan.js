@@ -309,6 +309,17 @@ G('kasbon-barang', 'Karyawan & toko', 'Kasbon dalam bentuk barang (karyawan meng
   '<ul><li><b>Jangan</b> mencatatnya di Kasir sebagai penjualan biasa lalu ditambah kasbon uang, karena kasbon dan uang laci akan dobel.</li>' +
   '<li>Kalau terlanjur dicatat sebagai penjualan biasa di kasir (uang belum dibayar): batalkan nota itu, lalu catat ulang lewat <b>📦 Kasbon barang</b>.</li>' +
   '<li>Karyawan tidak bisa mencatat kasbon barang sendiri; minta karyawan mengajukan, lalu owner/manager yang mencatat.</li></ul>');
+G('setor-tunai', 'Uang', 'Setor tunai ke rekening (ATM / teller) dan laporannya', 'boss', 'finance',
+  '<p>Uang tunai (misal setoran kasir yang dipegang di <b>Kas Owner</b>) disetor ke rekening toko lewat ATM setor tunai atau teller bank.</p>' +
+  '<ol><li>Buka <b>Keuangan → Ringkasan</b>, tekan <b>🏧 Setor tunai</b>.</li>' +
+  '<li><b>Uang tunai dari</b>: biasanya <b>Kas Owner</b> (atau Laci Kasir kalau langsung dari laci).</li>' +
+  '<li><b>Ke rekening</b>: misal <b>BRI Toko</b>. Isi <b>jumlah disetor</b>, <b>biaya admin</b> kalau ada, dan keterangan (misal "ATM BRI Pasar").</li>' +
+  '<li>Tekan <b>Simpan</b>. Langsung muncul <b>🏧 Laporan setor tunai</b>: dari akun mana, ke rekening mana, jumlah, biaya admin, dan saldo kedua akun sekarang.</li>' +
+  '<li>Tekan <b>📤 Kirim ke WhatsApp</b> (pilih grup) atau <b>📋 Salin</b>. Kirim juga <b>foto struk ATM / slip setoran</b> di grup sebagai bukti.</li></ol>' +
+  '<ul><li>Setor tunai <b>bukan omzet dan bukan biaya</b>: uang hanya pindah dari tunai ke rekening. Biaya admin dicatat sebagai biaya (Biaya admin &amp; MDR).</li>' +
+  '<li>Laporan bisa dibuat ulang: <b>Keuangan → Kas masuk &amp; keluar</b>, cari baris "Setor tunai dari …", tekan <b>📤 Laporan</b>.</li>' +
+  '<li>Cocokkan saldo rekening di aplikasi dengan m-banking. Kalau beda, pakai <b>Akun &amp; rekonsiliasi → Cocokkan saldo</b>.</li>' +
+  '<li>Salah input? Batalkan di <b>Kas masuk &amp; keluar</b> lalu catat ulang.</li></ul>');
 G('info-harga', 'Barang', 'Mengabarkan perubahan harga ke grup WhatsApp', 'boss', 'products',
   '<p><b>Setelah mengubah harga satu produk:</b></p><ol><li>Ubah harga di <b>Barang → Produk</b> → edit produk → Simpan.</li>' +
   '<li>Kalau ada harga jual yang berubah (eceran, grosir, atau reseller), otomatis muncul jendela <b>📢 Harga berubah</b> berisi pesan siap kirim, misal: <i>Telur A rak: Rp44.000 → Rp45.000 ⬆️</i>.</li>' +
