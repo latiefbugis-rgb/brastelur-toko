@@ -83,28 +83,41 @@ ACT.fpOps = function () {
   var ks = sortBy(Object.keys(g), function (k) { return sum(g[k], function (c) { return c.amt; }); });
   var h = ks.length ? ks.map(function (k) {
     var tot = -sum(g[k], function (c) { return c.amt; });
-    return '<details style="margin-bottom:6px"><summary style="cursor:pointer;display:flex;justify-content:space-between"><b>' + esc(k) + ' <span class="mu">(' + g[k].length + ')</span></b><b>' + rp(tot) + '</b></summary><table class="stack">' +
+    return '<details style="margin-bottom:6px"><summary style="cursor:pointer;display:flex;justify-content:space-between"><b>' + esc(k) + ' <span class="mu">(' + g[k].length + ')</span></b><b>' + rp(tot) + '</b></summary><table class="stack"><tr><th>Tanggal</th><th>Keterangan</th><th>Dari</th><th class="num">Jumlah</th></tr>' +
       sortBy(g[k], function (c) { return -c.date; }).map(function (c) { return '<tr><td class="stH">' + fdt(c.date) + '</td><td data-l="Keterangan">' + esc(c.note || '-') + '</td><td data-l="Dari">' + esc(accName(c.acc)) + '</td><td class="num" data-l="Jumlah">' + rp(-c.amt) + '</td></tr>'; }).join('') + '</table></details>';
   }).join('') + '<p style="text-align:right"><b>Total ' + rp(d.sm.opex) + '</b></p>' : '<p class="mu">Belum ada biaya operasional di periode ini.</p>';
   modal('Rincian biaya operasional', h + '<p class="mu">Klik kategori untuk melihat tiap pengeluaran.</p>');
 };
 ACT.fpPrive = function () {
   var d = FP;
-  modal('Uang diambil pribadi owner', '<table class="stack">' + sortBy(d.pv, function (c) { return -c.date; }).map(function (c) { return '<tr><td class="stH">' + fdt(c.date) + '</td><td data-l="Keterangan">' + esc(c.note || '-') + '</td><td data-l="Dari">' + esc(accName(c.acc)) + '</td><td class="num" data-l="Jumlah">' + rp(-c.amt) + '</td></tr>'; }).join('') + '</table><p style="text-align:right"><b>Total ' + rp(d.pvU) + '</b></p>');
+  modal('Uang diambil pribadi owner', '<table class="stack"><tr><th>Tanggal</th><th>Keterangan</th><th>Dari</th><th class="num">Jumlah</th></tr>' + sortBy(d.pv, function (c) { return -c.date; }).map(function (c) { return '<tr><td class="stH">' + fdt(c.date) + '</td><td data-l="Keterangan">' + esc(c.note || '-') + '</td><td data-l="Dari">' + esc(accName(c.acc)) + '</td><td class="num" data-l="Jumlah">' + rp(-c.amt) + '</td></tr>'; }).join('') + '</table><p style="text-align:right"><b>Total ' + rp(d.pvU) + '</b></p>');
 };
 ACT.fpOther = function () {
   var xs = sortBy(FP.sm.cash.filter(function (c) { return c.kind === 'lain'; }), function (c) { return -c.date; });
-  modal('Pemasukan lain', '<table class="stack">' + xs.map(function (c) { return '<tr><td class="stH">' + fdt(c.date) + '</td><td data-l="Keterangan">' + esc((c.cat ? c.cat + ': ' : '') + (c.note || '-')) + '</td><td data-l="Masuk ke">' + esc(accName(c.acc)) + '</td><td class="num" data-l="Jumlah">' + rp(c.amt) + '</td></tr>'; }).join('') + '</table><p style="text-align:right"><b>Total ' + rp(FP.sm.other) + '</b></p>' +
+  var ong = xs.filter(function (c) { return c.cat === 'Ongkir'; }), boss = isBoss();
+  modal('Pemasukan lain', '<table class="stack"><tr><th>Tanggal</th><th>Keterangan</th><th>Masuk ke</th><th class="num">Jumlah</th>' + (boss && ong.length ? '<th></th>' : '') + '</tr>' + xs.map(function (c) { return '<tr><td class="stH">' + fdt(c.date) + '</td><td data-l="Keterangan">' + esc((c.cat ? c.cat + ': ' : '') + (c.note || '-')) + '</td><td data-l="Masuk ke">' + esc(accName(c.acc)) + '</td><td class="num" data-l="Jumlah">' + rp(c.amt) + '</td>' +
+    (boss && c.cat === 'Ongkir' ? '<td><button class="btn o sm" data-act="fpOngFix" data-ref="' + esc(c.ref || c.id) + '">Bukan pemasukan</button></td>' : (boss && ong.length ? '<td></td>' : '')) + '</tr>'; }).join('') + '</table><p style="text-align:right"><b>Total ' + rp(FP.sm.other) + '</b></p>' +
+    (boss && ong.length ? '<div class="alert">Ongkir yang <b>diambil pengantar dari laci</b> bukan pemasukan toko. Tekan <b>Bukan pemasukan</b> di barisnya, atau <button class="btn o sm" data-act="fpOngFix" data-ref="*">Ubah semua ongkir (' + ong.length + ')</button>. Saldo akun tidak berubah; hanya laba yang dikoreksi. Ongkir yang memang disimpan toko biarkan saja.</div>' : '') +
     '<p class="mu">Semua catatan juga bisa dilihat di <b>Kas masuk & keluar</b> dengan jenis <b>Pemasukan lain</b>. Kalau ada yang salah, buka di sana lalu hapus/perbaiki.</p>');
+};
+ACT.fpOngFix = function (el) {
+  var ref = el.dataset.ref;
+  var xs = FP.sm.cash.filter(function (c) { return c.kind === 'lain' && c.cat === 'Ongkir' && (ref === '*' || (c.ref || c.id) === ref); });
+  if (!xs.length) return;
+  var tot = sum(xs, function (c) { return c.amt; });
+  if (!confirm('Ubah ' + xs.length + ' catatan ongkir (' + rp(tot) + ') menjadi BUKAN pemasukan?\n\nUang ini dianggap sudah diambil pengantar dari laci. Saldo akun tidak berubah, laba bersih berkurang ' + rp(tot) + '.')) return;
+  var ops = xs.map(function (c) { return { t: 'upd', c: 'cash', id: c.id, d: { kind: 'transfer', fixedFrom: 'lain', note: (c.note || '') + ' · diambil pengantar dari laci (dikoreksi)' } }; });
+  L.audit(ops, 'Koreksi ongkir', xs.length + ' catatan', 'bukan pemasukan ' + rp(tot));
+  DB.commit(ops).then(function () { closeModal(); toast('Ongkir dikoreksi: bukan pemasukan'); render(); });
 };
 ACT.fpLoss = function () {
   var xs = sortBy(FP.sm.moves.filter(function (m) { return m.type === 'rusak' || m.type === 'kedaluwarsa' || m.type === 'hilang' || m.type === 'opname'; }), function (m) { return -m.date; });
-  modal('Barang rusak / hilang / susut', '<table class="stack">' + xs.map(function (m) { var p = prod(m.pid), v = -m.qty * nz(m.cost); return '<tr><td class="stH">' + fdt(m.date) + '</td><td data-l="Barang">' + esc(p ? p.name : m.pid) + '<div class="mu">' + esc(MOVE_TYPES[m.type] || m.type) + (m.note ? ' · ' + esc(m.note) : '') + '</div></td><td data-l="Jumlah">' + esc((m.qty > 0 ? '+' : '−') + fmtQty(p, Math.abs(m.qty))) + '</td><td class="num' + (v < 0 ? ' ok' : '') + '" data-l="Nilai">' + rp(v) + '</td></tr>'; }).join('') + '</table><p style="text-align:right"><b>Total ' + rp(FP.sm.loss) + '</b></p>' +
+  modal('Barang rusak / hilang / susut', '<table class="stack"><tr><th>Tanggal</th><th>Barang</th><th>Jumlah</th><th class="num">Nilai</th></tr>' + xs.map(function (m) { var p = prod(m.pid), v = -m.qty * nz(m.cost); return '<tr><td class="stH">' + fdt(m.date) + '</td><td data-l="Barang">' + esc(p ? p.name : m.pid) + '<div class="mu">' + esc(MOVE_TYPES[m.type] || m.type) + (m.note ? ' · ' + esc(m.note) : '') + '</div></td><td data-l="Jumlah">' + esc((m.qty > 0 ? '+' : '−') + fmtQty(p, Math.abs(m.qty))) + '</td><td class="num' + (v < 0 ? ' ok' : '') + '" data-l="Nilai">' + rp(v) + '</td></tr>'; }).join('') + '</table><p style="text-align:right"><b>Total ' + rp(FP.sm.loss) + '</b></p>' +
     '<p class="mu">Stok opname yang <b>lebih</b> (+) mengurangi total kerugian.</p>');
 };
 ACT.fpPriveB = function () {
   var d = FP;
-  modal('Barang diambil pribadi owner', '<table class="stack">' + sortBy(d.pvb, function (m) { return -m.date; }).map(function (m) { var p = prod(m.pid); return '<tr><td class="stH">' + fdt(m.date) + '</td><td data-l="Barang">' + esc(p ? p.name : m.pid) + (m.note ? '<div class="mu">' + esc(m.note) + '</div>' : '') + '</td><td data-l="Jumlah">' + esc(fmtQty(p, -m.qty)) + '</td><td class="num" data-l="Nilai modal">' + rp(-m.qty * nz(m.cost)) + '</td></tr>'; }).join('') + '</table><p style="text-align:right"><b>Total ' + rp(d.pvB) + '</b></p>');
+  modal('Barang diambil pribadi owner', '<table class="stack"><tr><th>Tanggal</th><th>Barang</th><th>Jumlah</th><th class="num">Nilai modal</th></tr>' + sortBy(d.pvb, function (m) { return -m.date; }).map(function (m) { var p = prod(m.pid); return '<tr><td class="stH">' + fdt(m.date) + '</td><td data-l="Barang">' + esc(p ? p.name : m.pid) + (m.note ? '<div class="mu">' + esc(m.note) + '</div>' : '') + '</td><td data-l="Jumlah">' + esc(fmtQty(p, -m.qty)) + '</td><td class="num" data-l="Nilai modal">' + rp(-m.qty * nz(m.cost)) + '</td></tr>'; }).join('') + '</table><p style="text-align:right"><b>Total ' + rp(d.pvB) + '</b></p>');
 };
 
 function finCash(q) {

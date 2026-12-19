@@ -94,7 +94,7 @@ G('ongkir-laci', 'Kasir', 'Tutorial: transfer + ongkir, ongkir diambil tunai dar
   '<h4>Langkah di kasir</h4><ol>' +
   '<li>Masukkan barang ke keranjang, lalu tekan <b>Bayar</b>.</li>' +
   '<li>Buka <b>Ongkir &amp; uang tunai</b>, lalu isi <b>Ongkir dibayar pelanggan</b> (misal 15000).</li>' +
-  '<li><b>Ongkir untuk:</b> pilih <b>Kurir luar: dibayar tunai dari laci</b>.</li>' +
+  '<li><b>Ongkir untuk:</b> pilih <b>Diambil pengantar/kurir tunai dari laci</b>.</li>' +
   '<li>Metode bayar <b>Transfer</b> (atau QRIS) sebesar <b>barang + ongkir</b>. Contoh: barang Rp200.000 + ongkir Rp15.000 = Rp215.000.</li>' +
   '<li>Pastikan dana sudah masuk (cek notifikasi atau mutasi), lalu tekan <b>Simpan transaksi</b>.</li>' +
   '<li>Aplikasi menampilkan <b>💵 Keluarkan Rp15.000 tunai dari laci</b>. Ambil uangnya, lalu berikan ke pengantar.</li></ol>' +
@@ -103,14 +103,15 @@ G('ongkir-laci', 'Kasir', 'Tutorial: transfer + ongkir, ongkir diambil tunai dar
   '<li>Laci: −Rp15.000, dengan keterangan "Ongkir dibayar tunai ke kurir".</li>' +
   '<li>Omzet: Rp200.000. Ongkir bukan omzet dan bukan biaya.</li>' +
   '<li>Laporan shift: baris <b>Tunai keluar, sudah dibayar lewat transfer/QRIS</b>. "Seharusnya di laci" sudah dikurangi, jadi <b>tidak ada selisih</b> saat tutup shift.</li></ul>' +
-  '<h4>Kapan memilih "Pengantar toko"?</h4>' +
-  '<p>Hanya kalau ongkir <b>disimpan toko</b> (masuk pemasukan ongkir) dan <b>tidak ada uang yang diambil dari laci</b>. Kalau pengantar menerima ongkirnya tunai, pilih <b>Kurir luar</b>.</p>' +
-  '<h4>Terlanjur memilih "Pengantar toko", padahal uangnya diambil dari laci</h4>' +
+  '<h4>Kapan memilih "Disimpan toko"?</h4>' +
+  '<p>Hanya kalau ongkir <b>disimpan toko</b> (masuk pemasukan ongkir) dan <b>tidak ada uang yang diambil dari laci</b>. Kalau pengantar menerima ongkirnya tunai, pilih <b>Diambil pengantar/kurir tunai dari laci</b>.</p>' +
+  '<h4>Terlanjur memilih "Disimpan toko", padahal uangnya diambil dari laci</h4>' +
   '<p>Transaksi tidak perlu dibatalkan. Pilih salah satu cara:</p><ol>' +
   '<li><b>Cara cepat (kasir):</b> buka <b>Laci kasir → − Pengeluaran laci</b>. Jumlah: ongkir yang diambil (misal 15000). Kategori: <b>Transport</b>. Keterangan: <i>Ongkir nota PJ-xxxx, salah pilih mode</i>. Hasilnya laci cocok lagi saat tutup shift. Pemasukan ongkir dan biaya transportnya saling menghapus, jadi laba tidak berubah.</li>' +
-  '<li><b>Cara rapi (owner):</b> buka Riwayat transaksi → nota itu → <b>Batalkan</b>, lalu input ulang dengan <b>Kurir luar</b>. Dipakai kalau ingin laporan ongkir benar-benar bersih.</li></ol>' +
+  '<li><b>Cara rapi (owner):</b> buka Riwayat transaksi → nota itu → <b>Batalkan</b>, lalu input ulang dengan <b>Diambil pengantar/kurir tunai dari laci</b>. Dipakai kalau ingin laporan ongkir benar-benar bersih.</li></ol>' +
+  '<h4>Ongkir lama terlanjur jadi "Pemasukan lain"</h4><p>Owner buka <b>Keuangan → Ringkasan → Ringkasan laba</b>, klik <b>Pemasukan lain ›</b>. Di tiap baris ongkir ada tombol <b>Bukan pemasukan</b>, atau pakai <b>Ubah semua ongkir</b>. Saldo akun tidak berubah, hanya laba yang dikoreksi. Ongkir yang memang disimpan toko biarkan saja.</p>' +
   '<p class="mu">Jangan mengambil uang laci tanpa dicatat. Laci akan kurang saat tutup shift, dan selisihnya menjadi tanggung jawab kasir yang membuka shift.</p>' +
-  '<h4>Transaksi tempo + ongkir</h4><p>Kalau pelanggan bayar nanti dan ongkirnya untuk <b>pengantar toko</b>, ongkir ikut masuk tagihan (piutang): pilih pelanggan, isi ongkir, Ongkir untuk: <b>Pengantar toko</b>, lalu <b>Bayar nanti (tempo)</b>. Kalau ongkirnya untuk kurir luar (uang laci keluar), ongkir harus dibayar dulu lewat transfer/QRIS.</p>');
+  '<h4>Transaksi tempo + ongkir</h4><p>Kalau pelanggan bayar nanti dan ongkirnya untuk <b>pengantar toko</b>, ongkir ikut masuk tagihan (piutang): pilih pelanggan, isi ongkir, Ongkir untuk: <b>Disimpan toko</b>, lalu <b>Bayar nanti (tempo)</b>. Kalau ongkirnya untuk kurir luar (uang laci keluar), ongkir harus dibayar dulu lewat transfer/QRIS.</p>');
 G('shift-akun', 'Kasir', 'Shift, akun karyawan & aturan ganti shift', 'all', 'pos',
   '<h4>Shift berbeda dengan akun</h4><table><tr><th></th><th>Akun karyawan</th><th>Shift</th></tr>' +
   '<tr><td>Apa</td><td>Login tiap orang (email &amp; peran)</td><td>Satu periode jaga laci: Mulai shift sampai Laporan &amp; ganti shift</td></tr>' +

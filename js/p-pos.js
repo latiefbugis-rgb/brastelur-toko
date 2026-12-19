@@ -235,7 +235,7 @@ function posPayModal() {
   else {
     h += '<div class="card flat" style="margin-top:10px;padding:10px"><div class="row"><b style="flex:1">Ongkir & uang tunai</b><button class="icon" data-act="payExtraDel" title="Hapus">✕</button></div><div class="fr">' +
       fld('Ongkir dibayar pelanggan', '<input type="number" step="any" min="0" inputmode="numeric" data-in="payX" data-k="ongkir" value="' + (X.ongkir || '') + '">') +
-      fld('Ongkir untuk', '<select data-ch="payX" data-k="ongkirMode">' + opt([{ v: 'kurir', l: 'Kurir luar: dibayar tunai dari laci' }, { v: 'toko', l: 'Pengantar toko: jadi pemasukan ongkir' }], X.ongkirMode) + '</select>') +
+      fld('Ongkir untuk', '<select data-ch="payX" data-k="ongkirMode">' + opt([{ v: 'kurir', l: 'Diambil pengantar/kurir tunai dari laci' }, { v: 'toko', l: 'Disimpan toko (jadi pemasukan, tidak diambil dari laci)' }], X.ongkirMode) + '</select>') +
       fld('Keterangan ongkir', '<input data-in="payX" data-k="ongkirNote" value="' + esc(X.ongkirNote || '') + '" placeholder="misal: Gojek, Pak Udin">') +
       fld('Uang tunai diminta pelanggan', '<input type="number" step="any" min="0" inputmode="numeric" data-in="payX" data-k="tunai" value="' + (X.tunai || '') + '" placeholder="misal untuk parkir">') + '</div>' +
       '<div class="mu" id="payXInfo"></div></div>';
