@@ -633,6 +633,18 @@ G('kasbon', 'Karyawan & toko', 'Kasbon karyawan', 'all', 'kasbon',
   '<ul><li>Karyawan: <b>Kasbon → Ajukan</b>, isi jumlah dan alasan.</li>' +
   '<li>Owner/manager menyetujui → uang keluar tercatat, dan kasbon masuk ke aplikasi absensi sebagai potongan gaji.</li>' +
   '<li>Saat gajian, catat <b>sisa gaji</b> saja sebagai pengeluaran.</li></ul>');
+G('absensi-gaji', 'Karyawan & toko', 'Sambungan absensi: gaji berjalan, kasbon & sisa gaji', 'boss', 'kasbon',
+  '<table><tr><th>Data</th><th>Arah</th><th>Keterangan</th></tr>' +
+  '<tr><td>Kasbon uang & barang</td><td>Toko → Absensi</td><td>Otomatis memotong gaji di rekap absensi</td></tr>' +
+  '<tr><td>Jam kerja & gaji per jam</td><td>Absensi → Toko</td><td>Dipakai menghitung <b>gaji berjalan</b> bulan ini</td></tr>' +
+  '<tr><td>Sisa gaji</td><td>Dihitung di toko</td><td>Gaji berjalan − kasbon</td></tr></table>' +
+  '<h4>Menyambungkan (sekali saja, akun owner)</h4><ol><li>Buka <b>Kasbon</b> → kartu <b>Sambungan ke aplikasi absensi</b> → <b>Sambungkan ke absensi</b>, masuk dengan Gmail owner yang sama dengan di aplikasi absensi.</li>' +
+  '<li>Cek daftar <b>Pasangan karyawan ↔ absensi</b>. Biasanya otomatis lewat email; kalau belum cocok, pilih manual.</li></ol>' +
+  '<h4>Melihat gaji</h4><p>Di <b>Kasbon → Rekap bulan ini</b>: per karyawan tampil <b>Kasbon (toko)</b>, <b>Gaji berjalan</b>, <b>Kasbon di absensi</b>, dan <b>Sisa gaji</b> (yang dibayar akhir bulan). Di riwayat kasbon, kolom <b>Absensi</b> menunjukkan ✔ terkirim / belum.</p>' +
+  '<ul><li>Selama aplikasi owner terbuka (halaman apa pun), kasbon yang belum terkirim dikirim otomatis dalam 1 menit.</li>' +
+  '<li><b>Rincian jam masuk/pulang per hari</b> hanya ada di aplikasi absensi; toko membaca totalnya saja (bulan berjalan).</li>' +
+  '<li><b>Shift kasir ≠ absen.</b> Membuka shift di toko tidak menggantikan absen masuk/pulang di aplikasi absensi.</li>' +
+  '<li>Setelah membayar gaji akhir bulan, catat <b>sisa gaji</b> di <b>Keuangan → + Pengeluaran</b>, kategori <b>Gaji</b>, supaya Tutup bulan benar.</li></ul>');
 G('antar', 'Karyawan & toko', 'Pengantaran pesanan', 'all', 'antar',
   '<ol><li><b>Antar</b>: pilih pesanan siap antar atau <b>+ Antar</b>.</li><li><b>Berangkat</b>: isi penerima, alamat, pengantar, ongkir.</li>' +
   '<li><b>Sudah sampai / Gagal</b>: foto bukti, uang tagihan yang dibawa, biaya jalan. Uang otomatis masuk laci.</li></ol>');
