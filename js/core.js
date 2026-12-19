@@ -360,6 +360,8 @@ document.addEventListener('click', function (e) { handle(e, 'data-act'); });
 document.addEventListener('change', function (e) { handle(e, 'data-ch'); });
 document.addEventListener('input', function (e) { handle(e, 'data-in'); });
 document.addEventListener('keydown', function (e) { if (e.key === 'Enter') handle(e, 'data-enter'); });
+// kolom cari di HP: kalau keyboard ditutup tanpa Enter, tetap jalankan pencarian (kecuali kasir/barcode)
+document.addEventListener('change', function (e) { var el = e.target; if (el.tagName === 'INPUT' && el.dataset.enter && el.dataset.enter !== 'posEnter' && !el.dataset.ch) handle(e, 'data-enter'); });
 $('menuBtn').onclick = function () { $('shell').classList.add('nav'); };
 $('scrim').onclick = function () { $('shell').classList.remove('nav'); };
 window.addEventListener('hashchange', render);

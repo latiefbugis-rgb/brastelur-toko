@@ -7,25 +7,45 @@ page('products', {
     var list = sortBy(DB.all('products').filter(function (p) {
       if (q.cat && p.cat !== q.cat) return false;
       if (q.st === 'off' ? p.active !== false : p.active === false) return false;
-      return !s || (p.name + ' ' + (p.sku || '') + ' ' + (p.brand || '')).toLowerCase().indexOf(s) >= 0;
+      if (q.kg && String(prodKg(p)) !== q.kg) return false;
+      var t = (p.name + ' ' + (p.sku || '') + ' ' + (p.brand || '')).toLowerCase();
+      return !s || s.split(/\s+/).every(function (w) { return t.indexOf(w) >= 0; });
     }), function (p) { return (p.cat || '') + p.name; });
-    var cats = {}; DB.all('products').forEach(function (p) { if (p.cat) cats[p.cat] = 1; });
-    var h = '<div class="card row"><input placeholder="Cari nama / SKU / merek" value="' + esc(q.s || '') + '" data-enter="prodFind" id="prodQ" style="flex:1;min-width:180px">' +
+    var cats = {}, kgs = {}; DB.all('products').forEach(function (p) { if (p.cat) cats[p.cat] = 1; if ((!q.cat || p.cat === q.cat) && (q.st === 'off' ? p.active === false : p.active !== false)) { var w = prodKg(p); if (w) kgs[w] = (kgs[w] || 0) + 1; } });
+    var h = '<div class="card row"><input placeholder="Cari nama / SKU / merek" value="' + esc(q.s || '') + '" data-enter="prodFind" data-in="prodLive" type="search" enterkeyhint="search" autocomplete="off" id="prodQ" style="flex:1;min-width:180px">' +
       '<select data-ch="prodFilter" data-k="cat" style="width:auto">' + opt(Object.keys(cats).sort(), q.cat, 'Semua kategori') + '</select>' +
+      (Object.keys(kgs).length || q.kg ? '<select data-ch="prodFilter" data-k="kg" style="width:auto">' + opt(Object.keys(kgs).map(Number).sort(function (a, b) { return a - b; }).map(function (w) { return { v: String(w), l: num(w) + ' kg (' + kgs[w] + ')' }; }), q.kg || '', 'Semua berat') + '</select>' : '') +
       '<select data-ch="prodFilter" data-k="st" style="width:auto">' + opt([{ v: '', l: 'Aktif' }, { v: 'off', l: 'Tidak aktif' }], q.st || '') + '</select>' +
       '<button class="btn o" data-act="prodLabels">🏷 Cetak label</button><button class="btn o" data-act="prodCSV">⬇ CSV</button></div>';
     h += '<div class="card flat"><div class="tw"><table><tr><th>Produk</th><th>Kategori</th><th>Satuan</th><th class="num">Eceran</th><th class="num">Grosir</th><th class="num">Reseller</th>' + (cost ? '<th class="num">Modal (HPP)</th><th class="num">Margin</th>' : '') + '<th class="num">Stok</th></tr>';
     list.forEach(function (p) {
       var u = unitOf(p, p.saleUnit), modal_ = nz(p.cost) * u.f, ret = priceOf(p, u.n, 'retail');
-      h += '<tr class="click" data-act="prodEdit" data-id="' + p.id + '"><td><div class="row" style="flex-wrap:nowrap;gap:8px">' + (p.photo ? '<img src="' + esc(p.photo) + '" style="width:40px;height:40px;object-fit:cover;border-radius:6px">' : '<span style="width:40px;height:40px;display:grid;place-items:center;background:#eaf5ee;border-radius:6px;font-size:20px">' + esc(p.icon || '📦') + '</span>') + '<div><b>' + esc(p.name) + '</b><div class="mu">' + esc(p.sku || '') + (p.brand ? ' · ' + esc(p.brand) : '') + '</div></div></div></td><td>' + esc(p.cat || '') + '</td>' +
+      h += '<tr class="click" data-act="prodEdit" data-id="' + p.id + '" data-q="' + esc((p.name + ' ' + (p.sku || '') + ' ' + (p.brand || '')).toLowerCase()) + '"><td><div class="row" style="flex-wrap:nowrap;gap:8px">' + (p.photo ? '<img src="' + esc(p.photo) + '" style="width:40px;height:40px;object-fit:cover;border-radius:6px">' : '<span style="width:40px;height:40px;display:grid;place-items:center;background:#eaf5ee;border-radius:6px;font-size:20px">' + esc(p.icon || '📦') + '</span>') + '<div><b>' + esc(p.name) + '</b><div class="mu">' + esc(p.sku || '') + (p.brand ? ' · ' + esc(p.brand) : '') + '</div></div></div></td><td>' + esc(p.cat || '') + '</td>' +
         '<td>' + unitsOf(p).map(function (x) { return esc(x.n) + (x.f !== 1 ? '=' + num(x.f) : ''); }).join(', ') + '</td>' +
         '<td class="num">' + rp(ret) + '<div class="mu">/' + esc(u.n) + '</div></td><td class="num">' + rp(priceOf(p, u.n, 'grosir')) + '</td><td class="num">' + rp(priceOf(p, u.n, 'reseller')) + '</td>' +
         (cost ? '<td class="num">' + rp(modal_) + '</td><td class="num ' + (ret && (ret - modal_) / ret < 0.05 ? 'bad' : '') + '">' + (ret ? pct((ret - modal_) / ret) : '-') + '</td>' : '') +
         '<td class="num ' + (nz(p.stock) <= minStockOf(p) ? 'bad' : '') + '">' + esc(fmtQty(p, p.stock)) + '</td></tr>';
     });
-    return h + '</table>' + (list.length ? '' : empty('Belum ada produk. Klik "+ Produk".')) + '</div></div><div class="mu">' + list.length + ' produk</div>';
+    return h + '</table>' + (list.length ? '' : empty('Belum ada produk. Klik "+ Produk".')) + '</div></div><div class="mu" id="prodCnt">' + list.length + ' produk</div>';
   }
 });
+// berat produk dalam kg: dari satuan (kg + karung=25) atau angka terakhir di nama ("Lahap 10 kg", "3 Mawar Ungu 10")
+function prodKg(p) {
+  var nm = String(p.name || ''), m = nm.match(/(\d+(?:[.,]\d+)?)\s*kg\b/i);
+  if (m) return parseFloat(m[1].replace(',', '.'));
+  var us = unitsOf(p), hasKg = us.some(function (u) { return /^kg$/i.test(u.n); });
+  if (hasKg) { var big = us.filter(function (u) { return u.f > 1 && !/liter/i.test(u.n); }).sort(function (a, b) { return b.f - a.f; })[0]; if (big) return big.f; }
+  if (!hasKg && !/beras/i.test(p.cat || '')) return 0;
+  m = nm.match(/(\d+(?:[.,]\d+)?)\s*$/);
+  return m ? parseFloat(m[1].replace(',', '.')) : 0;
+}
+// pencarian langsung saat mengetik (HP tidak selalu mengirim tombol Enter)
+ACT.prodLive = function (el) {
+  var v = el.value.trim().toLowerCase(), n = 0;
+  document.querySelectorAll('tr[data-q]').forEach(function (tr) { var ok = !v || v.split(/\s+/).every(function (w) { return tr.dataset.q.indexOf(w) >= 0; }); tr.hidden = !ok; if (ok) n++; });
+  if ($('prodCnt')) $('prodCnt').textContent = n + ' produk';
+  clearTimeout(ACT.prodLive.t); ACT.prodLive.t = setTimeout(function () { var q = Object.assign({}, CUR.q, { s: el.value.trim() }); if (!q.s) delete q.s; history.replaceState(null, '', link('products', q)); CUR.q = q; }, 500);
+};
 ACT.prodFind = function (el) { go(link('products', Object.assign({}, CUR.q, { s: el.value }))); };
 ACT.prodFilter = function (el) { var q = Object.assign({}, CUR.q); q[el.dataset.k] = el.value; go(link('products', q)); };
 
