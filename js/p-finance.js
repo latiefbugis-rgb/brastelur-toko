@@ -10,7 +10,7 @@ page('finance', {
     return h + ({ ringkas: finSummary, kas: finCash, laci: finDrawer, cek: finCek, simulasi: finSim, akun: finAccounts, pinjaman: finLoans, mutasi: finMutasi }[t] || finSummary)(q);
   }
 });
-function finSummary() {
+function finSummary(q) {
   var A = accs(), cap = L.capital(), cost = canCost();
   var h = '<div class="grid g4" style="margin-bottom:14px">' + A.map(function (a) {
     return '<div class="stat"><div class="k"><a href="' + link('finance', { tab: 'kas', acc: a.id }) + '" style="color:inherit">' + esc(a.name) + '</a> <span class="tag' + (isPending(a) ? ' warn' : '') + '">' + esc({ laci: 'Laci', kas: 'Kas', bank: 'Bank', ewallet: 'E-wallet', tertunda: 'Belum cair' }[a.type] || a.type) + '</span></div><div class="v ' + (a.balance < 0 ? 'bad' : '') + '">' + rp(a.balance) + '</div>' +
@@ -19,6 +19,7 @@ function finSummary() {
   }).join('') + '<div class="stat" style="border-top-color:var(--gold)"><div class="k">Total uang siap pakai</div><div class="v">' + rp(cap.cash) + '</div>' + (cap.pending ? '<div class="s">+ ' + rp(cap.pending) + ' belum cair</div>' : '') + '</div></div>';
   if (!A.length) h += '<div class="alert">Belum ada akun. Buat di tab "Akun & rekonsiliasi" (misal: Laci Kasir, Kas Owner, BCA, BRI, QRIS).</div>';
   if (cost) {
+    h += finProfit(q || {});
     h += '<div class="card"><h3>Modal yang sedang berputar</h3><table>' +
       '<tr><td>Uang di semua akun (siap pakai)</td><td class="num">' + rp(cap.cash) + '</td></tr>' + (cap.pending ? '<tr><td>Dana QRIS/marketplace belum cair</td><td class="num">' + rp(cap.pending) + '</td></tr>' : '') + '<tr><td>Nilai persediaan (HPP)</td><td class="num">' + rp(cap.inv) + '</td></tr>' +
       '<tr><td>Piutang pelanggan</td><td class="num">' + rp(cap.ar) + '</td></tr>' + (cap.dp ? '<tr><td>Uang muka di supplier (pre-order)</td><td class="num">' + rp(cap.dp) + '</td></tr>' : '') + '<tr><td>Utang ke supplier</td><td class="num bad">-' + rp(cap.ap) + '</td></tr>' +
@@ -30,9 +31,72 @@ function finSummary() {
   h += '<div class="card row"><button class="btn o" data-act="cashNew" data-k="biaya">− Pengeluaran operasional</button><button class="btn o" data-act="cashNew" data-k="modal">+ Setor modal</button><button class="btn o" data-act="cashNew" data-k="lain">+ Pemasukan lain</button>' +
     '<button class="btn o" data-act="cashNew" data-k="prive">− Ambil pribadi</button><button class="btn o" data-act="priveGoods">👤 Ambil barang pribadi</button><button class="btn o" data-act="cashTransfer">⇄ Pindah dana</button><button class="btn o" data-act="atmDeposit">🏧 Setor tunai ke rekening</button><a class="btn o" href="' + link('finance', { tab: 'pinjaman' }) + '">🤝 Pinjaman</a><a class="btn o" href="' + link('reports', { tab: 'pl' }) + '">Laba rugi</a><a class="btn o" href="' + link('reports', { tab: 'cf' }) + '">Arus kas</a></div>';
   var pr = period({ p: 'month' }), sm = L.summary(pr);
-  h += '<div class="card"><h3>Pengeluaran bulan ini per kategori</h3>' + (Object.keys(sm.expCats).length ? '<table>' + sortBy(Object.keys(sm.expCats), function (k) { return -sm.expCats[k]; }).map(function (k) { return '<tr><td>' + esc(k) + '</td><td class="num">' + rp(sm.expCats[k]) + '</td></tr>'; }).join('') + '</table>' : '<p class="mu">Belum ada pengeluaran.</p>') + '</div>';
+  if (!cost) h += '<div class="card"><h3>Pengeluaran bulan ini per kategori</h3>' + (Object.keys(sm.expCats).length ? '<table>' + sortBy(Object.keys(sm.expCats), function (k) { return -sm.expCats[k]; }).map(function (k) { return '<tr><td>' + esc(k) + '</td><td class="num">' + rp(sm.expCats[k]) + '</td></tr>'; }).join('') + '</table>' : '<p class="mu">Belum ada pengeluaran.</p>') + '</div>';
   return h;
 }
+// Ringkasan laba: laba kotor → operasional → laba bersih → diambil pribadi (uang & barang) → sisa laba
+var FP = null;
+function finProfitData(pr) {
+  var sm = L.summary(pr);
+  var opx = sm.cash.filter(function (c) { return c.kind === 'biaya' && c.cat !== 'Komisi'; });
+  var pv = sm.cash.filter(function (c) { return c.kind === 'prive'; });
+  var pvb = sm.moves.filter(function (m) { return m.type === 'prive'; });
+  var byAcc = {};
+  pv.forEach(function (c) { byAcc[c.acc] = (byAcc[c.acc] || 0) - c.amt; });
+  var pvU = -sum(pv, function (c) { return c.amt; }), pvB = r2(sum(pvb, function (m) { return -m.qty * nz(m.cost); }));
+  return { pr: pr, sm: sm, opx: opx, pv: pv, pvb: pvb, byAcc: byAcc, pvU: pvU, pvB: pvB, rest: sm.net - pvU - pvB };
+}
+function finProfit(q) {
+  var d = FP = finProfitData(period(Object.assign({ p: 'month' }, q))), sm = d.sm;
+  var r = function (l, v, o) { o = o || {}; return '<tr' + (o.b ? ' style="font-weight:700"' : '') + '><td' + (o.ind ? ' style="padding-left:22px"' : '') + '>' + (o.act ? '<a href="#" data-act="' + o.act + '">' + l + ' ›</a>' : l) + '</td><td class="num' + (v < 0 ? ' bad' : '') + '">' + rp(v) + '</td></tr>'; };
+  var accLbl = function (id) { var a = DB.get('accounts', id); var t = a ? ({ kas: 'Kas owner', laci: 'Laci kasir', bank: 'Rekening', ewallet: 'E-wallet' }[a.type] || '') : ''; return 'dari ' + esc(accName(id)) + (t && a.name.toLowerCase().indexOf(t.split(' ')[0].toLowerCase()) < 0 ? ' <span class="mu">(' + t + ')</span>' : ''); };
+  var h = '<div class="card"><h3>Ringkasan laba</h3>' + periodBar('finance', q) + '<table>' +
+    r('Omzet', sm.omzet) + r('Modal barang terjual (HPP)', -sm.hpp) + r('Laba kotor', sm.gp, { b: 1 }) +
+    r('Biaya operasional (termasuk gaji)', -sm.opex, { act: 'fpOps' }) +
+    (sm.commission ? r('Komisi reseller', -sm.commission) : '') + (sm.loss ? r('Barang rusak / hilang / susut', -sm.loss) : '') + (sm.other ? r('Pemasukan lain', sm.other) : '') +
+    r('Laba bersih', sm.net, { b: 1 }) +
+    r('Diambil pribadi owner: uang', -d.pvU, { act: d.pv.length ? 'fpPrive' : '' }) +
+    Object.keys(d.byAcc).map(function (id) { return r(accLbl(id), -d.byAcc[id], { ind: 1 }); }).join('') +
+    r('Diambil pribadi owner: barang (harga modal)', -d.pvB, { act: d.pvb.length ? 'fpPriveB' : '' }) +
+    '<tr style="font-weight:800;border-top:2px solid var(--line)"><td>Sisa laba</td><td class="num' + (d.rest < 0 ? ' bad' : '') + '">' + rp(d.rest) + '</td></tr></table>' +
+    '<p class="mu">Sisa laba = laba bersih − semua yang diambil owner (uang dari kas owner, laci, atau rekening + barang toko). ' +
+    (d.rest < 0 ? '<b class="bad">Minus berarti owner mengambil lebih dari laba, jadi modal toko berkurang.</b>' : 'Plus berarti laba itu tetap tinggal di toko dan menambah modal.') + '</p>' +
+    '<div class="row"><button class="btn o sm" data-act="fpCopy">Salin</button><button class="btn o sm" data-act="fpWa">WhatsApp</button></div></div>';
+  return h;
+}
+function fpText() {
+  var d = FP, sm = d.sm, L2 = ['*RINGKASAN LABA*', fdate(d.pr.from) + (d.pr.to - d.pr.from > DAY ? ' – ' + fdate(d.pr.to - 1) : ''), '',
+    'Omzet: ' + rp(sm.omzet), 'Laba kotor: *' + rp(sm.gp) + '*', 'Biaya operasional: ' + rp(sm.opex)];
+  if (sm.commission) L2.push('Komisi reseller: ' + rp(sm.commission));
+  if (sm.loss) L2.push('Barang rusak/hilang/susut: ' + rp(sm.loss));
+  if (sm.other) L2.push('Pemasukan lain: ' + rp(sm.other));
+  L2.push('Laba bersih: *' + rp(sm.net) + '*', '', 'Diambil pribadi (uang): ' + rp(d.pvU));
+  Object.keys(d.byAcc).forEach(function (id) { L2.push('  • dari ' + accName(id) + ': ' + rp(d.byAcc[id])); });
+  L2.push('Diambil pribadi (barang): ' + rp(d.pvB), '', '*Sisa laba: ' + rp(d.rest) + '*');
+  return L2.join('\n');
+}
+ACT.fpCopy = function () { navigator.clipboard.writeText(fpText()).then(function () { toast('Disalin'); }); };
+ACT.fpWa = function () { window.open(waShare(fpText()), '_blank'); };
+ACT.fpOps = function () {
+  var d = FP, g = {};
+  d.opx.forEach(function (c) { var k = c.cat || 'Lain-lain'; (g[k] = g[k] || []).push(c); });
+  var ks = sortBy(Object.keys(g), function (k) { return sum(g[k], function (c) { return c.amt; }); });
+  var h = ks.length ? ks.map(function (k) {
+    var tot = -sum(g[k], function (c) { return c.amt; });
+    return '<details style="margin-bottom:6px"><summary style="cursor:pointer;display:flex;justify-content:space-between"><b>' + esc(k) + ' <span class="mu">(' + g[k].length + ')</span></b><b>' + rp(tot) + '</b></summary><table class="stack">' +
+      sortBy(g[k], function (c) { return -c.date; }).map(function (c) { return '<tr><td class="stH">' + fdt(c.date) + '</td><td data-l="Keterangan">' + esc(c.note || '-') + '</td><td data-l="Dari">' + esc(accName(c.acc)) + '</td><td class="num" data-l="Jumlah">' + rp(-c.amt) + '</td></tr>'; }).join('') + '</table></details>';
+  }).join('') + '<p style="text-align:right"><b>Total ' + rp(d.sm.opex) + '</b></p>' : '<p class="mu">Belum ada biaya operasional di periode ini.</p>';
+  modal('Rincian biaya operasional', h + '<p class="mu">Klik kategori untuk melihat tiap pengeluaran.</p>');
+};
+ACT.fpPrive = function () {
+  var d = FP;
+  modal('Uang diambil pribadi owner', '<table class="stack">' + sortBy(d.pv, function (c) { return -c.date; }).map(function (c) { return '<tr><td class="stH">' + fdt(c.date) + '</td><td data-l="Keterangan">' + esc(c.note || '-') + '</td><td data-l="Dari">' + esc(accName(c.acc)) + '</td><td class="num" data-l="Jumlah">' + rp(-c.amt) + '</td></tr>'; }).join('') + '</table><p style="text-align:right"><b>Total ' + rp(d.pvU) + '</b></p>');
+};
+ACT.fpPriveB = function () {
+  var d = FP;
+  modal('Barang diambil pribadi owner', '<table class="stack">' + sortBy(d.pvb, function (m) { return -m.date; }).map(function (m) { var p = prod(m.pid); return '<tr><td class="stH">' + fdt(m.date) + '</td><td data-l="Barang">' + esc(p ? p.name : m.pid) + (m.note ? '<div class="mu">' + esc(m.note) + '</div>' : '') + '</td><td data-l="Jumlah">' + esc(fmtQty(p, -m.qty)) + '</td><td class="num" data-l="Nilai modal">' + rp(-m.qty * nz(m.cost)) + '</td></tr>'; }).join('') + '</table><p style="text-align:right"><b>Total ' + rp(d.pvB) + '</b></p>');
+};
+
 function finCash(q) {
   var pr = period(Object.assign({ p: 'month' }, q));
   var list = sortBy(DB.all('cash').filter(function (c) { return inPeriod(c.date, pr) && (!q.acc || c.acc === q.acc) && (!q.kind || c.kind === q.kind); }), function (c) { return c.date; }, true);

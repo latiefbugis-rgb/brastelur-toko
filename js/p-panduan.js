@@ -585,6 +585,16 @@ G('prive', 'Uang', 'Uang keluar dari rekening yang bukan untuk toko', 'boss', 'f
   '<li><b>Bayar pinjaman</b> — cicilan utang toko ke orang lain (lihat topik Pinjaman).</li></ul>' +
   '<p class="mu">Total yang sudah diambil pribadi terlihat di Keuangan (bagian modal: "diambil (prive)"). Kalau uang dikembalikan ke toko, catat sebagai <b>+ Setor modal</b>.</p>');
 
+G('ringkasan-laba', 'Laporan', 'Ringkasan laba: operasional, ambil pribadi, dan sisa laba', 'boss', 'finance',
+  '<p>Buka <b>Keuangan → Ringkasan</b>. Kartu <b>Ringkasan laba</b> ada tepat di bawah saldo akun. Pilih periode di atasnya (Hari ini, Bulan ini, Bulan lalu, atau rentang tanggal).</p>' +
+  '<ul><li><b>Laba kotor</b> = omzet − modal barang yang terjual.</li>' +
+  '<li><b>Biaya operasional (termasuk gaji)</b>: tekan tulisannya untuk melihat rincian per kategori. Tekan nama kategori untuk melihat tiap pengeluaran (tanggal, keterangan, dibayar dari akun mana).</li>' +
+  '<li><b>Laba bersih</b> = laba kotor − operasional − komisi − barang rusak/hilang + pemasukan lain.</li>' +
+  '<li><b>Diambil pribadi owner: uang</b>: semua catatan <b>Ambil pribadi</b>, baik dari Kas Owner, Laci Kasir, maupun rekening. Di bawahnya tampil rincian per akun. Tekan tulisannya untuk melihat daftarnya.</li>' +
+  '<li><b>Diambil pribadi owner: barang</b>: barang toko yang diambil untuk pribadi, dinilai dengan harga modal.</li>' +
+  '<li><b>Sisa laba</b> = laba bersih − uang pribadi − barang pribadi. Kalau <b>plus</b>, laba itu tetap tinggal di toko dan menambah modal. Kalau <b>minus</b>, owner mengambil lebih dari laba, jadi modal toko berkurang.</li></ul>' +
+  '<p>Tombol <b>Salin</b> dan <b>WhatsApp</b> mengirim ringkasan ini ke grup.</p>' +
+  '<p class="mu">Supaya angkanya benar, pengeluaran pribadi selalu dicatat sebagai <b>Ambil pribadi</b> (bukan operasional), dan barang yang dibawa pulang dicatat lewat <b>👤 Ambil barang pribadi</b>.</p>');
 G('laba-bersih', 'Laporan', 'Melihat laba bersih', 'boss', 'reports',
   '<ul><li><b>Laporan → Laba rugi</b> (paling lengkap): pilih periode. Omzet bersih − HPP = <b>Laba kotor</b>, lalu − barang rusak − komisi − biaya per kategori + pemasukan lain = <b>LABA BERSIH</b>. Ada tombol ⬇ CSV.</li>' +
   '<li><b>Laporan → 📅 Tutup bulan</b>: ringkasan bulanan termasuk laba bersih &amp; modal berputar, bisa dikirim ke WhatsApp.</li>' +
