@@ -565,6 +565,31 @@ G('riwayat-qris', 'Uang', 'Melihat riwayat QRIS & transfer yang sudah diinput', 
   '<p><b>Per nota:</b> <b>Kasir → Riwayat transaksi</b>. Pilih tanggal, lalu <b>Metode bayar: QRIS</b> (atau Transfer/Tunai/Tempo) dan <b>Masuk ke akun</b> (QRIS BRI / QRIS Mandiri). Di atas daftar tampil <b>Total QRIS … dari N transaksi</b>. Bisa digabung dengan filter Kasir atau Shift.</p>' +
   '<p><b>Per akun:</b> <b>Keuangan → Kas masuk &amp; keluar</b>, filter akun QRIS BRI (atau klik <b>Riwayat →</b> di kartu akunnya). Terlihat uang masuk dari penjualan dan keluar saat <b>Catat pencairan</b>. Saldo akun QRIS = yang belum cair.</p>' +
   '<ol><li>Riwayat transaksi: filter QRIS + akun + hari ini.</li><li>Cocokkan total &amp; jumlah transaksi dengan BRI Merchant.</li><li>Saat dana cair: Keuangan → kartu QRIS → <b>Catat pencairan</b>.</li></ol>');
+G('riwayat-akun', 'Uang', 'Melihat riwayat akun & menambah catatan uang masuk/keluar', 'boss', 'finance',
+  '<h4>Melihat riwayat satu akun</h4><ol>' +
+  '<li>Buka <b>Keuangan → Ringkasan</b>. Di kartu akun (misal <b>BRI Toko</b>), tekan <b>Riwayat →</b> atau nama akunnya.</li>' +
+  '<li>Halaman <b>Kas masuk & keluar</b> terbuka, hanya berisi akun itu. Bisa juga buka tab <b>Kas masuk & keluar</b> lalu pilih akunnya.</li>' +
+  '<li>Saring dengan <b>periode</b> dan <b>jenis</b> (penjualan, pembelian, pengeluaran, ambil pribadi, pindah dana, setor tunai, koreksi, dll.).</li>' +
+  '<li>Tiap baris: tanggal, keterangan, nomor nota, masuk (+) / keluar (−), dan siapa yang mencatat. Tombol <b>⬇ CSV</b> untuk diunduh ke Excel.</li></ol>' +
+  '<h4>Yang tercatat otomatis</h4><p>Penjualan di Kasir (tunai → Laci Kasir, transfer → rekening, QRIS → akun QRIS), pembayaran ke supplier, tutup laci, dan pelunasan piutang.</p>' +
+  '<h4>Menambah catatan manual</h4><p>Di <b>Keuangan → Ringkasan</b>:</p><ul>' +
+  '<li><b>− Pengeluaran operasional</b>: listrik, plastik, gaji, bensin toko.</li>' +
+  '<li><b>+ Setor modal</b>: owner menambah uang ke toko.</li>' +
+  '<li><b>+ Pemasukan lain</b>: uang masuk bukan dari jualan (jual kardus, bonus).</li>' +
+  '<li><b>− Ambil pribadi</b>: uang toko dipakai untuk keperluan pribadi.</li>' +
+  '<li><b>⇄ Pindah dana</b>: uang pindah antar akun toko.</li>' +
+  '<li><b>🏧 Setor tunai ke rekening</b>: owner setor tunai di ATM.</li>' +
+  '<li><b>Catat pencairan</b> (di kartu QRIS): dana QRIS sudah masuk rekening.</li></ul>' +
+  '<p>Kasir mencatat pengeluaran dari laci lewat <b>Laci kasir → − Pengeluaran laci</b>.</p>' +
+  '<p class="mu">Kalau saldo aplikasi berbeda dengan saldo asli dan penyebabnya tidak ketemu, pakai <b>Akun & rekonsiliasi</b> (lihat topik "Menyamakan saldo dengan uang asli").</p>');
+G('transfer-rekening', 'Uang', 'Mentransfer uang dari rekening toko', 'boss', 'finance',
+  '<p>Transfer dulu lewat m-banking seperti biasa, lalu catat di aplikasi. Caranya tergantung <b>uangnya ke mana</b>:</p>' +
+  '<h4>1. Ke akun toko yang lain</h4><p>Misal BRI Toko → Mandiri Toko, atau ke Kas Owner. <b>Keuangan → Ringkasan → ⇄ Pindah dana</b>. Dari: BRI Toko, Ke: akun tujuan, isi jumlah dan keterangan. Tidak mengubah laba.</p>' +
+  '<h4>2. Bayar supplier</h4><p><b>Pembelian</b> → nota yang belum lunas → <b>Bayar / cicil</b> → Dibayar dari: <b>BRI Toko</b>. Utang supplier langsung berkurang. Nomor rekening supplier yang pernah dicatat tampil di situ. Untuk supplier pre-order (seperti Bu Riry), pakai <b>uang muka supplier</b> (lihat topik uang muka).</p>' +
+  '<h4>3. Biaya toko</h4><p>Listrik, sewa, gaji yang ditransfer: <b>− Pengeluaran operasional</b> → Dibayar dari: <b>BRI Toko</b> → pilih kategori.</p>' +
+  '<h4>4. Untuk keperluan pribadi owner</h4><p><b>− Ambil pribadi</b> → Dibayar dari: <b>BRI Toko</b>. Muncul di <b>Ringkasan laba</b> pada baris "Diambil pribadi owner: uang".</p>' +
+  '<h4>5. Cicilan pinjaman toko</h4><p><b>Keuangan → Pinjaman</b> → pilih pinjaman → bayar dari BRI Toko.</p>' +
+  '<p class="mu">Biaya admin transfer dicatat terpisah lewat <b>− Pengeluaran operasional</b>, kategori <b>Lain-lain</b>, keterangan "biaya admin bank". Setelah dicatat, saldo BRI Toko berkurang dan transaksinya muncul di <b>Riwayat</b> akun itu.</p>');
 G('cocok', 'Uang', 'Menyamakan saldo dengan uang asli', 'boss', 'finance',
   '<ul><li><b>Keuangan → Akun → Cocokkan saldo</b>: isi saldo sebenarnya (hitung uang / lihat m-banking). Selisih dicatat sebagai koreksi.</li>' +
   '<li><b>Keuangan → Cocokkan mutasi bank</b>: unggah CSV mutasi BRImo (e-Statement → CSV) atau Mandiri, atau tempel teksnya. Aplikasi menandai yang cocok, yang belum dicatat, dan yang tidak ada di bank.</li>' +
