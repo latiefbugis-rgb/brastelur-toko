@@ -305,7 +305,11 @@ G('prive-barang', 'Uang', 'Owner mengambil barang toko untuk keperluan pribadi',
   '<tr><td>Tutup bulan</td><td>masuk bagian <b>3. Uang pribadi owner</b> sebagai "Diambil pribadi: barang", dijumlahkan dengan ambil pribadi uang</td></tr></table>' +
   '<ul><li><b>Jangan</b> mencatatnya sebagai penjualan di Kasir (omzet jadi palsu dan uang laci tidak cocok), dan <b>jangan</b> sebagai rusak/hilang (laba jadi terpotong padahal barangnya dipakai owner).</li>' +
   '<li>Sama seperti ambil pribadi uang: aman selama total yang diambil tidak melebihi laba bersih bulan itu.</li>' +
-  '<li>Riwayatnya ada di <b>Persediaan → Riwayat pergerakan</b> (jenis "Diambil pribadi owner").</li></ul>');
+  '<li>Riwayatnya ada di <b>Persediaan → Riwayat pergerakan</b> (jenis "Diambil pribadi owner").</li>' +
+  '<li><b>Siapa yang bisa:</b> hanya owner dan manager. Karyawan tidak bisa mencatat pengambilan barang pribadi.</li></ul>' +
+  '<h4>Contoh: mengambil beberapa barang sekaligus</h4><ol><li><b>👤 Ambil barang pribadi</b> → baris 1: <b>Telur Besar</b>, satuan <b>rak</b>, jumlah <b>2</b>.</li>' +
+  '<li>Tekan <b>+ Barang</b> → baris 2: <b>Beras</b>, satuan <b>karung</b>, jumlah <b>1</b>. Tambah baris lain bila perlu; baris yang salah hapus dengan <b>✕</b>.</li>' +
+  '<li>Periksa <b>Total nilai (harga modal)</b>, isi keterangan, lalu <b>Simpan</b>. Semua barang tersimpan dalam satu kali simpan.</li></ol>');
 G('kasbon-barang', 'Karyawan & toko', 'Kasbon dalam bentuk barang (karyawan mengambil produk)', 'boss', 'kasbon',
   '<p>Contoh: karyawan mengambil 2 rak telur dan 1 karung beras untuk di rumah, dibayar dengan potong gaji.</p>' +
   '<ol><li>Buka <b>Kasbon</b>, tekan <b>📦 Kasbon barang</b> (khusus owner/manager).</li>' +
@@ -320,7 +324,7 @@ G('kasbon-barang', 'Karyawan & toko', 'Kasbon dalam bentuk barang (karyawan meng
   '<p><b>Sinkron dengan kasbon uang:</b> kasbon barang dan kasbon uang masuk ke daftar yang sama (ditandai 📦 barang / 💵 uang), dijumlahkan di batas kasbon bulanan dan di <b>Rekap bulan ini</b>, dan sama-sama dikirim ke aplikasi absensi untuk memotong gaji. Selama aplikasi owner terbuka (halaman apa pun) dan sudah tersambung ke absensi, kasbon yang belum terkirim dikirim otomatis dalam 1 menit, jadi <b>gaji langsung terpotong saat barang diambil</b>. Status pengiriman terlihat di kolom <b>Absensi</b> (✔ terkirim / belum).</p>' +
   '<ul><li><b>Jangan</b> mencatatnya di Kasir sebagai penjualan biasa lalu ditambah kasbon uang, karena kasbon dan uang laci akan dobel.</li>' +
   '<li>Kalau terlanjur dicatat sebagai penjualan biasa di kasir (uang belum dibayar): batalkan nota itu, lalu catat ulang lewat <b>📦 Kasbon barang</b>.</li>' +
-  '<li>Karyawan tidak bisa mencatat kasbon barang sendiri; minta karyawan mengajukan, lalu owner/manager yang mencatat.</li></ul>');
+  '<li><b>Siapa yang bisa:</b> hanya owner dan manager. Karyawan tidak bisa mencatat kasbon barang sendiri: karyawan minta izin (lisan / WhatsApp), lalu owner/manager mencatatnya di <b>Kasbon → 📦 Kasbon barang</b> (bisa dari HP di mana saja). Kasbon <b>uang</b> tetap bisa diajukan karyawan sendiri di menu Kasbon.</li></ul>');
 G('setor-tunai', 'Uang', 'Setor tunai ke rekening (ATM / teller) dan laporannya', 'boss', 'finance',
   '<p>Uang tunai (misal setoran kasir yang dipegang di <b>Kas Owner</b>) disetor ke rekening toko lewat ATM setor tunai atau teller bank.</p>' +
   '<ol><li>Buka <b>Keuangan → Ringkasan</b>, tekan <b>🏧 Setor tunai ke rekening</b>.</li>' +
