@@ -100,7 +100,7 @@ page('kasbon', {
     h += '<div class="card"><h3>Riwayat kasbon</h3>' + (hist.length ? '<div class="tw"><table><tr><th>Tanggal</th>' + (boss ? '<th>Karyawan</th>' : '') + '<th>Keperluan</th><th class="num">Jumlah</th><th>Status</th>' + (boss ? '<th>Absensi</th>' : '') + '</tr>' +
       hist.slice(0, 100).map(function (k) {
         var st = KB_ST[k.status] || ['', k.status];
-        return '<tr><td>' + fdate(k.date) + '</td>' + (boss ? '<td>' + esc(k.empName) + '</td>' : '') + '<td>' + esc(k.reason || '') + (k.decideNote ? '<div class="mu">' + esc(k.decideNote) + '</div>' : '') + '</td><td class="num">' + rp(k.paidAmt || k.amt) + '</td><td><span class="tag ' + st[0] + '">' + st[1] + '</span>' + (k.decidedByName ? '<div class="mu">' + esc(k.decidedByName) + '</div>' : '') + '</td>' +
+        return '<tr><td>' + fdate(k.date) + '</td>' + (boss ? '<td>' + esc(k.empName) + '</td>' : '') + '<td>' + (k.goods ? '<span class="tag">📦 barang</span> ' : '<span class="tag">💵 uang</span> ') + esc(k.reason || '') + (k.decideNote ? '<div class="mu">' + esc(k.decideNote) + '</div>' : '') + '</td><td class="num">' + rp(k.paidAmt || k.amt) + '</td><td><span class="tag ' + st[0] + '">' + st[1] + '</span>' + (k.decidedByName ? '<div class="mu">' + esc(k.decidedByName) + '</div>' : '') + '</td>' +
           (boss ? '<td>' + (k.status !== 'dibayar' ? '-' : k.absSync ? '<span class="tag ok">✔ terkirim</span>' : '<span class="tag warn">belum</span>' + (Abs.user && Abs.loaded ? ' <button class="btn o sm" data-act="kbSync" data-id="' + k.id + '">Kirim</button>' : '')) + '</td>' : '') + '</tr>';
       }).join('') + '</table></div>' : '<p class="mu">Belum ada.</p>') + '</div>';
     return h;
@@ -165,7 +165,7 @@ ACT.kbYes = function (el) {
     L.audit(ops, 'Kasbon disetujui', k.empName, rp(amt));
     DB.commit(ops).then(L.afterTx).then(function () {
       var kk = DB.get('kasbon', k.id), e = DB.get('employees', k.emp) || {};
-      var after = Abs.user && Abs.loaded ? Abs.push(kk).then(function () { return 'Terkirim ke absensi ✔'; }).catch(function (er) { return er.message; }) : Promise.resolve(ME.role === 'owner' ? 'Belum terkirim ke absensi: sambungkan dulu di kartu "Sambungan ke aplikasi absensi".' : 'Akan dikirim ke absensi saat owner membuka menu Kasbon.');
+      var after = Abs.user && Abs.loaded ? Abs.push(kk).then(function () { return 'Terkirim ke absensi ✔'; }).catch(function (er) { return er.message; }) : Promise.resolve(ME.role === 'owner' ? 'Belum terkirim ke absensi: sambungkan dulu di kartu "Sambungan ke aplikasi absensi".' : 'Akan terkirim otomatis ke absensi (memotong gaji) saat aplikasi owner terbuka.');
       return after.then(function (msg) {
         var t = 'Assalamualaikum ' + k.empName + ', kasbon ' + rp(amt) + ' (' + k.reason + ') sudah disetujui dan dibayar dari ' + accName($('kyAcc') ? $('kyAcc').value : kk.acc) + '. Akan dipotong dari gaji bulan ini. 🙏';
         modal('Kasbon disetujui', '<p>' + esc(msg) + '</p><div class="row end">' + (e.wa ? '<a class="btn g" target="_blank" rel="noopener" href="' + esc(waLink(e.wa, t)) + '">💬 Kabari ' + esc(k.empName) + '</a>' : '') + '<button class="btn o" data-act="closeModal">Tutup</button></div>');
@@ -238,7 +238,7 @@ function kbGoodsSave(btn) {
     L.audit(ops, 'Kasbon barang', e.name, rp(total) + ' · ' + desc);
     return DB.commit(ops).then(L.afterTx).then(function () {
       var kk = DB.get('kasbon', id);
-      var after = Abs.user && Abs.loaded ? Abs.push(kk).then(function () { return 'Terkirim ke absensi ✔ (memotong gaji).'; }).catch(function (er) { return er.message; }) : Promise.resolve(ME.role === 'owner' ? 'Belum terkirim ke absensi: sambungkan dulu di kartu "Sambungan ke aplikasi absensi", lalu tekan Kirim.' : 'Akan dikirim ke absensi saat owner membuka menu Kasbon.');
+      var after = Abs.user && Abs.loaded ? Abs.push(kk).then(function () { return 'Terkirim ke absensi ✔ (memotong gaji).'; }).catch(function (er) { return er.message; }) : Promise.resolve(ME.role === 'owner' ? 'Belum terkirim ke absensi: sambungkan dulu di kartu "Sambungan ke aplikasi absensi", lalu tekan Kirim.' : 'Akan terkirim otomatis ke absensi (memotong gaji) saat aplikasi owner terbuka.');
       return after.then(function (msg) {
         var t = 'Assalamualaikum ' + e.name + ', kasbon barang ' + rp(total) + ' sudah dicatat:\n' + desc + '\nAkan dipotong dari gaji bulan ini. 🙏';
         modal('Kasbon barang dicatat', '<p>Nota <b>' + esc(s.no) + '</b> · ' + rp(total) + '<br>Stok sudah berkurang. ' + esc(msg) + '</p><div class="row end">' + (e.wa ? '<a class="btn g" target="_blank" rel="noopener" href="' + esc(waLink(e.wa, t)) + '">💬 Kabari ' + esc(e.name) + '</a>' : '') + '<button class="btn o" data-act="closeModal">Tutup</button></div>');
@@ -246,3 +246,16 @@ function kbGoodsSave(btn) {
     });
   }).catch(function (er) { btn.disabled = false; toast('Gagal: ' + er.message, true); });
 }
+
+/* Sinkron otomatis ke absensi di latar belakang: setiap kali owner membuka aplikasi (halaman apa pun),
+   kasbon uang maupun barang yang belum terkirim langsung dikirim sehingga gaji di absensi langsung terpotong. */
+(function () {
+  function tick() {
+    try {
+      if (typeof ME === 'undefined' || ME.role !== 'owner' || !Abs.can()) return;
+      if (!Abs.ready) { Abs.init(); return; }
+      if (Abs.user && Abs.loaded) Abs.autoSync();
+    } catch (e) { console.warn('abs sync', e); }
+  }
+  setTimeout(tick, 4000); setInterval(tick, 60000);
+})();
