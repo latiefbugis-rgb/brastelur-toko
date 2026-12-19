@@ -1,7 +1,7 @@
 /* p-products.js: manajemen produk (SKU, satuan bertingkat, harga eceran/grosir/reseller, foto, barcode) */
 page('products', {
   title: 'Produk', icon: '📦',
-  top: function () { return (ME.role === 'owner' ? '<button class="btn o" data-act="mgList">🔗 Gabungkan produk</button> <button class="btn o" data-act="pdBulk">🗑 Hapus beberapa</button> ' : '') + '<button class="btn a" data-act="prodEdit">+ Produk</button>'; },
+  top: function () { return (ME.role === 'owner' ? '<button class="btn o" data-act="mgList">🔗 Gabungkan produk</button> <button class="btn o" data-act="pdBulk">🗑 Hapus beberapa</button> ' : '') + '<button class="btn o" data-act="priceNews">📢 Info harga</button> <button class="btn a" data-act="prodEdit">+ Produk</button>'; },
   render: function (q) {
     var s = (q.s || '').toLowerCase(), cost = canCost();
     var list = sortBy(DB.all('products').filter(function (p) {
@@ -139,9 +139,11 @@ ACT.prodSave = function () {
       }
     }
   }
+  var pch = isNew ? [] : priceChanges(prod(id), p.units);
+  if (pch.length) d.priceLog = (prod(id).priceLog || []).concat([{ date: Date.now(), by: ME.name || ME.email, ch: pch }]).slice(-30);
   var ops = [{ t: isNew ? 'set' : 'upd', c: 'products', id: id, d: d }];
-  L.audit(ops, isNew ? 'Tambah produk' : 'Ubah produk', p.name, p.sku);
-  DB.commit(ops).then(function () { closeModal(); toast('Produk tersimpan'); if (isNew) ACT.prodOpening({ dataset: { id: id } }); });
+  L.audit(ops, isNew ? 'Tambah produk' : 'Ubah produk', p.name, p.sku + (pch.length ? ' · harga: ' + pch.map(function (c) { return c.u + ' ' + PTIER[c.k] + ' ' + rp(c.from) + '→' + rp(c.to); }).join(', ') : ''));
+  DB.commit(ops).then(function () { closeModal(); toast('Produk tersimpan'); if (isNew) ACT.prodOpening({ dataset: { id: id } }); else if (pch.length) priceNotice([{ p: prod(id), ch: pch }]); });
 };
 ACT.prodOpening = function (el) {
   var p = prod(el.dataset.id);
@@ -271,3 +273,52 @@ function pfSuggestF(tr) {
   if (n === 'kg') fi.value = '1/' + N; else if (n === 'liter' || n === 'l') fi.value = '0,8/' + N; else if (n === 'ons') fi.value = '0,1/' + N; else return;
   pfRowHint();
 }
+
+/* ---------- pemberitahuan perubahan harga ke grup WhatsApp ---------- */
+var PTIER = { retail: 'eceran', grosir: 'grosir', reseller: 'reseller' };
+function priceChanges(old, units) {
+  var out = []; if (!old) return out;
+  units.forEach(function (u) {
+    if (u.off) return; var o = unitsOf(old).filter(function (x) { return x.n === u.n; })[0]; if (!o) return;
+    ['retail', 'grosir', 'reseller'].forEach(function (k) { var a = nz(o[k]), b = nz(u[k]); if (a && b && Math.abs(a - b) > 0.004) out.push({ u: u.n, k: k, from: a, to: b }); });
+  });
+  return out;
+}
+function priceNoticeText(list, tiers, title) {
+  var t = '*📢 ' + (title || 'INFO PERUBAHAN HARGA') + '*\n' + S().storeName + ' · ' + fdate(Date.now()) + '\n';
+  list.forEach(function (x) {
+    var ch = x.ch.filter(function (c) { return tiers[c.k]; }); if (!ch.length) return;
+    t += '\n*' + x.p.name + '*';
+    ch.forEach(function (c) { t += '\n• ' + c.u + (c.k !== 'retail' ? ' (' + PTIER[c.k] + ')' : '') + ': ' + rp(c.from) + ' → *' + rp(c.to) + '* ' + (c.to > c.from ? '⬆️' : '⬇️'); });
+  });
+  return t + '\n\nBerlaku mulai sekarang. Terima kasih 🙏';
+}
+function priceNotice(list, title) {
+  var has = { retail: 0, grosir: 0, reseller: 0 }; list.forEach(function (x) { x.ch.forEach(function (c) { has[c.k] = 1; }); });
+  var tiers = { retail: 1, grosir: 1, reseller: 1 };
+  modal('📢 Harga berubah', '<p class="mu">Kabari tim / pelanggan lewat grup WhatsApp. Tekan <b>Kirim ke WhatsApp</b>, lalu pilih grupnya.</p>' +
+    '<div class="row">' + ['retail', 'grosir', 'reseller'].filter(function (k) { return has[k]; }).map(function (k) { return '<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="pnT" data-k="' + k + '" checked style="width:auto"> ' + PTIER[k] + '</label>'; }).join('') + '</div>' +
+    '<textarea id="pnX" rows="10" style="width:100%;margin-top:8px"></textarea>' +
+    '<div class="row end"><button class="btn o" data-act="closeModal">Nanti saja</button><button class="btn o" id="pnC">📋 Salin</button><button class="btn g" id="pnW">📤 Kirim ke WhatsApp</button></div>');
+  var upd = function () { document.querySelectorAll('.pnT').forEach(function (x) { tiers[x.dataset.k] = x.checked ? 1 : 0; }); $('pnX').value = priceNoticeText(list, tiers, title); };
+  document.querySelectorAll('.pnT').forEach(function (x) { x.onchange = upd; }); upd();
+  $('pnC').onclick = function () { navigator.clipboard.writeText($('pnX').value).then(function () { toast('Tersalin, tempel di grup WhatsApp'); }); };
+  $('pnW').onclick = function () { window.open(waShare($('pnX').value), '_blank'); };
+}
+// gabungan semua perubahan harga sejak tanggal tertentu (misal hari ini)
+ACT.priceNews = function () {
+  var t0 = dayStart(Date.now());
+  modal('📢 Info perubahan harga', fld('Perubahan harga sejak', '<input type="date" id="pnD" value="' + dk(t0) + '">') + '<div id="pnL"></div><div class="row end"><button class="btn o" data-act="closeModal">Tutup</button><button class="btn g" id="pnGo">Buat pesan WhatsApp</button></div>');
+  var collect = function () {
+    var from = fromDk($('pnD').value || dk(t0)), list = [];
+    DB.all('products').forEach(function (p) {
+      var last = {}; (p.priceLog || []).forEach(function (e) { if (e.date < from) return; e.ch.forEach(function (c) { var k = c.u + '|' + c.k; last[k] = last[k] ? { u: c.u, k: c.k, from: last[k].from, to: c.to } : Object.assign({}, c); }); });
+      var ch = Object.keys(last).map(function (k) { return last[k]; }).filter(function (c) { return Math.abs(c.to - c.from) > 0.004; });
+      if (ch.length) list.push({ p: p, ch: ch });
+    });
+    return sortBy(list, function (x) { return x.p.name; });
+  };
+  var show = function () { var l = collect(); $('pnL').innerHTML = l.length ? '<p><b>' + l.length + ' produk</b> berubah harga: ' + esc(l.map(function (x) { return x.p.name; }).join(', ')) + '</p>' : '<p class="mu">Belum ada perubahan harga sejak tanggal ini. Perubahan dicatat saat harga diubah di Barang → Produk.</p>'; };
+  $('pnD').onchange = show; show();
+  $('pnGo').onclick = function () { var l = collect(); if (!l.length) return toast('Tidak ada perubahan harga', true); priceNotice(l); };
+};

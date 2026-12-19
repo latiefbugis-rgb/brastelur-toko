@@ -309,6 +309,14 @@ G('kasbon-barang', 'Karyawan & toko', 'Kasbon dalam bentuk barang (karyawan meng
   '<ul><li><b>Jangan</b> mencatatnya di Kasir sebagai penjualan biasa lalu ditambah kasbon uang, karena kasbon dan uang laci akan dobel.</li>' +
   '<li>Kalau terlanjur dicatat sebagai penjualan biasa di kasir (uang belum dibayar): batalkan nota itu, lalu catat ulang lewat <b>📦 Kasbon barang</b>.</li>' +
   '<li>Karyawan tidak bisa mencatat kasbon barang sendiri; minta karyawan mengajukan, lalu owner/manager yang mencatat.</li></ul>');
+G('info-harga', 'Barang', 'Mengabarkan perubahan harga ke grup WhatsApp', 'boss', 'products',
+  '<p><b>Setelah mengubah harga satu produk:</b></p><ol><li>Ubah harga di <b>Barang → Produk</b> → edit produk → Simpan.</li>' +
+  '<li>Kalau ada harga jual yang berubah (eceran, grosir, atau reseller), otomatis muncul jendela <b>📢 Harga berubah</b> berisi pesan siap kirim, misal: <i>Telur A rak: Rp44.000 → Rp45.000 ⬆️</i>.</li>' +
+  '<li>Centang harga yang mau dikabarkan (misal hanya eceran untuk grup pelanggan, semua untuk grup karyawan). Pesannya bisa diedit langsung.</li>' +
+  '<li>Tekan <b>📤 Kirim ke WhatsApp</b>, lalu pilih grupnya. Atau tekan <b>📋 Salin</b> dan tempel di grup.</li></ol>' +
+  '<p><b>Mengubah banyak harga sekaligus:</b> ubah semua produknya dulu (tekan <b>Nanti saja</b> di setiap jendela), lalu tekan <b>📢 Info harga</b> di atas halaman Produk. Pilih tanggal (default hari ini), lalu <b>Buat pesan WhatsApp</b>: semua perubahan digabung dalam satu pesan.</p>' +
+  '<ul><li>Riwayat perubahan harga tersimpan per produk dan tercatat di <b>Log aktivitas</b>.</li>' +
+  '<li>Untuk mengirim daftar harga lengkap (bukan hanya yang berubah), pakai <b>Kasir → Pricelist</b>.</li></ul>');
 G('koreksi-harga-beli', 'Barang', 'Harga dari supplier berubah setelah barang diterima', 'boss', 'purchases',
   '<p>Contoh: telur sudah diinput Rp43.000/rak, lalu supplier mengabarkan harganya jadi Rp42.000/rak (atau naik).</p>' +
   '<ol><li>Buka <b>Pembelian</b>, tekan nota pembelian yang harganya berubah.</li>' +
