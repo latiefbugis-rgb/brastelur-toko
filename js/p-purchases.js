@@ -122,6 +122,9 @@ function puForm(fromPO) {
   var ps = sortBy(DB.all('products').filter(function (p) { return p.active !== false; }), function (p) { return p.name; }), sups = sortBy(DB.all('suppliers'), function (s) { return s.name; });
   var c = L.calcPurchase(PU), sup = DB.get('suppliers', PU.supId), today = dk(Date.now()), past = PU.date && PU.date < today;
   var h = '';
+  // supplier punya uang muka: otomatis pilih "Potong uang muka" dan isi jumlahnya (bisa diubah manual)
+  if (sup && nz(sup.dp) > 0 && !PU.hist && PU._dpSup !== sup.id) { PU._dpSup = sup.id; PU._dpAuto = true; PU.payAcc = DP_ACC; }
+  if (PU._dpAuto && PU.payAcc === DP_ACC && sup) { PU.payAmt = Math.min(c.total, Math.max(0, nz(sup.dp))); PU._dpAmt = PU.payAmt; }
   if (isBoss()) h += '<div class="card flat" style="padding:10px;margin-bottom:10px"><div class="fr">' + fld('📅 Tanggal barang diterima', '<input type="date" id="puDate" max="' + today + '" value="' + esc(PU.date || today) + '" data-ch="puChange">') + '</div>' +
     (past ? '<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" id="puHist" data-ch="puChange"' + (PU.hist ? ' checked' : '') + ' style="width:auto;margin-top:3px"><span><b>Barang ini sudah termasuk stok yang saya input</b> (lewat stok awal / stock opname). Hanya catat utang dan riwayat pembeliannya; stok, modal, dan saldo rekening sekarang tidak berubah.</span></label>' +
       '<div class="mu">' + (PU.hist ? 'Cocok untuk utang lama ke supplier: barangnya sudah dihitung di stok awal.' : 'Stok bertambah dan pembayaran mengurangi saldo seperti pembelian biasa, tetapi tercatat pada tanggal ' + fdate(fromDk(PU.date)) + '. Pakai ini bila stok awal & saldo awal Anda <b>belum</b> memasukkan pembelian ini.') + '</div>' : '<div class="mu">Untuk mencatat pembelian yang terlewat (sebelum memakai aplikasi), pilih tanggal yang sudah lewat.</div>') + '</div>';
@@ -143,7 +146,7 @@ function puForm(fromPO) {
   if (c.extra || c.disc) h += '<div class="mu" style="text-align:right">' + c.items.filter(function (i) { return i.pid; }).map(function (i) { var p = prod(i.pid); return esc(i.name) + ': HPP ' + rp(i.landed) + '/' + esc(baseUnit(p)); }).join(' · ') + '</div>';
   var hist = past && PU.hist, base = past ? fromDk(PU.date) : Date.now();
   h += '<h3 style="margin-top:14px">' + (hist ? 'Pembayaran yang sudah dilakukan sebelumnya' : 'Pembayaran (saat barang diterima)') + '</h3><div class="fr">' + fld(hist ? 'Sudah dibayar (Rp)' : 'Dibayar sekarang', '<input type="number" step="any" id="puPay" value="' + (PU.payAmt || '') + '" data-ch="puChange" placeholder="0 = tempo penuh">') +
-    (hist ? '<input type="hidden" id="puAcc" value="' + esc(PU.payAcc || '') + '">' : fld('Dari akun', '<select id="puAcc" data-ch="puChange">' + opt(payAccOpts(PU.supId), PU.payAcc) + '</select>' + (nz((DB.get('suppliers', PU.supId) || {}).dp) > 0 ? '<div class="mu" style="font-size:12px">💰 Supplier ini punya uang muka ' + rp(DB.get('suppliers', PU.supId).dp) + '. Pilih <b>Potong uang muka</b> dan isi Dibayar sekarang.</div>' : ''))) +
+    (hist ? '<input type="hidden" id="puAcc" value="' + esc(PU.payAcc || '') + '">' : fld('Dari akun', '<select id="puAcc" data-ch="puChange">' + opt(payAccOpts(PU.supId), PU.payAcc) + '</select>' + (nz((DB.get('suppliers', PU.supId) || {}).dp) > 0 ? '<div class="mu" style="font-size:12px">💰 Supplier ini punya uang muka ' + rp(DB.get('suppliers', PU.supId).dp) + (PU.payAcc === DP_ACC ? '. Pembayaran otomatis <b>dipotong dari uang muka</b>.' : '. Pilih <b>Potong uang muka</b> dan isi Dibayar sekarang.') + '</div>' : ''))) +
     fld('Jatuh tempo sisa', '<input type="date" id="puDue" value="' + esc(PU.dueDate || dk(base + nz(sup && sup.terms || 14) * DAY)) + '">') + '</div>' +
     '<div class="row"><button class="btn o sm" data-act="puPayFull">Lunas sekarang</button><span class="mu">Sisa ' + rp(Math.max(0, c.total - nz(PU.payAmt))) + (nz(PU.payAmt) && nz(PU.payAmt) < c.total ? ' → dicatat sebagai utang (bisa dicicil)' : '') + '</span></div>';
   h += fld('Catatan', '<input id="puNote" value="' + esc(PU.note) + '">');
@@ -167,7 +170,7 @@ function puRead() {
   PU._prev = PU.items.map(function (x) { return { pid: x.pid, unit: x.unit }; });
   PU.extra = { ongkir: nz($('puOng').value), bongkar: nz($('puBon').value), lain: nz($('puLain').value) };
   if ($('puDate')) { PU.date = $('puDate').value; PU.hist = !!($('puHist') && $('puHist').checked); }
-  PU.disc = nz($('puDisc').value); PU.payAmt = nz($('puPay').value); PU.payAcc = $('puAcc').value; PU.dueDate = $('puDue').value; PU.note = $('puNote').value;
+  PU.disc = nz($('puDisc').value); PU.payAmt = nz($('puPay').value); PU.payAcc = $('puAcc').value; if (PU._dpAuto && (PU.payAcc !== DP_ACC || PU.payAmt !== PU._dpAmt)) PU._dpAuto = false; PU.dueDate = $('puDue').value; PU.note = $('puNote').value;
 }
 ACT.puChange = function () { puRead(); puForm(); };
 ACT.puAdd = function () { puRead(); PU.items.push({ pid: '', unit: '', qty: '', price: '', exp: '' }); puForm(); };
