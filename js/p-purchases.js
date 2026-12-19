@@ -205,7 +205,7 @@ ACT.puView = function (el) {
     (p.returned ? '<tr><td>Diretur</td><td class="num">' + rp(p.returned) + '</td></tr>' : '') + '</table>';
   h += '<h3 style="margin-top:12px">Riwayat pembayaran</h3>' + ((p.pays || []).length ? '<table>' + p.pays.map(function (x) { return '<tr><td>' + fdt(x.date) + '</td><td>' + esc(accName(x.acc)) + '</td><td class="num">' + rp(x.amt) + '</td></tr>'; }).join('') + '</table>' : '<p class="mu">Belum ada pembayaran.</p>');
   if (p.due > 0) h += '<div class="alert">Sisa utang <b>' + rp(p.due) + '</b>, jatuh tempo ' + fdate(p.dueDate) + '</div>';
-  h += '<div class="row end">' + (p.verified === false && isBoss() ? '<button class="btn g" data-act="puVerify" data-id="' + p.id + '">✔ Sudah dicek</button>' : '') + (p.status === 'diterima' ? '<button class="btn o" data-act="puReportBtn" data-id="' + p.id + '">💬 Laporan WA</button>' : '') + (p.status === 'diterima' ? '<button class="btn o" data-act="puRet" data-id="' + p.id + '">Retur ke supplier</button>' : '') + (p.due > 0 && canPay ? '<button class="btn" data-act="puPay" data-id="' + p.id + '">Bayar / cicil</button>' : '') + '</div>';
+  h += '<div class="row end">' + (p.verified === false && isBoss() ? '<button class="btn g" data-act="puVerify" data-id="' + p.id + '">✔ Sudah dicek</button>' : '') + (p.status === 'diterima' ? '<button class="btn o" data-act="puReportBtn" data-id="' + p.id + '">💬 Laporan WA</button>' : '') + (p.status === 'diterima' ? '<button class="btn o" data-act="puRet" data-id="' + p.id + '">Retur ke supplier</button>' : '') + (p.status === 'diterima' && isBoss() ? '<button class="btn o" data-act="puReprice" data-id="' + p.id + '">✏️ Koreksi harga</button>' : '') + (p.due > 0 && canPay ? '<button class="btn" data-act="puPay" data-id="' + p.id + '">Bayar / cicil</button>' : '') + '</div>';
   modal('Detail pembelian', h, true);
 };
 /* laporan WhatsApp setelah barang diterima / supplier dibayar */
@@ -434,4 +434,34 @@ ACT.supView = function (el) {
     '<h3 style="margin-top:12px">Harga beli terakhir</h3><table>' + Object.keys(prods).map(function (k) { var o = prods[k]; return '<tr><td>' + esc(o.name) + '</td><td class="num">' + rp(o.price) + ' / ' + esc(o.unit) + '</td><td class="mu">' + fdate(o.date) + '</td></tr>'; }).join('') + '</table>' +
     '<h3 style="margin-top:12px">Riwayat pembelian</h3><table>' + pus.slice(0, 30).map(function (p) { return '<tr class="click" data-act="puView" data-id="' + p.id + '"><td>' + esc(p.no) + '</td><td>' + fdate(p.recvDate) + '</td><td class="num">' + rp(p.total) + '</td><td>' + puStatus(p) + '</td></tr>'; }).join('') + '</table>';
   modal(x.name, h, true);
+};
+
+// supplier mengubah harga setelah barang diterima
+ACT.puReprice = function (el) {
+  var pu = DB.get('purchases', el.dataset.id), cost = canCost();
+  var h = '<p class="mu">Ubah harga per satuan sesuai harga baru dari supplier. Jumlah barang tidak berubah.</p><div class="tw"><table class="stack"><tr><th>Barang</th><th class="num">Jumlah</th><th class="num">Harga lama</th><th class="num">Harga baru / satuan</th></tr>' +
+    pu.items.map(function (it, i) { return '<tr><td class="stH"><b>' + esc(it.name || (prod(it.pid) || {}).name || '') + '</b></td><td class="num" data-l="Jumlah">' + num(it.qty) + ' ' + esc(it.unit) + '</td><td class="num" data-l="Harga lama">' + rp(it.price) + (it.priceWas != null && it.priceWas !== it.price ? '<div class="mu" style="font-size:11px">awal ' + rp(it.priceWas) + '</div>' : '') + '</td>' +
+      '<td class="num" data-l="Harga baru"><input type="number" step="any" inputmode="numeric" class="rpX" data-i="' + i + '" value="' + it.price + '" style="max-width:140px"></td></tr>'; }).join('') + '</table></div>' +
+    '<div id="rpP"></div><label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input type="checkbox" id="rpS" checked style="width:auto;margin-top:3px"><span>Perbaiki juga <b>modal penjualan yang sudah terjadi</b> dari barang nota ini (laba laporan ikut disesuaikan)</span></label>' +
+    '<div class="row end"><button class="btn o" data-act="closeModal">Batal</button><button class="btn g" id="rpGo">Simpan koreksi harga</button></div>';
+  modal('Koreksi harga: ' + pu.no + ' · ' + pu.supName, h);
+  function prices() { return [].map.call(document.querySelectorAll('.rpX'), function (x) { return x.value; }); }
+  function upd() {
+    var ps = prices(), d = { items: pu.items.map(function (it, i) { return { pid: it.pid, unit: it.unit, qty: it.qty, price: ps[i] === '' ? it.price : nz(ps[i]) }; }), extra: pu.extra || {}, disc: pu.disc || 0 };
+    var c = L.calcPurchase(d), delta = r2(c.total - nz(pu.total)), plan = L.repricePlan(pu, c), due = r2(nz(pu.due) + delta);
+    var remV = sum(plan.lots, function (l) { return l.rem * (l.to - l.from); });
+    $('rpP').innerHTML = !delta ? '' : '<table><tr><td>Total nota</td><td class="num">' + rp(pu.total) + ' → <b>' + rp(c.total) + '</b> <span class="' + (delta > 0 ? 'bad' : 'ok') + '">(' + (delta > 0 ? '+' : '') + rp(delta) + ')</span></td></tr>' +
+      '<tr><td>Sudah dibayar</td><td class="num">' + rp(pu.paid) + '</td></tr>' +
+      '<tr><td>Utang ke supplier (nota ini)</td><td class="num">' + rp(pu.due) + ' → <b>' + rp(Math.max(0, due)) + '</b></td></tr>' +
+      (due < 0 ? '<tr><td colspan="2"><div class="alert">Sudah dibayar lebih <b>' + rp(-due) + '</b>. Kelebihan ini dicatat sebagai <b>uang muka (saldo) di supplier</b>, bisa dipotong di pembelian berikutnya atau diminta kembali.</div></td></tr>' : '') +
+      (cost ? '<tr><td>Modal stok tersisa dari nota ini</td><td class="num">' + (remV ? (remV > 0 ? '+' : '') + rp(remV) : '-') + '</td></tr>' +
+      '<tr><td>Modal barang yang sudah terjual (' + plan.sales.length + ' nota)</td><td class="num">' + (plan.soldDelta ? (plan.soldDelta > 0 ? '+' : '') + rp(plan.soldDelta) + ' <span class="mu">(laba ' + (plan.soldDelta > 0 ? 'turun' : 'naik') + ')</span>' : '-') + '</td></tr>' : '') + '</table>';
+  }
+  document.querySelectorAll('.rpX').forEach(function (x) { x.oninput = upd; }); upd();
+  $('rpGo').onclick = function () {
+    var btn = this; btn.disabled = true;
+    try { L.repricePurchase(pu, prices(), $('rpS').checked).then(function (r) { closeModal(); toast('Harga dikoreksi' + (r.delta ? ': selisih ' + rp(r.delta) : '') + (r.over ? ', kelebihan bayar ' + rp(r.over) + ' jadi uang muka' : '') + (r.sales ? ', ' + r.sales + ' nota jual diperbaiki' : '')); })
+      .catch(function (e) { btn.disabled = false; toast('Gagal: ' + e.message, true); }); }
+    catch (e) { btn.disabled = false; toast(e.message, true); }
+  };
 };

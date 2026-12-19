@@ -295,6 +295,19 @@ G('rusak', 'Barang', 'Telur pecah, barang rusak/hilang & stock opname', 'all', '
   '<li>Owner/manager melihat fotonya di <b>Dashboard</b> (peringatan barang rusak hari ini, ikon 📷) dan di <b>Persediaan → Riwayat pergerakan</b> (tautan <b>📷 foto</b>), lengkap dengan jam dan nama karyawan yang melapor.</li>' +
   '<li>Laporan lama atau yang dicatat owner tanpa foto ditandai <b>tanpa foto</b>.</li>' +
   '<li>Tips: foto barang bersama tempatnya (rak/karung) agar jelas jumlahnya, misal telur pecah dijejer di atas tray.</li></ul>');
+G('koreksi-harga-beli', 'Barang', 'Harga dari supplier berubah setelah barang diterima', 'boss', 'purchases',
+  '<p>Contoh: telur sudah diinput Rp43.000/rak, lalu supplier mengabarkan harganya jadi Rp42.000/rak (atau naik).</p>' +
+  '<ol><li>Buka <b>Pembelian</b>, tekan nota pembelian yang harganya berubah.</li>' +
+  '<li>Tekan <b>✏️ Koreksi harga</b>.</li>' +
+  '<li>Isi <b>harga baru per satuan</b> di setiap barang yang berubah. Jumlah barang tidak perlu diubah.</li>' +
+  '<li>Periksa ringkasannya: total nota lama → baru, utang ke supplier, perubahan modal stok tersisa, dan modal barang yang sudah terjual.</li>' +
+  '<li>Biarkan centang <b>Perbaiki juga modal penjualan yang sudah terjadi</b> supaya laba di laporan ikut benar, lalu <b>Simpan koreksi harga</b>.</li></ol>' +
+  '<table><tr><th>Yang berubah</th><th>Yang tidak berubah</th></tr><tr><td>Total nota & utang ke supplier<br>Modal stok yang tersisa dari nota ini<br>Modal produk (rata-rata)<br>Modal & laba penjualan yang memakai barang nota ini</td><td>Jumlah stok<br>Uang yang sudah dibayar (kas/rekening)<br>Omzet & harga jual</td></tr></table>' +
+  '<ul><li><b>Sudah lunas lalu harga turun:</b> kelebihan bayar otomatis menjadi <b>uang muka (saldo) di supplier</b>, bisa dipotong di pembelian berikutnya (Bayar → pilih Uang muka) atau dikembalikan supplier.</li>' +
+  '<li><b>Sudah lunas lalu harga naik:</b> nota kembali punya sisa utang sebesar kenaikannya; bayar lewat <b>Bayar / cicil</b>.</li>' +
+  '<li>Harga awal tetap tersimpan ("awal Rp…") dan setiap koreksi tercatat di <b>Log aktivitas</b>.</li>' +
+  '<li>Kalau yang berubah <b>jumlah barangnya</b> (bukan harga), pakai <b>Retur ke supplier</b> atau stock opname, bukan koreksi harga.</li>' +
+  '<li>Barang hasil kemas ulang dari nota ini tidak ikut dikoreksi otomatis; bila perlu perbaiki lewat <b>✏️ perbaiki modal</b> di Laporan.</li></ul>');
 G('perbaiki-modal', 'Laporan', 'Memperbaiki modal (HPP) penjualan yang sudah lewat', 'boss', 'reports',
   '<p>Kalau laba suatu hari terlihat salah karena <b>modal produk tercatat salah</b> (misal data lama diimpor dengan modal keliru), modalnya bisa diperbaiki tanpa membatalkan nota.</p>' +
   '<ol><li>Buka <b>Laporan → Rekap penjualan</b>, pilih periode yang mencakup tanggalnya (misal 7 hari terakhir atau pilih tanggal).</li>' +
