@@ -311,7 +311,7 @@ G('kasbon-barang', 'Karyawan & toko', 'Kasbon dalam bentuk barang (karyawan meng
   '<li>Karyawan tidak bisa mencatat kasbon barang sendiri; minta karyawan mengajukan, lalu owner/manager yang mencatat.</li></ul>');
 G('setor-tunai', 'Uang', 'Setor tunai ke rekening (ATM / teller) dan laporannya', 'boss', 'finance',
   '<p>Uang tunai (misal setoran kasir yang dipegang di <b>Kas Owner</b>) disetor ke rekening toko lewat ATM setor tunai atau teller bank.</p>' +
-  '<ol><li>Buka <b>Keuangan → Ringkasan</b>, tekan <b>🏧 Setor tunai</b>.</li>' +
+  '<ol><li>Buka <b>Keuangan → Ringkasan</b>, tekan <b>🏧 Setor tunai ke rekening</b>.</li>' +
   '<li><b>Uang tunai dari</b>: biasanya <b>Kas Owner</b> (atau Laci Kasir kalau langsung dari laci).</li>' +
   '<li><b>Ke rekening</b>: misal <b>BRI Toko</b>. Isi <b>jumlah disetor</b>, <b>biaya admin</b> kalau ada, dan keterangan (misal "ATM BRI Pasar").</li>' +
   '<li>Tekan <b>Simpan</b>. Langsung muncul <b>🏧 Laporan setor tunai</b>: dari akun mana, ke rekening mana, jumlah, biaya admin, dan saldo kedua akun sekarang.</li>' +
