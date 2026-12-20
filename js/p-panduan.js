@@ -247,8 +247,8 @@ G('salah-ambil', 'Kasir', 'Salah ambil barang (tercatat A, diberikan B)', 'all',
   '<li>Biasakan mencocokkan isi keranjang dengan barang yang diserahkan sebelum menekan <b>Bayar</b>.</li></ul>');
 G('tabel-harga', 'Kasir', 'Tabel harga jual & stok ready (termahal ke termurah)', 'all', 'pos',
   '<ol><li>Buka <b>Kasir → 📋 Pricelist</b> → tekan <b>📊 Tabel harga & stok</b>.</li>' +
-  '<li>Tabel dikelompokkan per <b>kategori</b>, lalu per <b>ukuran / satuan</b> (karung, kg, liter, rak, butir, pcs, dll). Di tiap kelompok harga diurutkan dari <b>termahal ke termurah</b>.</li>' +
-  '<li>Kolom <b>Stok ready</b> menunjukkan stok sekarang dalam satuan baris itu (misal beras 8 karung = 200 kg). Yang habis bertanda <b>HABIS</b>.</li>' +
+  '<li>Satu tabel per <b>kategori</b>. <b>Ke samping</b>: ukuran / satuan (karung, kg, liter, rak, butir, pcs, dll). <b>Ke bawah</b>: merk / produk, diurutkan dari <b>termahal ke termurah</b> berdasarkan ukuran terbesarnya. Geser tabel ke samping kalau kolomnya banyak.</li>' +
+  '<li>Di bawah setiap harga ada <b>stok ready</b> dalam ukuran itu (misal beras 8 karung = 200 kg). Yang habis bertanda <b>HABIS</b>.</li>' +
   '<li>Saring dengan <b>Kategori</b>, <b>Ukuran / satuan</b>, dan <b>Jenis harga</b> (eceran / grosir / reseller). Centang <b>Hanya yang ready</b> untuk menyembunyikan yang habis.</li>' +
   '<li>Tekan <b>📋 Salin</b>, <b>💬 WhatsApp</b>, atau <b>🖨 Cetak</b> untuk membagikan tabelnya.</li></ol>' +
   '<p class="mu">Karyawan melihat tanda <b>tersedia</b>, bukan jumlah stok.</p>'

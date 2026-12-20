@@ -117,22 +117,43 @@ function ptTable(q) {
     fld('Jenis harga', sel('t', PL_TIERS.map(function (t) { return { v: t[0], l: t[1] }; }), q.t || 'retail')) + '</div>' +
     '<label class="check"><input type="checkbox" data-ch="ptF" data-k="h"' + (q.h ? ' checked' : '') + '> Hanya yang ready (sembunyikan yang habis)</label>' +
     '<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn o sm" data-act="ptCopy">📋 Salin</button><button class="btn o sm" data-act="ptWa">💬 WhatsApp</button><button class="btn o sm" data-act="ptPrint">🖨 Cetak</button></div>' +
-    '<p class="mu" style="margin:6px 0 0">Dikelompokkan per kategori lalu per ukuran, harga dari yang <b>termahal ke termurah</b>. Stok ready dihitung dalam satuan baris itu' + (isBoss() ? '' : ' (karyawan melihat tanda tersedia saja)') + '.</p></div>';
+    '<p class="mu" style="margin:6px 0 0">Per kategori: <b>ke samping</b> ukuran (karung, kg, liter, …), <b>ke bawah</b> merk/produk dari yang <b>termahal ke termurah</b> (dilihat dari ukuran terbesarnya). Di bawah harga ada stok ready dalam ukuran itu. Geser tabel ke samping kalau kolomnya banyak' + (isBoss() ? '' : ' (karyawan melihat tanda tersedia saja)') + '.</p></div>';
   if (!rows.length) return h + '<div class="card">' + empty('Tidak ada produk') + '</div>';
-  var cat = null, un = null, body = '';
-  rows.forEach(function (r) {
-    if (r.cat !== cat) { if (cat !== null) body += '</table></div></div>'; cat = r.cat; un = null; body += '<div class="card flat"><h3 style="margin:0;padding:10px 12px 6px">' + esc(cat) + '</h3><div class="tw"><table>'; }
-    if (r.un !== un) { un = r.un; body += '<tr><th colspan="2" style="background:var(--soft,#eef5f0)">Per ' + esc(r.u.n) + '</th><th class="num" style="background:var(--soft,#eef5f0)">Stok ready</th></tr>'; }
-    body += '<tr' + (r.st <= 0 ? ' style="opacity:.6"' : '') + '><td>' + esc(r.p.name) + '</td><td class="num"><b>' + rp(r.price) + '</b></td><td class="num">' + ptStock(r) + '</td></tr>';
+  ptGroups(rows).forEach(function (g) {
+    h += '<div class="card flat"><h3 style="margin:0;padding:10px 12px 6px">' + esc(g.cat) + '</h3><div class="tw"><table class="ptT"><tr><th style="position:sticky;left:0;background:var(--card,#fff);z-index:1">Merk / produk</th>' +
+      g.cols.map(function (c) { return '<th class="num" style="white-space:nowrap">Per ' + esc(c) + '</th>'; }).join('') + '</tr>' +
+      g.prods.map(function (x) {
+        return '<tr><td style="position:sticky;left:0;background:var(--card,#fff);min-width:130px">' + esc(x.p.name) + '</td>' + g.cols.map(function (c) {
+          var r = x.by[c]; if (!r) return '<td class="num mu">–</td>';
+          return '<td class="num" style="white-space:nowrap' + (r.st <= 0 ? ';opacity:.6' : '') + '"><b>' + rp(r.price) + '</b><div style="font-size:12px">' + ptStock(r) + '</div></td>';
+        }).join('') + '</tr>';
+      }).join('') + '</table></div></div>';
   });
-  return h + body + '</table></div></div>';
+  return h;
+}
+// per kategori: kolom = ukuran yang ada, baris = produk (urut harga ukuran terbesar, termahal dulu)
+function ptGroups(rows) {
+  var uo = function (n) { var i = PT_ORDER.indexOf(n); return i < 0 ? 50 : i; }, out = [], m = {};
+  rows.forEach(function (r) {
+    var g = m[r.cat]; if (!g) { g = m[r.cat] = { cat: r.cat, cols: [], pm: {}, prods: [] }; out.push(g); }
+    if (g.cols.indexOf(r.un) < 0) g.cols.push(r.un);
+    var x = g.pm[r.p.id]; if (!x) { x = g.pm[r.p.id] = { p: r.p, by: {}, top: null }; g.prods.push(x); }
+    x.by[r.un] = r; if (!x.top || nz(r.u.f) > nz(x.top.u.f)) x.top = r;
+  });
+  out.forEach(function (g) {
+    g.cols.sort(function (a, b) { return uo(a) - uo(b) || (a < b ? -1 : 1); });
+    g.prods.sort(function (a, b) { var ia = g.cols.indexOf(a.top.un), ib = g.cols.indexOf(b.top.un); return ia - ib || b.top.price - a.top.price || (a.p.name < b.p.name ? -1 : 1); });
+  });
+  return out;
 }
 function ptText(q) {
-  var rows = ptRows(q), t = '*Daftar Harga ' + (S().storeName || '') + '*\n' + fdate(Date.now()) + (q.t && q.t !== 'retail' ? ' · ' + (PL_TIERS.filter(function (x) { return x[0] === q.t; })[0] || [])[1] : '') + '\n', cat = null, un = null;
-  rows.forEach(function (r) {
-    if (r.cat !== cat) { cat = r.cat; un = null; t += '\n*' + cat.toUpperCase() + '*\n'; }
-    if (r.un !== un) { un = r.un; t += '_Per ' + r.u.n + '_\n'; }
-    t += '• ' + r.p.name + ': Rp' + num(r.price, 0) + (r.st <= 0 ? ' ❌ HABIS' : isBoss() ? ' (stok ' + num(r.st) + ' ' + r.u.n + ')' : ' ✅') + '\n';
+  var t = '*Daftar Harga ' + (S().storeName || '') + '*\n' + fdate(Date.now()) + (q.t && q.t !== 'retail' ? ' · ' + (PL_TIERS.filter(function (x) { return x[0] === q.t; })[0] || [])[1] : '') + '\n';
+  ptGroups(ptRows(q)).forEach(function (g) {
+    t += '\n*' + g.cat.toUpperCase() + '*\n';
+    g.prods.forEach(function (x) {
+      var out = g.cols.filter(function (c) { return x.by[c]; }).every(function (c) { return x.by[c].st <= 0; });
+      t += '• ' + x.p.name + (out ? ' ❌ HABIS' : '') + '\n   ' + g.cols.filter(function (c) { return x.by[c]; }).map(function (c) { var r = x.by[c]; return r.u.n + ' Rp' + num(r.price, 0) + (out ? '' : r.st <= 0 ? ' (habis)' : isBoss() ? ' (stok ' + num(r.st) + ')' : ''); }).join(' · ') + '\n';
+    });
   });
   return t.trim();
 }
