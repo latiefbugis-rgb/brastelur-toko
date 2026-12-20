@@ -207,7 +207,7 @@ ACT.puView = function (el) {
   h += '</table></div><table><tr><td>Subtotal</td><td class="num">' + rp(p.subtotal) + '</td></tr>' + (ex.ongkir ? '<tr><td>Ongkir</td><td class="num">' + rp(ex.ongkir) + '</td></tr>' : '') + (ex.bongkar ? '<tr><td>Bongkar muat</td><td class="num">' + rp(ex.bongkar) + '</td></tr>' : '') +
     (ex.lain ? '<tr><td>Biaya lain</td><td class="num">' + rp(ex.lain) + '</td></tr>' : '') + (p.disc ? '<tr><td>Diskon</td><td class="num">-' + rp(p.disc) + '</td></tr>' : '') + '<tr><td><b>Total</b></td><td class="num"><b>' + rp(p.total) + '</b></td></tr>' +
     (p.returned ? '<tr><td class="bad">Diretur</td><td class="num bad">−' + rp(p.returned) + '</td></tr><tr><td><b>Total setelah retur</b></td><td class="num"><b>' + rp(p.total - p.returned) + '</b></td></tr>' : '') + '</table>';
-  var rets = sortBy(DB.all('returns').filter(function (r) { return r.purchaseId === p.id; }), function (r) { return r.date; });
+  var rets = sortBy(DB.all('returns').filter(function (r) { return r.purchaseId === p.id && !r.void; }), function (r) { return r.date; });
   if (rets.length) h += '<h3 style="margin-top:12px">Riwayat retur</h3><table>' + rets.map(function (r) {
     return '<tr><td>' + fdt(r.date) + '<div class="mu">' + esc(r.no) + (r.note ? ' · ' + esc(r.note) : '') + '</div></td><td>' + r.items.map(function (i) { return esc(i.name) + ' ' + num(i.qty) + ' ' + esc(i.unit); }).join('<br>') + '</td><td class="num">' + rp(r.amount) +
       '<div class="mu">' + (r.cut ? 'potong utang ' + rp(r.cut) : '') + (r.cut && r.refund ? ' · ' : '') + (r.refund ? (r.acc === DP_ACC ? 'jadi uang muka di supplier ' : 'uang masuk ' + esc(accName(r.acc)) + ' ') + rp(r.refund) : '') + '</div></td></tr>';
@@ -398,11 +398,11 @@ ACT.puVoid = function (el) {
   var p = DB.get('purchases', el.dataset.id), e = L.voidPurchaseCheck(p); if (e) return toast(e, true);
   var back = {}, dp = 0;
   (p.pays || []).forEach(function (x) { if (x.hist || !x.acc) return; if (x.acc === DP_ACC) dp += nz(x.amt); else back[x.acc] = nz(back[x.acc]) + nz(x.amt); });
-  DB.all('returns').filter(function (r) { return r.purchaseId === p.id && nz(r.refund) > 0; }).forEach(function (r) { if (r.acc === DP_ACC) dp -= r.refund; else back[r.acc] = nz(back[r.acc]) - r.refund; });
+  DB.all('returns').filter(function (r) { return r.purchaseId === p.id && !r.void && nz(r.refund) > 0; }).forEach(function (r) { if (r.acc === DP_ACC) dp -= r.refund; else back[r.acc] = nz(back[r.acc]) - r.refund; });
   var li = Object.keys(back).filter(function (a) { return Math.abs(back[a]) > 0.5; }).map(function (a) { return '<li>' + rp(Math.abs(back[a])) + (back[a] > 0 ? ' kembali ke ' : ' keluar dari ') + '<b>' + esc(accName(a)) + '</b></li>'; });
   if (Math.abs(dp) > 0.5) li.push('<li>' + rp(Math.abs(dp)) + (dp > 0 ? ' kembali ke' : ' dikurangi dari') + ' uang muka ' + esc(p.supName) + '</li>');
   if (nz(p.due) > 0) li.push('<li>Utang ke ' + esc(p.supName) + ' berkurang ' + rp(p.due) + '</li>');
-  modal('Batalkan pembelian ' + esc(p.no), '<p>Pakai ini kalau pembelian <b>salah input</b> atau <b>tidak jadi</b>. Yang terjadi:</p><ul><li>Stok dari nota ini dikeluarkan lagi (kembali seperti sebelum pembelian).</li>' + li.join('') + '<li>Nota hilang dari daftar pembelian (tetap tercatat di log aktivitas).</li></ul>' +
+  modal('Batalkan pembelian ' + esc(p.no), '<p>Pakai ini kalau pembelian <b>salah input</b> atau <b>tidak jadi</b>. Yang terjadi:</p><ul><li>Stok kembali seperti sebelum pembelian.</li>' + (DB.all('returns').some(function (r) { return r.purchaseId === p.id && !r.void; }) ? '<li>Retur yang pernah dibuat untuk nota ini ikut dibatalkan (tidak perlu dibatalkan satu per satu).</li>' : '') + li.join('') + '<li>Nota hilang dari daftar pembelian (tetap tercatat di log aktivitas).</li></ul>' +
     '<div class="alert">Cocokkan dulu: uang benar-benar sudah kembali / belum ditransfer ke supplier.</div>' + fld('Alasan', '<input id="pvW" placeholder="misal: salah input, tidak jadi beli">') +
     '<div class="row end"><button class="btn r" id="pvGo2">Batalkan pembelian</button></div>');
   $('pvGo2').onclick = function () {

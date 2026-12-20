@@ -544,8 +544,11 @@ L.unlinkHist = function (pu) {
 L.returnPurchase = function (pu, lines, opts) {
   if (pu.hist) throw new Error('Pembelian data lama (stok tidak ikut dicatat) tidak bisa diretur. Gunakan Penyesuaian stok bila perlu.');
   var ops = [], id = newId(), no = L.no('ret'), k = pu.subtotal ? pu.total / pu.subtotal : 1, val = 0, items = [], ctx = L.ctx();
+  var done = {}; DB.all('returns').filter(function (r) { return r.purchaseId === pu.id && !r.void; }).forEach(function (r) { r.items.forEach(function (x) { done[x.pid + '|' + x.unit] = nz(done[x.pid + '|' + x.unit]) + nz(x.qty); }); });
   lines.forEach(function (l) {
     var it = pu.items[l.i], q = nz(l.qty); if (!it || q <= 0) return;
+    var left = rq(nz(it.qty) - nz(done[it.pid + '|' + it.unit]));
+    if (q > left + 1e-9) throw new Error(it.name + ': sudah diretur ' + num(nz(done[it.pid + '|' + it.unit])) + ' ' + it.unit + ', sisa yang bisa diretur ' + num(Math.max(0, left)) + ' ' + it.unit);
     var base = rq(q * it.f), v = Math.round(q * it.price * k), p = prod(it.pid);
     items.push({ pid: it.pid, name: it.name, unit: it.unit, f: it.f, qty: q, base: base, value: v });
     val += v;
@@ -573,7 +576,7 @@ L.voidPurchaseCheck = function (pu) {
   pu.items.forEach(function (it) {
     var lots = DB.all('batches').filter(function (b) { return b.ref === pu.id && b.pid === it.pid; });
     var got = sum(lots, function (b) { return nz(b.qty); }), rem = sum(lots, function (b) { return nz(b.rem); });
-    var ret = sum(DB.all('returns').filter(function (r) { return r.purchaseId === pu.id; }), function (r) { return sum(r.items.filter(function (x) { return x.pid === it.pid; }), function (x) { return x.base; }); });
+    var ret = sum(DB.all('returns').filter(function (r) { return r.purchaseId === pu.id && !r.void; }), function (r) { return sum(r.items.filter(function (x) { return x.pid === it.pid; }), function (x) { return x.base; }); });
     var used = rq(got - rem - ret);
     if (used > 1e-6) bad.push(it.name + ' (' + fmtQty(prod(it.pid), used) + ' sudah terjual/terpakai)');
   });
@@ -583,19 +586,21 @@ L.voidPurchase = function (pu, why) {
   var e = L.voidPurchaseCheck(pu); if (e) throw new Error(e);
   if (!isBoss()) throw new Error('Hanya owner/manager');
   var ops = [], ctx = L.ctx(), no = pu.no, dp = 0, back = {};
-  var seen = {};
+  var seen = {}, rets = DB.all('returns').filter(function (r) { return r.purchaseId === pu.id && !r.void; });
   pu.items.forEach(function (it) {
     if (seen[it.pid]) return; seen[it.pid] = 1;
-    var rem = rq(sum(DB.all('batches').filter(function (b) { return b.ref === pu.id && b.pid === it.pid; }), function (b) { return nz(b.rem); }));
-    if (rem <= 0) return;
-    var o = L.lotOut(ops, ctx, it.pid, rem, pu.id);
-    L.move(ops, it.pid, -rem, 'batal_beli', pu.id, no, o.cost / rem, pu.supName);
+    var lots = DB.all('batches').filter(function (b) { return b.ref === pu.id && b.pid === it.pid; });
+    var got = sum(lots, function (b) { return nz(b.qty); }), ret = sum(rets, function (r) { return sum(r.items.filter(function (x) { return x.pid === it.pid; }), function (x) { return nz(x.base); }); });
+    var net = rq(got - ret); // stok yang masih "milik" nota ini (bisa minus kalau retur pernah lebih dari yang dibeli)
+    if (net > 0) { var o = L.lotOut(ops, ctx, it.pid, net, pu.id); L.move(ops, it.pid, -net, 'batal_beli', pu.id, no, o.cost / net, pu.supName); }
+    else if (net < 0) { var c = nz(it.landed) || nz(prod(it.pid) && prod(it.pid).cost); L.lotIn(ops, ctx, it.pid, -net, c, 'batal_beli', pu.id, no); L.move(ops, it.pid, -net, 'batal_beli', pu.id, no, c, pu.supName + ' (retur dikembalikan)'); }
   });
+  rets.forEach(function (r) { ops.push({ t: 'upd', c: 'returns', id: r.id, d: { void: true } }); });
   L.finishCost(ops, ctx);
   // uang yang sudah dibayar kembali ke akun asalnya
   (pu.pays || []).forEach(function (x) { if (x.hist || !x.acc || !nz(x.amt)) return; if (x.acc === DP_ACC) dp += nz(x.amt); else back[x.acc] = nz(back[x.acc]) + nz(x.amt); });
   // uang retur yang sudah diterima dikurangkan (supaya tidak dihitung dua kali)
-  DB.all('returns').filter(function (r) { return r.purchaseId === pu.id && nz(r.refund) > 0; }).forEach(function (r) { if (r.acc === DP_ACC) dp -= r.refund; else back[r.acc] = nz(back[r.acc]) - r.refund; });
+  rets.filter(function (r) { return nz(r.refund) > 0; }).forEach(function (r) { if (r.acc === DP_ACC) dp -= r.refund; else back[r.acc] = nz(back[r.acc]) - r.refund; });
   Object.keys(back).forEach(function (a) { if (Math.abs(back[a]) > 0.5) L.cash(ops, a, r2(back[a]), 'beli', pu.id, no, 'Batal pembelian ' + no + ' · ' + pu.supName); });
   if (Math.abs(dp) > 0.5) L.dpLog(ops, pu.supId, r2(dp), pu.id, no, 'Batal pembelian ' + no);
   if (nz(pu.due) > 0) ops.push({ t: 'upd', c: 'suppliers', id: pu.supId, d: { due: DB.inc(-nz(pu.due)) } });
