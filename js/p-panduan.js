@@ -223,6 +223,16 @@ G('tunda-nota', 'Kasir', 'Menunda nota (simpan sementara)', 'all', 'pos',
   '<p>Dipakai kalau nota belum tuntas, misalnya pelanggan mengambil uang dulu atau masih memilih barang, padahal pelanggan berikutnya sudah menunggu.</p>' +
   '<ol><li>Di Kasir, saat keranjang berisi barang, tekan <b>⏸ Tunda</b>.</li><li>Isi nama atau tanda pelanggan (misal: <i>Ibu baju merah</i>), lalu tekan Tunda. Keranjang menjadi kosong.</li><li>Layani pelanggan berikutnya seperti biasa.</li><li>Nota yang ditunda muncul di kotak <b>⏸ Nota ditunda</b> di atas keranjang. Tekan <b>Lanjutkan</b> untuk membukanya lagi, lalu Bayar.</li></ol>' +
   '<ul><li>Kalau keranjang sedang berisi barang saat menekan Lanjutkan, keranjang itu ikut ditunda otomatis, jadi tidak ada yang hilang.</li><li>Nota ditunda <b>belum mengurangi stok</b> dan belum tercatat sebagai penjualan sampai dibayar.</li><li>Nota ditunda tersimpan di <b>HP/laptop yang dipakai</b>, jadi selesaikan di perangkat yang sama.</li><li>Tombol ✕ menghapus nota ditunda yang batal.</li></ul>');
+G('ubah-bayar', 'Kasir', 'Salah pilih metode pembayaran (tunai / transfer / QRIS)', 'all', 'pos',
+  '<p>Contoh: pelanggan bayar QRIS Rp65.000, tapi kasir mencatat Tunai Rp15.000 + QRIS Rp50.000. Nota tidak perlu dibatalkan.</p><ol>' +
+  '<li>Buka <b>Kasir → Riwayat</b>, tekan nota itu.</li>' +
+  '<li>Tekan <b>✏️ Ubah pembayaran</b>.</li>' +
+  '<li>Ganti metode dan akunnya, atau ubah pembagiannya. Tambah baris dengan <b>+ Metode</b>, hapus baris dengan ✕. Jumlahnya harus tetap sama dengan total yang dibayar (muncul ✅).</li>' +
+  '<li>Isi <b>Alasan</b>, lalu <b>Simpan perubahan</b>.</li></ol>' +
+  '<h4>Yang berubah otomatis</h4><ul><li>Saldo akun: laci berkurang, QRIS/rekening bertambah (atau sebaliknya).</li><li>Laporan shift dan Cek setoran kasir memakai metode yang baru.</li>' +
+  '<li>Barang, harga, stok, omzet, dan laba <b>tidak berubah</b>.</li><li>Di detail nota muncul catatan <b>✏️ Pembayaran pernah diubah</b>: kapan, oleh siapa, dari apa ke apa, dan alasannya. Tercatat juga di log aktivitas.</li></ul>' +
+  '<h4>Siapa yang bisa</h4><p>Kasir bisa mengubah nota di <b>shift yang masih berjalan</b>. Kalau shift-nya sudah ditutup, hanya owner/manager. Setelah diubah, cek lagi laci di shift berikutnya, karena saldo laci ikut berubah.</p>' +
+  '<p class="mu">Nota yang ada ongkir atau uang tunai untuk pelanggan tidak bisa diubah di sini: batalkan lalu input ulang. Kalau yang salah barang atau jumlahnya, lihat topik "Salah ambil barang".</p>');
 G('salah-ambil', 'Kasir', 'Salah ambil barang (tercatat A, diberikan B)', 'all', 'pos',
   '<p><b>A. Ketahuan cepat (hari itu juga): batalkan lalu input ulang</b> — cara paling rapi.</p><ol>' +
   '<li><b>Kasir → Riwayat transaksi</b> → buka nota → <b>Batalkan</b>, alasan misal <i>"salah produk, seharusnya B"</i>. Stok A kembali, uang yang tercatat dikeluarkan dulu dari akunnya.</li>' +

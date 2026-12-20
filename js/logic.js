@@ -205,6 +205,35 @@ L.shiftBlock = function () {
   if (o.strict && o.by !== ME.email) return 'Shift yang berjalan milik ' + (o.byName || o.by) + '. Transaksi hanya bisa dilakukan oleh kasir yang memulai shift. Minta ' + (o.byName || o.by) + ' menekan Laporan & ganti shift, lalu Anda Mulai shift dengan akun Anda.';
   return '';
 };
+// shift laci tempat nota ini terjadi (null kalau tidak ada)
+L.saleShift = function (s) {
+  return DB.all('shifts').filter(function (x) { return x.date <= s.date && (!x.closed || nz(x.closeAt) >= s.date); }).sort(function (a, b) { return b.date - a.date; })[0] || null;
+};
+L.salePayEditable = function (s) {
+  if (!s || s.status === 'batal') return 'Nota sudah dibatalkan';
+  if (s.hist) return 'Data lama tidak punya pembayaran di saldo';
+  if (s.extra && (nz(s.extra.ongkir) || nz(s.extra.tunai) || nz(s.extra.cashOut))) return 'Nota dengan ongkir / uang tunai: batalkan lalu input ulang';
+  if (!(s.pays || []).length) return 'Nota ini belum ada pembayaran (tempo)';
+  if (!isBoss()) { var sh = L.saleShift(s); if (!sh || sh.closed) return 'Shift nota ini sudah ditutup. Minta owner yang mengubah.'; }
+  return '';
+};
+// ubah metode/akun pembayaran nota tanpa batal: total yang dibayar tetap sama
+L.salePayEdit = function (sid, pays, why) {
+  var s = DB.get('sales', sid), e = L.salePayEditable(s); if (e) throw new Error(e);
+  var np = []; (pays || []).forEach(function (x) { if (nz(x.amt) > 0) np.push({ m: x.m, acc: x.acc || accFor(x.m), amt: r2(nz(x.amt)) }); });
+  np.forEach(function (x) { if (!x.acc) throw new Error('Pilih akun untuk ' + x.m.toUpperCase()); });
+  var oldT = r2(sum(s.pays, function (x) { return x.amt; })), newT = r2(sum(np, function (x) { return x.amt; }));
+  if (Math.abs(oldT - newT) > 0.5) throw new Error('Total pembayaran harus tetap ' + rp(oldT) + ' (sekarang ' + rp(newT) + ')');
+  var key = function (l) { return l.map(function (x) { return x.m + '|' + x.acc + '|' + x.amt; }).sort().join(','); };
+  if (key(s.pays) === key(np)) throw new Error('Tidak ada yang berubah');
+  var ops = [], dt = s.date + 1, desc = function (l) { return l.map(function (x) { return x.m.toUpperCase() + ' ' + accName(x.acc) + ' ' + rp(x.amt); }).join(' + '); };
+  s.pays.forEach(function (x) { L.cash(ops, x.acc, -x.amt, 'jual', s.id, s.no, 'Ubah bayar ' + s.no + ': batal ' + x.m.toUpperCase(), { date: dt, payEdit: true }); });
+  np.forEach(function (x) { L.cash(ops, x.acc, x.amt, 'jual', s.id, s.no, 'Ubah bayar ' + s.no + ': ' + x.m.toUpperCase() + (s.custName ? ' · ' + s.custName : ''), { date: dt, payEdit: true }); });
+  var log = (s.payEdits || []).concat([{ at: Date.now(), by: ME.name || ME.email, from: desc(s.pays), to: desc(np), why: why || '' }]);
+  ops.push({ t: 'upd', c: 'sales', id: s.id, d: { pays: np, payEdits: log } });
+  L.audit(ops, 'Ubah pembayaran', s.no, desc(s.pays) + ' → ' + desc(np) + (why ? ' · ' + why : ''));
+  return DB.commit(ops).then(L.afterTx);
+};
 L.saveSale = function (d) {
   if (!d.hist && !d.imp && !d.backdate && !L.realNow) { var sb = L.shiftBlock(); if (sb) throw new Error(sb); }
   if (d.backdate) return L.at(d.backdate, function () { return L.saveSale(Object.assign({}, d, { backdate: 0 })); });

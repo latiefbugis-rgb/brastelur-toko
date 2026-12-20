@@ -465,6 +465,38 @@ function posReceivables() {
   return h + '<div class="mu">Total piutang: <b>' + rp(sum(list, function (x) { return x.due; })) + '</b></div>';
 }
 ACT.saleView = function (el) { saleDetail(el.dataset.id); };
+var SPE = null;
+ACT.salePayEdit = function (el) {
+  var s = DB.get('sales', el.dataset.id), e = L.salePayEditable(s); if (e) return toast(e, true);
+  SPE = { s: s, rows: s.pays.map(function (x) { return { m: x.m, acc: x.acc, amt: x.amt }; }) };
+  var sh = L.saleShift(s);
+  modal('Ubah pembayaran ' + esc(s.no), '<p>Total dibayar: <b>' + rp(sum(s.pays, function (x) { return x.amt; })) + '</b>. Ubah metode, akun, atau pembagiannya. Barang, harga, dan stok tidak berubah.</p><div id="speRows"></div>' +
+    '<button class="btn o sm" data-act="speAdd">+ Metode</button><p id="speSum" class="mu"></p>' + fld('Alasan', '<input id="speWhy" placeholder="misal: salah pilih, sebenarnya QRIS semua">') +
+    (sh && sh.closed ? '<div class="alert">Shift nota ini sudah ditutup (' + fdt(sh.closeAt) + '). Kalau uang tunai berubah, saldo laci sekarang ikut berubah, jadi cek lagi laci di shift berikutnya.</div>' : '') +
+    '<div class="row end"><button class="btn" id="speGo">Simpan perubahan</button></div>');
+  speDraw();
+  $('speGo').onclick = function () {
+    var w = $('speWhy').value.trim(); if (!w) return toast('Isi alasannya', true);
+    try { L.salePayEdit(s.id, SPE.rows, w).then(function () { closeModal(); toast('Pembayaran diubah'); saleDetail(s.id); }); } catch (er) { toast(er.message, true); }
+  };
+};
+function speDraw() {
+  var al = accs().map(function (a) { return { v: a.id, l: a.name }; });
+  $('speRows').innerHTML = SPE.rows.map(function (x, i) { return '<div class="fr"><select data-ch="speRow" data-i="' + i + '" data-k="m">' + opt(PAY_METHODS, x.m) + '</select><select data-ch="speRow" data-i="' + i + '" data-k="acc">' + opt(al, x.acc) + '</select><input type="number" step="any" inputmode="numeric" data-ch="speRow" data-i="' + i + '" data-k="amt" value="' + x.amt + '">' + (SPE.rows.length > 1 ? '<button class="icon" data-act="speDel" data-i="' + i + '">✕</button>' : '') + '</div>'; }).join('');
+  var t = sum(SPE.rows, function (x) { return nz(x.amt); }), need = sum(SPE.s.pays, function (x) { return x.amt; }), d = r2(need - t);
+  $('speSum').innerHTML = 'Jumlah: <b>' + rp(t) + '</b>' + (Math.abs(d) > 0.5 ? ' · <span class="bad">' + (d > 0 ? 'kurang ' : 'lebih ') + rp(Math.abs(d)) + '</span>' : ' ✅');
+}
+ACT.speRow = function (el) {
+  var x = SPE.rows[+el.dataset.i], k = el.dataset.k;
+  if (k === 'amt') x.amt = nz(el.value); else x[k] = el.value;
+  if (k === 'm') x.acc = accFor(x.m) || x.acc;
+  speDraw();
+};
+ACT.speAdd = function () {
+  var t = sum(SPE.rows, function (x) { return nz(x.amt); }), need = sum(SPE.s.pays, function (x) { return x.amt; });
+  SPE.rows.push({ m: 'qris', acc: accFor('qris'), amt: Math.max(0, r2(need - t)) }); speDraw();
+};
+ACT.speDel = function (el) { SPE.rows.splice(+el.dataset.i, 1); speDraw(); };
 function saleDetail(id) {
   var s = DB.get('sales', id); if (!s) return toast('Transaksi tidak ditemukan (mungkin di luar rentang data yang dimuat)', true);
   var cost = canCost(), boss = isBoss();
@@ -481,9 +513,11 @@ function saleDetail(id) {
   if (s.hist) h += '<div class="alert">📅 Data lama: dicatat untuk laporan saja. Stok dan saldo tidak berubah saat dicatat. Pembayaran piutangnya mulai sekarang tetap masuk ke saldo.</div>';
   if (s.status === 'batal') h += '<div class="alert bad">Dibatalkan ' + fdt(s.cancelAt) + ' oleh ' + esc(s.cancelBy) + (s.cancelWhy ? ': ' + esc(s.cancelWhy) : '') + '</div>';
   if (s.note) h += '<p class="mu">Catatan: ' + esc(s.note) + '</p>';
+  if ((s.payEdits || []).length) h += '<div class="alert">✏️ Pembayaran pernah diubah:' + s.payEdits.map(function (x) { return '<div class="mu">' + fdt(x.at) + ' oleh ' + esc(x.by) + ': ' + esc(x.from) + ' → <b>' + esc(x.to) + '</b>' + (x.why ? ' (' + esc(x.why) + ')' : '') + '</div>'; }).join('') + '</div>';
   h += '<div class="row end" style="margin-top:10px"><button class="btn o" data-act="rcPrint" data-id="' + s.id + '">🖨 Cetak</button><a class="btn o" target="_blank" rel="noopener" href="' + esc(waLink((DB.get('customers', s.custId) || {}).wa, receiptText(s))) + '">WhatsApp</a>';
   if (s.status !== 'batal') {
     if (s.due > 0) h += '<button class="btn" data-act="arPay" data-id="' + s.id + '">Terima bayar</button>';
+    if (!L.salePayEditable(s)) h += '<button class="btn o" data-act="salePayEdit" data-id="' + s.id + '">✏️ Ubah pembayaran</button>';
     if (boss) h += '<button class="btn o" data-act="saleRet" data-id="' + s.id + '">Retur</button>' + (s.returned ? '' : '<button class="btn r" data-act="saleCancel" data-id="' + s.id + '">Batalkan</button>');
   }
   modal('Detail transaksi', h + '</div>', true);
