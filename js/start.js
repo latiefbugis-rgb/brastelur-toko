@@ -7,6 +7,7 @@ function navBadges() {
   if (ap + unv) b.purchases = ap + unv;
   var kb = DB.all('kasbon').filter(function (k) { return k.status === 'menunggu'; }).length;
   if (kb && isBoss()) b.kasbon = kb;
+  if (isBoss() && typeof atmPending === 'function') { var atp = atmPending().length; if (atp) b.setor = atp; }
   var tchk = DB.all('tasks').filter(function (t) { var st = taskStamp(t, dk(Date.now())); return st && !(st.review && st.review.ok); }).length;
   if (tchk && isBoss()) b.control = tchk;
   if (isStaffMode()) { var me = myEmp(), redo = DB.all('tasks').filter(function (t) { return (!t.emp || (me && t.emp === me.id)) && !taskStamp(t, dk(Date.now())); }).length; if (redo) b.mytasks = redo; }

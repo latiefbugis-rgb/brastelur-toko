@@ -32,14 +32,14 @@ function puPlan(q) {
   var rows = plData(sid, days, all), sup = DB.get('suppliers', sid);
   if (!rows.length) return h + '<div class="card">' + empty('Belum ada pembelian dari ' + esc(sup.name) + '. Centang "Tampilkan juga produk lain" untuk memilih produk.') + '</div>';
   var cost = canCost();
-  h += '<div class="card flat"><div class="tw"><table class="stack" id="plT"><tr><th>Produk</th><th class="num">Terjual ' + days + ' hari</th><th class="num">Stok sekarang</th><th class="num">Sudah di-PO</th><th class="num">Kurang</th><th>Pesan</th>' + (cost ? '<th class="num">Harga terakhir</th><th class="num">Subtotal</th>' : '') + '</tr>';
+  h += '<div class="card flat"><div class="tw"><table class="stack" id="plT"><tr><th>Produk</th><th class="num">Terjual ' + days + ' hari</th><th class="num">Stok sekarang</th><th class="num">Sudah di-PO</th><th class="num">Selisih (kurang / lebih)</th><th>Pesan</th>' + (cost ? '<th class="num">Harga terakhir</th><th class="num">Subtotal</th>' : '') + '</tr>';
   rows.forEach(function (r) {
     var p = r.p, q0 = PL.qty[p.id] != null ? PL.qty[p.id] : r.sug, pr = r.price * r.u.f;
     h += '<tr><td class="stH"><b>' + esc(p.name) + '</b><div class="mu" style="font-size:12px">' + (r.n ? 'dipesan ' + r.n + '× dari supplier ini' : 'belum pernah dari supplier ini') + (r.days != null ? ' · stok cukup ±' + num(Math.floor(r.days)) + ' hari' : r.sold ? '' : ' · tidak ada penjualan') + '</div></td>' +
       '<td class="num" data-l="Terjual ' + days + ' hari">' + esc(fmtQty(p, r.sold)) + '<div class="mu" style="font-size:12px">±' + num(Math.round(r.sold / days / r.u.f * 10) / 10) + ' ' + esc(r.u.n) + '/hari</div></td>' +
       '<td class="num" data-l="Stok sekarang">' + esc(fmtQty(p, r.stock)) + '</td>' +
       '<td class="num" data-l="Sudah di-PO">' + (r.po ? esc(fmtQty(p, r.po)) : '–') + '</td>' +
-      '<td class="num" data-l="Kurang">' + (r.need > 0 ? '<b class="bad">' + esc(fmtQty(p, r.need)) + '</b>' : '<span class="ok">cukup</span>') + '</td>' +
+      '<td class="num" data-l="Selisih">' + (r.need > 0 ? '<b class="bad">' + esc(fmtQty(p, r.need)) + '</b>' : '<span class="ok">cukup</span>' + (r.stock + r.po - r.sold > 0 ? '<div class="mu" style="font-size:12px">lebih ' + esc(fmtQty(p, r.stock + r.po - r.sold)) + '</div>' : '')) + '</td>' +
       '<td data-l="Pesan"><div class="row" style="flex-wrap:nowrap;gap:4px"><input type="number" min="0" step="any" class="plQ" data-pid="' + p.id + '" value="' + (q0 || '') + '" placeholder="0" style="width:80px"><span class="mu">' + esc(r.u.n) + '</span></div>' + (r.sug ? '<div class="mu" style="font-size:12px">saran ' + num(r.sug) + ' ' + esc(r.u.n) + '</div>' : '') + '</td>' +
       (cost ? '<td class="num" data-l="Harga terakhir">' + (pr ? rp(pr) + '<div class="mu" style="font-size:12px">/' + esc(r.u.n) + '</div>' : '–') + '</td><td class="num plSub" data-l="Subtotal" data-pr="' + pr + '">' + rp(nz(q0) * pr) + '</td>' : '') + '</tr>';
   });

@@ -614,6 +614,17 @@ G('transfer-rekening', 'Uang', 'Mentransfer uang dari rekening toko', 'boss', 'f
   '<h4>4. Untuk keperluan pribadi owner</h4><p><b>− Ambil pribadi</b> → Dibayar dari: <b>BRI Toko</b>. Muncul di <b>Ringkasan laba</b> pada baris "Diambil pribadi owner: uang".</p>' +
   '<h4>5. Cicilan pinjaman toko</h4><p><b>Keuangan → Pinjaman</b> → pilih pinjaman → bayar dari BRI Toko.</p>' +
   '<p class="mu">Biaya admin transfer dicatat terpisah lewat <b>− Pengeluaran operasional</b>, kategori <b>Lain-lain</b>, keterangan "biaya admin bank". Setelah dicatat, saldo BRI Toko berkurang dan transaksinya muncul di <b>Riwayat</b> akun itu.</p>');
+G('petugas-setor', 'Uang', 'Petugas setor tunai: karyawan setor ke rekening, owner konfirmasi', 'all', 'setor',
+  '<h4>Owner: menugaskan petugas</h4><ol><li>Buka <b>Karyawan</b> → tekan <b>Ubah</b> pada karyawan yang ditugaskan (email loginnya harus terisi).</li><li>Centang <b>🏧 Petugas setor tunai</b>, lalu <b>Simpan</b>.</li></ol>' +
+  '<p>Karyawan itu sekarang punya menu <b>🏧 Setor</b>. Karyawan lain tidak.</p>' +
+  '<h4>Petugas: mencatat setoran</h4><ol><li>Setor uang di ATM setor tunai / teller.</li><li>Buka menu <b>Setor</b> → <b>+ Setor tunai</b>.</li>' +
+  '<li>Pilih <b>Uang tunai dari</b> (Kas Owner atau Laci Kasir) dan <b>Ke rekening</b>. Isi jumlah dan biaya admin kalau ada.</li>' +
+  '<li><b>Foto struk ATM / slip setoran</b> (wajib), lalu <b>Simpan</b>.</li><li>Kirim laporan yang muncul ke grup WhatsApp beserta foto struknya.</li></ol>' +
+  '<p>Saldo langsung pindah: uang tunai berkurang, rekening bertambah. Statusnya <b>Menunggu owner</b>.</p>' +
+  '<h4>Owner: konfirmasi</h4><ol><li>Di Dashboard muncul pemberitahuan <b>🏧 setor tunai menunggu konfirmasi</b>, dan menu <b>Setor</b> diberi angka.</li>' +
+  '<li>Buka <b>Setor</b>, lihat foto struknya, lalu cocokkan dengan mutasi di m-banking.</li>' +
+  '<li>Kalau uangnya sudah masuk: <b>✔ Konfirmasi</b>. Kalau tidak ada di mutasi: <b>Tolak</b> dan isi alasan. Saldo rekening dikurangi lagi dan uang tunai dikembalikan ke akun asal, lalu tanyakan ke petugas.</li></ol>' +
+  '<p class="mu">Semua setoran (menunggu, dikonfirmasi, ditolak) tercatat di halaman Setor beserta petugas, waktu, dan siapa yang mengonfirmasi. Owner tetap bisa setor sendiri lewat <b>Keuangan → 🏧 Setor tunai ke rekening</b>.</p>');
 G('cocok', 'Uang', 'Menyamakan saldo dengan uang asli', 'boss', 'finance',
   '<ul><li><b>Keuangan → Akun → Cocokkan saldo</b>: isi saldo sebenarnya (hitung uang / lihat m-banking). Selisih dicatat sebagai koreksi.</li>' +
   '<li><b>Keuangan → Cocokkan mutasi bank</b>: unggah CSV mutasi BRImo (e-Statement → CSV) atau Mandiri, atau tempel teksnya. Aplikasi menandai yang cocok, yang belum dicatat, dan yang tidak ada di bank.</li>' +

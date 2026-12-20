@@ -201,7 +201,7 @@ DB.listen = function () {
 var MODULES = [
   { id: 'dashboard', l: 'Dashboard' }, { id: 'pos', l: 'Kasir (POS)' }, { id: 'products', l: 'Produk' }, { id: 'inventory', l: 'Persediaan' },
   { id: 'purchases', l: 'Pembelian & Supplier' }, { id: 'finance', l: 'Keuangan' }, { id: 'customers', l: 'Pelanggan' }, { id: 'resellers', l: 'Reseller & Dropship' },
-  { id: 'terima', l: 'Barang masuk (input cepat)' }, { id: 'kemas', l: 'Kemas ulang / sortir' }, { id: 'marketing', l: 'Pemasaran' }, { id: 'team', l: 'Karyawan' }, { id: 'control', l: 'Kontrol tugas' }, { id: 'kasbon', l: 'Kasbon' }, { id: 'antar', l: 'Pengantaran' }, { id: 'mytasks', l: 'Tugas saya' }, { id: 'sop', l: 'SOP & alur kerja' }, { id: 'ops', l: 'Operasional' },
+  { id: 'terima', l: 'Barang masuk (input cepat)' }, { id: 'kemas', l: 'Kemas ulang / sortir' }, { id: 'marketing', l: 'Pemasaran' }, { id: 'team', l: 'Karyawan' }, { id: 'control', l: 'Kontrol tugas' }, { id: 'kasbon', l: 'Kasbon' }, { id: 'setor', l: 'Setor tunai (petugas)' }, { id: 'antar', l: 'Pengantaran' }, { id: 'mytasks', l: 'Tugas saya' }, { id: 'sop', l: 'SOP & alur kerja' }, { id: 'ops', l: 'Operasional' },
   { id: 'reports', l: 'Laporan' }, { id: 'settings', l: 'Pengaturan' }
 ];
 /* Tiga tingkat pengguna:
@@ -259,6 +259,7 @@ function isBoss() { return ME.role === 'owner' || ME.role === 'manager'; }
 function can(mod) {
   if (ME.role === 'owner' || mod === 'panduan') return true;
   if (mod === 'settings') return false;
+  if (mod === 'setor') return typeof canAtm === 'function' && canAtm();
   var r = S().roles[ME.role]; return !!(r && r.mods.indexOf(mod) >= 0);
 }
 function canCost() { return ME.role === 'owner' || !!(S().roles[ME.role] || {}).cost; }
@@ -270,7 +271,7 @@ var NAV = [
   { g: 'Utama', items: ['dashboard', 'pos'] },
   { g: 'Panduan', items: ['panduan'] },
   { g: 'Barang', items: ['products', 'inventory', 'kemas', 'purchases', 'terima'] },
-  { g: 'Uang', items: ['finance', 'reports'] },
+  { g: 'Uang', items: ['finance', 'setor', 'reports'] },
   { g: 'Orang', items: ['customers', 'resellers', 'marketing', 'team', 'control', 'kasbon'] },
   { g: 'Toko', items: ['ops', 'antar', 'mytasks', 'sop', 'settings'] }
 ];
