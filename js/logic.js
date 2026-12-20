@@ -565,6 +565,45 @@ L.returnPurchase = function (pu, lines, opts) {
   return DB.commit(ops).then(L.afterTx);
 };
 
+// batalkan pembelian yang sudah diterima: stok dari nota ini dikeluarkan lagi, uang yang dibayar kembali ke akunnya
+L.voidPurchaseCheck = function (pu) {
+  if (!pu || pu.status !== 'diterima') return 'Hanya pembelian yang sudah diterima';
+  if (pu.hist) return 'Pembelian data lama tidak bisa dibatalkan di sini';
+  var bad = [];
+  pu.items.forEach(function (it) {
+    var lots = DB.all('batches').filter(function (b) { return b.ref === pu.id && b.pid === it.pid; });
+    var got = sum(lots, function (b) { return nz(b.qty); }), rem = sum(lots, function (b) { return nz(b.rem); });
+    var ret = sum(DB.all('returns').filter(function (r) { return r.purchaseId === pu.id; }), function (r) { return sum(r.items.filter(function (x) { return x.pid === it.pid; }), function (x) { return x.base; }); });
+    var used = rq(got - rem - ret);
+    if (used > 1e-6) bad.push(it.name + ' (' + fmtQty(prod(it.pid), used) + ' sudah terjual/terpakai)');
+  });
+  return bad.length ? 'Sebagian barang dari nota ini sudah terjual: ' + bad.join(', ') + '. Gunakan Retur ke supplier untuk sisanya.' : '';
+};
+L.voidPurchase = function (pu, why) {
+  var e = L.voidPurchaseCheck(pu); if (e) throw new Error(e);
+  if (!isBoss()) throw new Error('Hanya owner/manager');
+  var ops = [], ctx = L.ctx(), no = pu.no, dp = 0, back = {};
+  var seen = {};
+  pu.items.forEach(function (it) {
+    if (seen[it.pid]) return; seen[it.pid] = 1;
+    var rem = rq(sum(DB.all('batches').filter(function (b) { return b.ref === pu.id && b.pid === it.pid; }), function (b) { return nz(b.rem); }));
+    if (rem <= 0) return;
+    var o = L.lotOut(ops, ctx, it.pid, rem, pu.id);
+    L.move(ops, it.pid, -rem, 'batal_beli', pu.id, no, o.cost / rem, pu.supName);
+  });
+  L.finishCost(ops, ctx);
+  // uang yang sudah dibayar kembali ke akun asalnya
+  (pu.pays || []).forEach(function (x) { if (x.hist || !x.acc || !nz(x.amt)) return; if (x.acc === DP_ACC) dp += nz(x.amt); else back[x.acc] = nz(back[x.acc]) + nz(x.amt); });
+  // uang retur yang sudah diterima dikurangkan (supaya tidak dihitung dua kali)
+  DB.all('returns').filter(function (r) { return r.purchaseId === pu.id && nz(r.refund) > 0; }).forEach(function (r) { if (r.acc === DP_ACC) dp -= r.refund; else back[r.acc] = nz(back[r.acc]) - r.refund; });
+  Object.keys(back).forEach(function (a) { if (Math.abs(back[a]) > 0.5) L.cash(ops, a, r2(back[a]), 'beli', pu.id, no, 'Batal pembelian ' + no + ' · ' + pu.supName); });
+  if (Math.abs(dp) > 0.5) L.dpLog(ops, pu.supId, r2(dp), pu.id, no, 'Batal pembelian ' + no);
+  if (nz(pu.due) > 0) ops.push({ t: 'upd', c: 'suppliers', id: pu.supId, d: { due: DB.inc(-nz(pu.due)) } });
+  ops.push({ t: 'upd', c: 'purchases', id: pu.id, d: { status: 'batal', due: 0, voidAt: Date.now(), voidBy: ME.name || ME.email, voidWhy: why || '' } });
+  L.audit(ops, 'Batal pembelian', no, pu.supName + ' · ' + rp(pu.total) + (why ? ' · ' + why : ''));
+  return DB.commit(ops).then(L.afterTx);
+};
+
 /* ---------- PERSEDIAAN ---------- */
 L.adjust = function (pid, qty, type, note, photo) {
   var p = prod(pid), ops = [], ctx = L.ctx(), c = nz(p && p.cost); if (!p || !qty) throw new Error('Jumlah tidak boleh 0');

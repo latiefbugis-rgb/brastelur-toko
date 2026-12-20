@@ -198,6 +198,7 @@ ACT.puView = function (el) {
   var h = '<div><b>' + esc(p.no) + '</b> ' + puStatus(p) + (p.srcType === 'warga' ? ' <span class="tag">beli dari warga</span>' : '') + '<div class="mu">' + esc(p.supName) + ' · diterima ' + fdt(p.recvDate || p.date) + (p.byName ? ' oleh ' + esc(p.byName) : '') + (p.poNo ? ' · dari ' + esc(p.poNo) : '') + '</div></div>';
   if (p.hist) h += '<div class="alert">📅 Data lama: dicatat untuk utang & riwayat saja. Stok dan saldo tidak diubah saat dicatat (barang sudah termasuk stok awal). Pembayaran utangnya mulai sekarang tetap mengurangi saldo seperti biasa.</div>';
   if (p.verified === false) h += '<div class="alert">Diinput karyawan dari HP, belum dicek. Cocokkan jumlah & harga dengan nota' + (isBoss() ? ', lalu tekan <b>Sudah dicek</b>.' : '.') + '</div>';
+  if (p.status === 'batal' && p.voidAt) h += '<div class="alert bad">Dibatalkan ' + fdt(p.voidAt) + ' oleh ' + esc(p.voidBy || '') + (p.voidWhy ? ': ' + esc(p.voidWhy) : '') + '</div>';
   if (p.note) h += '<p class="mu">Catatan: ' + esc(p.note) + '</p>';
   if (p.photo) h += '<img src="' + esc(p.photo) + '" data-act="photoView" style="max-height:140px;border-radius:8px;cursor:zoom-in">';
   h += '<div class="tw"><table style="margin-top:8px"><tr><th>Barang</th><th class="num">Jumlah</th><th class="num">Harga</th><th class="num">HPP / satuan dasar</th><th>Kedaluwarsa</th></tr>';
@@ -213,7 +214,7 @@ ACT.puView = function (el) {
   }).join('') + '</table>';
   h += '<h3 style="margin-top:12px">Riwayat pembayaran</h3>' + ((p.pays || []).length ? '<table>' + p.pays.map(function (x) { return '<tr><td>' + fdt(x.date) + '</td><td>' + esc(accName(x.acc)) + '</td><td class="num">' + rp(x.amt) + '</td></tr>'; }).join('') + '</table>' : '<p class="mu">Belum ada pembayaran.</p>');
   if (p.due > 0) h += '<div class="alert">Sisa utang <b>' + rp(p.due) + '</b>, jatuh tempo ' + fdate(p.dueDate) + '</div>';
-  h += '<div class="row end">' + (p.verified === false && isBoss() ? '<button class="btn g" data-act="puVerify" data-id="' + p.id + '">✔ Sudah dicek</button>' : '') + (p.status === 'diterima' ? '<button class="btn o" data-act="puReportBtn" data-id="' + p.id + '">💬 Laporan WA</button>' : '') + (p.status === 'diterima' ? '<button class="btn o" data-act="puRet" data-id="' + p.id + '">Retur ke supplier</button>' : '') + (p.status === 'diterima' && isBoss() ? '<button class="btn o" data-act="puReprice" data-id="' + p.id + '">✏️ Koreksi harga</button>' : '') + (p.due > 0 && canPay ? '<button class="btn" data-act="puPay" data-id="' + p.id + '">Bayar / cicil</button>' : '') + '</div>';
+  h += '<div class="row end">' + (p.verified === false && isBoss() ? '<button class="btn g" data-act="puVerify" data-id="' + p.id + '">✔ Sudah dicek</button>' : '') + (p.status === 'diterima' ? '<button class="btn o" data-act="puReportBtn" data-id="' + p.id + '">💬 Laporan WA</button>' : '') + (p.status === 'diterima' ? '<button class="btn o" data-act="puRet" data-id="' + p.id + '">Retur ke supplier</button>' : '') + (p.status === 'diterima' && isBoss() ? '<button class="btn o" data-act="puReprice" data-id="' + p.id + '">✏️ Koreksi harga</button>' : '') + (p.status === 'diterima' && isBoss() && !p.hist ? '<button class="btn r" data-act="puVoid" data-id="' + p.id + '">Batalkan pembelian</button>' : '') + (p.due > 0 && canPay ? '<button class="btn" data-act="puPay" data-id="' + p.id + '">Bayar / cicil</button>' : '') + '</div>';
   modal('Detail pembelian', h, true);
 };
 /* laporan WhatsApp setelah barang diterima / supplier dibayar */
@@ -392,6 +393,22 @@ ACT.puPay = function (el) {
   $('ppAll').onclick = function () { $('ppA').value = p.due; };
   if ($('ppSold')) $('ppSold').onclick = function () { $('ppA').value = x.now; };
   $('ppGo').onclick = function () { try { L.payPurchase(p, $('ppAcc').value, $('ppA').value).then(function (r) { closeModal(); toast('Pembayaran tersimpan'); setTimeout(function () { puReport(p.id, 'bayar', r); }, 80); }); } catch (e) { toast(e.message, true); } };
+};
+ACT.puVoid = function (el) {
+  var p = DB.get('purchases', el.dataset.id), e = L.voidPurchaseCheck(p); if (e) return toast(e, true);
+  var back = {}, dp = 0;
+  (p.pays || []).forEach(function (x) { if (x.hist || !x.acc) return; if (x.acc === DP_ACC) dp += nz(x.amt); else back[x.acc] = nz(back[x.acc]) + nz(x.amt); });
+  DB.all('returns').filter(function (r) { return r.purchaseId === p.id && nz(r.refund) > 0; }).forEach(function (r) { if (r.acc === DP_ACC) dp -= r.refund; else back[r.acc] = nz(back[r.acc]) - r.refund; });
+  var li = Object.keys(back).filter(function (a) { return Math.abs(back[a]) > 0.5; }).map(function (a) { return '<li>' + rp(Math.abs(back[a])) + (back[a] > 0 ? ' kembali ke ' : ' keluar dari ') + '<b>' + esc(accName(a)) + '</b></li>'; });
+  if (Math.abs(dp) > 0.5) li.push('<li>' + rp(Math.abs(dp)) + (dp > 0 ? ' kembali ke' : ' dikurangi dari') + ' uang muka ' + esc(p.supName) + '</li>');
+  if (nz(p.due) > 0) li.push('<li>Utang ke ' + esc(p.supName) + ' berkurang ' + rp(p.due) + '</li>');
+  modal('Batalkan pembelian ' + esc(p.no), '<p>Pakai ini kalau pembelian <b>salah input</b> atau <b>tidak jadi</b>. Yang terjadi:</p><ul><li>Stok dari nota ini dikeluarkan lagi (kembali seperti sebelum pembelian).</li>' + li.join('') + '<li>Nota hilang dari daftar pembelian (tetap tercatat di log aktivitas).</li></ul>' +
+    '<div class="alert">Cocokkan dulu: uang benar-benar sudah kembali / belum ditransfer ke supplier.</div>' + fld('Alasan', '<input id="pvW" placeholder="misal: salah input, tidak jadi beli">') +
+    '<div class="row end"><button class="btn r" id="pvGo2">Batalkan pembelian</button></div>');
+  $('pvGo2').onclick = function () {
+    var w = $('pvW').value.trim(); if (!w) return toast('Isi alasannya', true);
+    try { L.voidPurchase(p, w).then(function () { closeModal(); toast('Pembelian ' + p.no + ' dibatalkan'); }); } catch (er) { toast(er.message, true); }
+  };
 };
 ACT.puRet = function (el) {
   var p = DB.get('purchases', el.dataset.id);

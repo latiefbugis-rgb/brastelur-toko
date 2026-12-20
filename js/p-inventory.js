@@ -1,5 +1,5 @@
 /* p-inventory.js: persediaan, peringatan stok, riwayat pergerakan, kemas ulang, opname */
-var MOVE_TYPES = { jual: 'Penjualan', batal_jual: 'Batal jual', retur_jual: 'Retur dari pelanggan', beli: 'Pembelian', retur_beli: 'Retur ke supplier', rusak: 'Rusak / pecah', kedaluwarsa: 'Kedaluwarsa', hilang: 'Hilang',
+var MOVE_TYPES = { jual: 'Penjualan', batal_jual: 'Batal jual', batal_beli: 'Batal pembelian', retur_jual: 'Retur dari pelanggan', beli: 'Pembelian', retur_beli: 'Retur ke supplier', rusak: 'Rusak / pecah', kedaluwarsa: 'Kedaluwarsa', hilang: 'Hilang',
   koreksi: 'Penyesuaian', opname: 'Stock opname', sesuai_awal: 'Penyesuaian data awal', kemas_keluar: 'Kemas ulang (bahan)', kemas_masuk: 'Kemas ulang (hasil)', awal: 'Stok awal', prive: 'Diambil pribadi owner' };
 page('inventory', {
   title: 'Persediaan', icon: '🏬',

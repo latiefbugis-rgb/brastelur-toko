@@ -367,6 +367,7 @@ G('retur-beli', 'Barang', 'Retur barang ke supplier', 'boss', 'purchases',
   '<li><b>Detail nota</b>: baris <b>Diretur</b>, <b>Total setelah retur</b>, dan <b>Riwayat retur</b> (barang, jumlah, ke mana nilainya).</li>' +
   '<li><b>Stok</b> berkurang; riwayatnya di <b>Persediaan → Riwayat pergerakan</b> jenis Retur pembelian.</li>' +
   '<li>Uang yang dikembalikan muncul di riwayat akun yang dipilih, jenis <b>Retur pembelian</b>.</li></ul>' +
+  '<h4>Tidak jadi beli / salah input: batalkan pembelian</h4><p>Kalau seluruh nota salah atau tidak jadi, tidak perlu retur. Buka nota → <b>Batalkan pembelian</b> (owner/manager), isi alasan. Stok dari nota itu dikeluarkan lagi, uang yang sudah dibayar kembali ke akun asalnya (dikurangi uang retur yang sudah diterima), utangnya dihapus, dan nota hilang dari daftar. Hanya bisa kalau <b>belum ada barang dari nota itu yang terjual</b>; kalau sudah, pakai retur untuk sisanya.</p>' +
   '<p class="mu">Kalau supplier menukar dengan barang baru, catat retur dulu, lalu catat barang penggantinya sebagai pembelian baru (dibayar dari uang muka supplier kalau nilainya dijadikan uang muka).</p>');
 G('koreksi-harga-beli', 'Barang', 'Harga dari supplier berubah setelah barang diterima', 'boss', 'purchases',
   '<p>Contoh: telur sudah diinput Rp43.000/rak, lalu supplier mengabarkan harganya jadi Rp42.000/rak (atau naik).</p>' +
