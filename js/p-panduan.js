@@ -615,6 +615,7 @@ G('transfer-rekening', 'Uang', 'Mentransfer uang dari rekening toko', 'boss', 'f
   '<h4>5. Cicilan pinjaman toko</h4><p><b>Keuangan → Pinjaman</b> → pilih pinjaman → bayar dari BRI Toko.</p>' +
   '<p class="mu">Biaya admin transfer dicatat terpisah lewat <b>− Pengeluaran operasional</b>, kategori <b>Lain-lain</b>, keterangan "biaya admin bank". Setelah dicatat, saldo BRI Toko berkurang dan transaksinya muncul di <b>Riwayat</b> akun itu.</p>');
 G('petugas-setor', 'Uang', 'Petugas setor tunai: karyawan setor ke rekening, owner konfirmasi', 'all', 'setor',
+  '<p>📷 <a href="img/tutorial-setor-tunai.png" target="_blank" rel="noopener"><b>Buka gambar tutorial setor tunai</b></a> — tekan lama gambarnya untuk menyimpan, lalu kirim ke grup WhatsApp.</p>' +
   '<h4>Owner: menugaskan petugas</h4><ol><li>Buka <b>Karyawan</b> → tekan <b>Ubah</b> pada karyawan yang ditugaskan (email loginnya harus terisi).</li><li>Centang <b>🏧 Petugas setor tunai</b>, lalu <b>Simpan</b>.</li></ol>' +
   '<p>Karyawan itu sekarang punya menu <b>🏧 Setor</b>. Karyawan lain tidak.</p>' +
   '<h4>Petugas: mencatat setoran</h4><ol><li>Setor uang di ATM setor tunai / teller.</li><li>Buka menu <b>Setor</b> → <b>+ Setor tunai</b>.</li>' +
