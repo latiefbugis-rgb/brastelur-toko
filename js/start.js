@@ -84,7 +84,24 @@ ACT.logout = function () { if (DB.mode === 'firebase') firebase.auth().signOut()
   }).catch(function (e) { $('app').innerHTML = '<div class="alert bad">' + esc(e.message) + '. Periksa koneksi internet.</div>'; });
 })();
 
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () { });
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  var hadSW = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then(function (reg) {
+    // cek versi baru saat aplikasi dibuka lagi dari latar belakang (iPhone sering tidak memuat ulang aplikasi)
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') reg.update().catch(function () { }); });
+    setInterval(function () { reg.update().catch(function () { }); }, 30 * 60000);
+  }).catch(function () { });
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (!hadSW || document.getElementById('updBar')) return;
+    var d = document.createElement('div'); d.id = 'updBar';
+    d.style.cssText = 'position:fixed;left:10px;right:10px;bottom:12px;z-index:9999;background:#14532d;color:#fff;padding:12px 14px;border-radius:12px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.25)';
+    d.innerHTML = '<span style="flex:1">🔄 Versi baru aplikasi tersedia.</span><button class="btn" style="background:#fff;color:#14532d">Muat ulang</button>';
+    d.querySelector('button').onclick = function () { location.reload(); };
+    document.body.appendChild(d);
+  });
+}
+// tampilkan versi aplikasi di bawah menu (dibaca dari sw.js)
+fetch('sw.js', { cache: 'no-cache' }).then(function (r) { return r.text(); }).then(function (t) { var m = t.match(/toko-v(\d+)/); if (m) { window.APP_VER = 'v' + m[1]; var n = document.getElementById('nav'); if (n && !document.getElementById('verTag')) { var v = document.createElement('div'); v.id = 'verTag'; v.className = 'mu'; v.style.cssText = 'padding:10px 14px;font-size:12px'; v.textContent = 'Versi aplikasi ' + window.APP_VER; n.parentNode.insertBefore(v, n.nextSibling); } } }).catch(function () { });
 
 // Mode demo: saat mencoba peran karyawan, pakai nama & email karyawan yang dipilih
 function demoMe() {
