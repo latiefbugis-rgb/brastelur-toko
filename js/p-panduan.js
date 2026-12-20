@@ -390,6 +390,14 @@ G('koreksi-harga-beli', 'Barang', 'Harga dari supplier berubah setelah barang di
   '<li>Harga awal tetap tersimpan ("awal Rp…") dan setiap koreksi tercatat di <b>Log aktivitas</b>.</li>' +
   '<li>Kalau yang berubah <b>jumlah barangnya</b> (bukan harga), pakai <b>Retur ke supplier</b> atau stock opname, bukan koreksi harga.</li>' +
   '<li>Barang hasil kemas ulang dari nota ini tidak ikut dikoreksi otomatis; bila perlu perbaiki lewat <b>✏️ perbaiki modal</b> di Laporan.</li></ul>');
+G('rekap-ukuran', 'Laporan', 'Rekap penjualan per merk × ukuran (rentang tanggal bebas)', 'boss', 'reports',
+  '<ol><li>Buka <b>Laporan → Rekap penjualan</b>.</li>' +
+  '<li>Atur rentang tanggal di atas: pilih <b>7 hari, Bulan ini, Bulan lalu</b>, dll., atau isi tanggal <b>dari</b> dan <b>sampai</b> sendiri.</li>' +
+  '<li>Di pilihan <b>Tampilan</b>, pilih <b>merk × ukuran</b>.</li>' +
+  '<li>Satu tabel per <b>kategori</b>. <b>Ke samping</b>: ukuran yang terjual (karung, kg, liter, rak, butir, …). <b>Ke bawah</b>: merk/produk dari omzet <b>terbesar ke terkecil</b>.</li>' +
+  '<li>Setiap sel berisi jumlah terjual dalam ukuran itu dan omzetnya (sudah dikurangi retur). Kolom terakhir = total omzet produk itu.</li>' +
+  '<li>Saring per <b>supplier</b> atau <b>kategori</b> kalau perlu. Tekan <b>📋 Salin</b> atau <b>💬 WhatsApp</b> untuk membagikan.</li></ol>'
+);
 G('perbaiki-modal', 'Laporan', 'Memperbaiki modal (HPP) penjualan yang sudah lewat', 'boss', 'reports',
   '<p>Kalau laba suatu hari terlihat salah karena <b>modal produk tercatat salah</b> (misal data lama diimpor dengan modal keliru), modalnya bisa diperbaiki tanpa membatalkan nota.</p>' +
   '<ol><li>Buka <b>Laporan → Rekap penjualan</b>, pilih periode yang mencakup tanggalnya (misal 7 hari terakhir atau pilih tanggal).</li>' +

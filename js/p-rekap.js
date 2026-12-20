@@ -62,8 +62,9 @@ function rkData(q, pr, g) {
     b.omzet += om * w; b.hpp += hpp * w; b.qty += qty * w;
     if (uq != null) b.units[it.unit] = (b.units[it.unit] || 0) + uq * w;
     var bp = b.prods[it.pid] = b.prods[it.pid] || { qty: 0, omzet: 0, hpp: 0 }; bp.qty += qty * w; bp.omzet += om * w; bp.hpp += hpp * w;
-    var o = P[it.pid] = P[it.pid] || { pid: it.pid, name: it.name, qty: 0, omzet: 0, hpp: 0, units: {} }; o.qty += qty * w; o.omzet += om * w; o.hpp += hpp * w;
+    var o = P[it.pid] = P[it.pid] || { pid: it.pid, name: it.name, qty: 0, omzet: 0, hpp: 0, units: {}, uom: {} }; o.qty += qty * w; o.omzet += om * w; o.hpp += hpp * w;
     if (uq != null) o.units[it.unit] = (o.units[it.unit] || 0) + uq * w;
+    if (uq != null) o.uom[it.unit] = (o.uom[it.unit] || 0) + om * w;
     Object.keys(split).forEach(function (sid) {
       if (fs != null && sid !== fs) return; var f = split[sid];
       var bs = b.sups[sid] = b.sups[sid] || { omzet: 0, hpp: 0 }; bs.omzet += om * f; bs.hpp += hpp * f;
@@ -107,7 +108,7 @@ function rpRekap(q, pr) {
     '<select data-ch="rkSet" data-k="sup" style="width:auto;max-width:230px">' + opt(sups, q.sup || '', 'Semua supplier') + '</select>' +
     '<select data-ch="rkSet" data-k="cat" style="width:auto">' + opt(cats, q.cat || '', 'Semua kategori') + '</select>' +
     '<select data-ch="rkSet" data-k="pid" style="width:auto;max-width:240px">' + opt(prods.map(function (p) { return { v: p.id, l: p.name }; }), q.pid || '', 'Semua produk') + '</select>' +
-    (p1 ? '' : '<select data-ch="rkSet" data-k="v" style="width:auto">' + opt([{ v: 'periode', l: 'Tampilan: per periode' }, { v: 'produk', l: 'Tampilan: produk × periode' }, { v: 'supplier', l: 'Tampilan: per supplier' }], v) + '</select>') +
+    (p1 ? '' : '<select data-ch="rkSet" data-k="v" style="width:auto">' + opt([{ v: 'periode', l: 'Tampilan: per periode' }, { v: 'produk', l: 'Tampilan: produk × periode' }, { v: 'ukuran', l: 'Tampilan: merk × ukuran' }, { v: 'supplier', l: 'Tampilan: per supplier' }], v) + '</select>') +
     '<span class="sp"></span><button class="btn o" data-act="rkCSV">⬇ CSV</button></div>' +
     (fs != null ? '<p class="mu" style="margin:-4px 0 12px">Hanya penjualan barang dari <b>' + esc(rkSupName(fs)) + '</b>. Barang yang dibeli dari beberapa supplier dihitung sesuai kiriman asalnya (FIFO).</p>' : '');
   var tot = { n: 0, omzet: 0, hpp: 0, qty: 0 };
@@ -120,6 +121,7 @@ function rpRekap(q, pr) {
     '<div class="stat"><div class="k">' + { day: 'Hari', week: 'Minggu', month: 'Bulan', year: 'Tahun' }[g] + ' terbaik</div><div class="v" style="font-size:16px">' + (best && D.B[best].omzet ? rkLabel(best, g) : '-') + '</div><div class="s">' + (best ? rp(D.B[best].omzet) : '') + '</div></div></div>';
   if (v === 'produk' && !p1) return h + rkMatrix(q, D, g, cost);
   if (v === 'supplier' && !p1) return h + rkSupView(q, D, g, cost, tot);
+  if (v === 'ukuran' && !p1) return h + rkSizeView(D);
   // grafik + tabel per periode
   var show = D.order.slice(-60);
   h += '<div class="card"><h3>' + (p1 ? 'Penjualan ' + esc(p1.name) : 'Omzet') + ' per ' + gl + (p1 ? ' <span class="mu">(dalam ' + esc(baseUnit(p1)) + ')</span>' : '') + '</h3>' + bars(show.map(function (k) { return { l: g === 'day' ? k.slice(8) + '/' + k.slice(5, 7) : g === 'week' ? fdate(fromDk(k)).slice(0, 5) : g === 'month' ? RK_MON[+k.slice(5, 7) - 1] : k, v: p1 ? D.B[k].qty : D.B[k].omzet, hi: k === rkKey(Date.now(), g) }; }), p1 ? function (x) { return num(x, 1); } : null) +
@@ -246,3 +248,46 @@ ACT.rkFixCost = function (el) {
       .catch(function (e) { toast('Gagal: ' + e.message, true); });
   };
 };
+
+/* merk × ukuran: per kategori, ke samping ukuran (satuan jual), ke bawah merk/produk dari omzet terbesar */
+function rkSizeGroups(D) {
+  var ord = typeof PT_ORDER !== 'undefined' ? PT_ORDER : [], uo = function (n) { var i = ord.indexOf(String(n).toLowerCase()); return i < 0 ? 50 : i; }, out = [], m = {};
+  D.P.forEach(function (o) {
+    var p = prod(o.pid), cat = (p && p.cat) || 'Lainnya';
+    var us = Object.keys(o.units).filter(function (u) { return Math.abs(o.units[u]) > 1e-9; }); if (!us.length) return;
+    var g = m[cat]; if (!g) { g = m[cat] = { cat: cat, cols: [], rows: [], omzet: 0 }; out.push(g); }
+    us.forEach(function (u) { if (g.cols.indexOf(u) < 0) g.cols.push(u); });
+    g.rows.push({ o: o, p: p, name: p ? p.name : o.name }); g.omzet += o.omzet;
+  });
+  var fOf = function (g, c) { var f = 0; g.rows.forEach(function (r) { if (r.p) { var u = unitOf(r.p, c); if (u.n === c) f = Math.max(f, nz(u.f)); } }); return f; };
+  out.forEach(function (g) { g.cols.sort(function (a, b) { return uo(a) - uo(b) || fOf(g, b) - fOf(g, a) || (a < b ? -1 : 1); }); g.rows.sort(function (a, b) { return b.o.omzet - a.o.omzet; }); });
+  return sortBy(out, function (g) { return g.cat; });
+}
+function rkSizeView(D) {
+  var gs = rkSizeGroups(D);
+  var h = '<div class="card"><p class="mu" style="margin:0">Per kategori: <b>ke samping</b> ukuran yang terjual (karung, kg, liter, …), <b>ke bawah</b> merk/produk dari omzet <b>terbesar ke terkecil</b>. Setiap sel: jumlah terjual dalam ukuran itu dan omzetnya (sudah dikurangi retur). Geser tabel ke samping kalau kolomnya banyak.</p>' +
+    '<div class="row" style="gap:6px;margin-top:8px"><button class="btn o sm" data-act="rkSizeCopy">📋 Salin</button><button class="btn o sm" data-act="rkSizeWa">💬 WhatsApp</button></div></div>';
+  if (!gs.length) return h + '<div class="card">' + empty('Belum ada penjualan di periode ini') + '</div>';
+  var stk = 'position:sticky;left:0;background:var(--card,#fff)';
+  gs.forEach(function (g) {
+    h += '<div class="card flat"><h3 style="margin:0;padding:10px 12px 6px">' + esc(g.cat) + ' <span class="mu" style="font-weight:400">· ' + rp(g.omzet) + '</span></h3><div class="tw"><table><tr><th style="' + stk + ';z-index:1">Merk / produk</th>' +
+      g.cols.map(function (c) { return '<th class="num" style="white-space:nowrap">Per ' + esc(c) + '</th>'; }).join('') + '<th class="num">Total omzet</th></tr>' +
+      g.rows.map(function (r) {
+        return '<tr><td style="' + stk + ';min-width:130px">' + esc(r.name) + '</td>' + g.cols.map(function (c) {
+          var q = r.o.units[c]; if (!q || Math.abs(q) < 1e-9) return '<td class="num mu">–</td>';
+          return '<td class="num" style="white-space:nowrap"><b>' + num(q) + '</b> ' + esc(c) + '<div class="mu" style="font-size:12px">' + rp(r.o.uom[c] || 0) + '</div></td>';
+        }).join('') + '<td class="num"><b>' + rp(r.o.omzet) + '</b></td></tr>';
+      }).join('') + '</table></div></div>';
+  });
+  return h;
+}
+function rkSizeText() {
+  var q = CUR.q, pr = period(q), D = rkData(q, pr, q.g || rkDefaultG(pr)), t = '*Rekap penjualan ' + (S().storeName || '') + '*\n' + pr.label + '\n';
+  rkSizeGroups(D).forEach(function (g) {
+    t += '\n*' + g.cat.toUpperCase() + '* (' + rp(g.omzet) + ')\n';
+    g.rows.forEach(function (r) { t += '• ' + r.name + ': ' + g.cols.filter(function (c) { return Math.abs(r.o.units[c] || 0) > 1e-9; }).map(function (c) { return num(r.o.units[c]) + ' ' + c; }).join(' · ') + ' = ' + rp(r.o.omzet) + '\n'; });
+  });
+  return t.trim();
+}
+ACT.rkSizeCopy = function () { var t = rkSizeText(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('Rekap disalin'); }, function () { toast('Gagal menyalin', true); }); };
+ACT.rkSizeWa = function () { window.open(waShare(rkSizeText()), '_blank'); };
