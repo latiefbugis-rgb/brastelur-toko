@@ -43,9 +43,22 @@ L.loanPay = function (loanId, d) {
   L.audit(ops, 'Bayar pinjaman', l.lender, rp(amt) + (fee ? ' + bunga ' + rp(fee) : '') + ' dari ' + accName(d.acc) + ' · sisa ' + rp(l.rest - amt));
   return DB.commit(ops).then(L.afterTx);
 };
-L.loanVoid = function (l) {
-  if (l.pays.some(function (p) { return !p.old; })) throw new Error('Pinjaman ini sudah ada pembayaran, tidak bisa dibatalkan');
+// batalkan satu pembayaran cicilan (salah input): uang kembali ke akunnya, sisa pinjaman naik lagi
+L.loanPayVoid = function (p) {
+  if (!isBoss()) throw new Error('Hanya owner/manager');
+  if (!p || p.void || p.old) throw new Error('Pembayaran ini tidak bisa dibatalkan');
   var ops = [];
+  if (p.acc) L.cash(ops, p.acc, -p.amt, 'bayar_pinjam', p.id, '', 'Batal: ' + (p.note || 'bayar pinjaman ' + (p.lender || '')), { voidOf: p.id });
+  ops.push({ t: 'upd', c: 'cash', id: p.id, d: { void: true, loanId: '' } });
+  L.audit(ops, 'Batal bayar pinjaman', p.lender || '', rp(-p.amt));
+  return DB.commit(ops).then(L.afterTx);
+};
+L.loanVoid = function (l) {
+  if (!isBoss()) throw new Error('Hanya owner/manager');
+  var ops = [];
+  // pembayaran yang sudah dicatat ikut dibatalkan (uang kembali ke akunnya), termasuk bunga/biaya pinjaman ini
+  l.pays.forEach(function (p) { if (!p.old && p.acc) L.cash(ops, p.acc, -p.amt, 'bayar_pinjam', p.id, '', 'Batal: bayar pinjaman ' + l.lender, { voidOf: p.id }); });
+  DB.all('cash').filter(function (c) { return c.ref === l.id && c.kind === 'biaya' && !c.void; }).forEach(function (c) { L.cash(ops, c.acc, -c.amt, 'biaya', l.id, '', 'Batal: ' + c.note, { cat: c.cat, voidOf: c.id }); ops.push({ t: 'upd', c: 'cash', id: c.id, d: { void: true } }); });
   if (l.acc && l.amt) L.cash(ops, l.acc, -l.amt, 'pinjam', l.id, '', 'Batal: pinjaman ' + l.lender, { voidOf: l.id });
   ops.push({ t: 'upd', c: 'cash', id: l.id, d: { void: true } });
   l.pays.forEach(function (p) { ops.push({ t: 'upd', c: 'cash', id: p.id, d: { void: true, loanId: '' } }); });
@@ -111,12 +124,16 @@ ACT.loanPay = function (el) {
     } catch (e) { toast(e.message, true); }
   };
 };
+ACT.loanPayVoid = function (el) {
+  var p = DB.get('cash', el.dataset.id); if (!p) return;
+  confirmBox('Batalkan pembayaran ' + rp(-p.amt) + ' (' + fdate(p.date) + ')? Uang kembali ke ' + accName(p.acc) + ' dan sisa pinjaman bertambah lagi.', 'Batalkan', function () { try { L.loanPayVoid(p).then(function () { closeModal(); toast('Pembayaran dibatalkan'); }); } catch (e) { toast(e.message, true); } });
+};
 ACT.loanHist = function (el) {
   var l = L.loans(true).filter(function (x) { return x.id === el.dataset.id; })[0]; if (!l) return;
   var h = '<table><tr><th>Tanggal</th><th>Keterangan</th><th>Akun</th><th class="num">Jumlah</th></tr><tr><td>' + fdate(l.date) + '</td><td>Terima pinjaman' + (l.old ? ' (lama)' : '') + '</td><td>' + esc(l.acc ? accName(l.acc) : '-') + '</td><td class="num ok">' + rp(l.loanAmt) + '</td></tr>' +
-    l.pays.map(function (p) { return '<tr><td>' + fdate(p.date) + '</td><td>' + esc(p.note || 'Bayar') + '</td><td>' + esc(p.acc ? accName(p.acc) : '-') + '</td><td class="num bad">' + rp(p.amt) + '</td></tr>'; }).join('') +
+    l.pays.map(function (p) { return '<tr><td>' + fdate(p.date) + '</td><td>' + esc(p.note || 'Bayar') + '</td><td>' + esc(p.acc ? accName(p.acc) : '-') + '</td><td class="num bad">' + rp(p.amt) + (isBoss() && !p.old ? ' <button class="icon" title="Batalkan pembayaran ini" data-act="loanPayVoid" data-id="' + p.id + '">✕</button>' : '') + '</td></tr>'; }).join('') +
     '<tr><td colspan="3"><b>Sisa</b></td><td class="num"><b>' + rp(l.rest) + '</b></td></tr></table>';
-  var canVoid = isBoss() && !l.pays.some(function (p) { return !p.old; });
+  var canVoid = isBoss(), np = l.pays.filter(function (p) { return !p.old; });
   modal('Pinjaman: ' + esc(l.lender), h + (canVoid ? '<div class="row end" style="margin-top:10px"><button class="btn o" id="lhV">Batalkan pinjaman ini (salah input)</button></div>' : ''));
-  if (canVoid) $('lhV').onclick = function () { confirmBox('Batalkan catatan pinjaman ' + l.lender + ' ' + rp(l.loanAmt) + '?' + (l.acc ? ' Saldo ' + accName(l.acc) + ' dikurangi kembali.' : ''), 'Batalkan', function () { try { L.loanVoid(l).then(function () { closeModal(); toast('Pinjaman dibatalkan'); }); } catch (e) { toast(e.message, true); } }); };
+  if (canVoid) $('lhV').onclick = function () { confirmBox('Hapus catatan pinjaman ' + l.lender + ' ' + rp(l.loanAmt) + '?' + (l.acc ? ' Saldo ' + accName(l.acc) + ' dikurangi kembali.' : '') + (np.length ? ' ' + np.length + ' pembayaran (' + rp(-sum(np, function (p) { return p.amt; })) + ') juga dibatalkan dan uangnya kembali ke akun asalnya.' : ''), 'Batalkan', function () { try { L.loanVoid(l).then(function () { closeModal(); toast('Pinjaman dibatalkan'); }); } catch (e) { toast(e.message, true); } }); };
 };

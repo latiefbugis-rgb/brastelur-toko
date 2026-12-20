@@ -661,6 +661,12 @@ G('ambil-laba', 'Uang', 'Mengambil laba bersih harian dari kas', 'boss', 'financ
   '<h4>Mau mengambil dari laba kotor?</h4><p>Laba kotor belum dikurangi gaji, listrik, sewa, dan operasional. Kalau semua diambil, biaya-biaya itu nanti dibayar dari modal, dan modal berputar menyusut. Contoh: laba kotor Rp15 juta − operasional Rp6 juta = <b>laba bersih Rp9 juta</b> (yang aman diambil). Kalau tetap mengambil harian dari laba kotor, ambil sebagian saja (misal 50%), lalu cocokkan di Tutup bulan.</p>' +
   '<p>Kalau uangnya diambil langsung dari laci: <b>Pengeluaran laci → 👤 Kebutuhan pribadi owner</b>.</p>');
 
+G('pinjaman-hapus', 'Uang', 'Menghapus pinjaman atau cicilan yang salah input', 'boss', 'finance',
+  '<h4>Salah satu cicilan saja</h4><ol><li>Buka <b>Keuangan → Pinjaman</b>, tekan <b>Riwayat</b> pada pinjaman itu.</li><li>Tekan <b>✕</b> di baris pembayaran yang salah, lalu <b>Batalkan</b>.</li></ol>' +
+  '<p>Uangnya kembali ke akun asal dan sisa pinjaman naik lagi. Setelah itu catat ulang pembayaran yang benar lewat <b>Bayar</b>.</p>' +
+  '<h4>Seluruh pinjaman</h4><ol><li>Buka <b>Riwayat</b> pinjaman itu, tekan <b>Batalkan pinjaman ini (salah input)</b>.</li><li>Baca keterangannya, lalu <b>Batalkan</b>.</li></ol>' +
+  '<p>Uang pinjaman yang dulu masuk dikurangi kembali dari akunnya. Semua cicilan yang sudah dicatat (beserta bunganya) ikut dibatalkan dan uangnya kembali ke akun asal. Pinjaman hilang dari daftar. Semuanya tercatat di riwayat akun dan log aktivitas.</p>' +
+  '<p class="mu">Hanya owner/manager. Kalau yang salah hanya jumlah atau nama, batalkan lalu catat ulang dengan <b>+ Terima pinjaman</b> (atau <b>+ Pinjaman lama</b> kalau uangnya masuk sebelum memakai aplikasi).</p>');
 G('pinjaman', 'Uang', 'Pinjaman toko & cicilannya', 'boss', 'finance',
   '<ul><li><b>Keuangan → Pinjaman → + Terima pinjaman</b>: nama, WA, jumlah, akun tujuan, jatuh tempo. Bukan omzet.</li>' +
   '<li><b>Bayar</b>: pokok mengurangi sisa pinjaman (bukan biaya); bunga diisi terpisah dan menjadi biaya.</li>' +
