@@ -25,7 +25,7 @@ function puList(q) {
   h += '<div class="card flat"><div class="tw"><table><tr><th>No / tanggal terima</th><th>Supplier</th><th>Barang</th><th class="num">Total</th><th>Pembayaran</th><th>Jatuh tempo</th></tr>';
   list.forEach(function (p) {
     h += '<tr class="click" data-act="puView" data-id="' + p.id + '"><td><b>' + esc(p.no) + '</b><div class="mu">' + fdt(p.recvDate || p.date) + '</div></td><td>' + esc(p.supName) + (p.srcType === 'warga' ? ' <span class="tag">warga</span>' : '') + '<div class="mu">' + esc(p.byName || '') + '</div></td><td class="mu">' + p.items.map(function (i) { return esc(i.name) + ' ' + num(i.qty) + ' ' + esc(i.unit); }).join(', ') + '</td>' +
-      '<td class="num">' + rp(p.total) + '</td><td>' + puStatus(p) + (p.verified === false ? ' <span class="tag warn">belum dicek</span>' : '') + (p.hist ? ' <span class="tag">data lama</span>' : '') + '</td><td>' + (p.due > 0 ? fdate(p.dueDate) : '-') + '</td></tr>';
+      '<td class="num">' + rp(p.total) + (p.returned ? '<div class="mu bad">retur −' + rp(p.returned) + '</div>' : '') + '</td><td>' + puStatus(p) + (p.verified === false ? ' <span class="tag warn">belum dicek</span>' : '') + (p.hist ? ' <span class="tag">data lama</span>' : '') + '</td><td>' + (p.due > 0 ? fdate(p.dueDate) : '-') + '</td></tr>';
   });
   return dc + h + '</table>' + (list.length ? '' : empty('Belum ada pembelian')) + '</div></div><div class="mu">Total: ' + rp(sum(list, function (p) { return p.total; })) + '</div>';
 }
@@ -205,7 +205,12 @@ ACT.puView = function (el) {
   var ex = p.extra || {};
   h += '</table></div><table><tr><td>Subtotal</td><td class="num">' + rp(p.subtotal) + '</td></tr>' + (ex.ongkir ? '<tr><td>Ongkir</td><td class="num">' + rp(ex.ongkir) + '</td></tr>' : '') + (ex.bongkar ? '<tr><td>Bongkar muat</td><td class="num">' + rp(ex.bongkar) + '</td></tr>' : '') +
     (ex.lain ? '<tr><td>Biaya lain</td><td class="num">' + rp(ex.lain) + '</td></tr>' : '') + (p.disc ? '<tr><td>Diskon</td><td class="num">-' + rp(p.disc) + '</td></tr>' : '') + '<tr><td><b>Total</b></td><td class="num"><b>' + rp(p.total) + '</b></td></tr>' +
-    (p.returned ? '<tr><td>Diretur</td><td class="num">' + rp(p.returned) + '</td></tr>' : '') + '</table>';
+    (p.returned ? '<tr><td class="bad">Diretur</td><td class="num bad">−' + rp(p.returned) + '</td></tr><tr><td><b>Total setelah retur</b></td><td class="num"><b>' + rp(p.total - p.returned) + '</b></td></tr>' : '') + '</table>';
+  var rets = sortBy(DB.all('returns').filter(function (r) { return r.purchaseId === p.id; }), function (r) { return r.date; });
+  if (rets.length) h += '<h3 style="margin-top:12px">Riwayat retur</h3><table>' + rets.map(function (r) {
+    return '<tr><td>' + fdt(r.date) + '<div class="mu">' + esc(r.no) + (r.note ? ' · ' + esc(r.note) : '') + '</div></td><td>' + r.items.map(function (i) { return esc(i.name) + ' ' + num(i.qty) + ' ' + esc(i.unit); }).join('<br>') + '</td><td class="num">' + rp(r.amount) +
+      '<div class="mu">' + (r.cut ? 'potong utang ' + rp(r.cut) : '') + (r.cut && r.refund ? ' · ' : '') + (r.refund ? (r.acc === DP_ACC ? 'jadi uang muka di supplier ' : 'uang masuk ' + esc(accName(r.acc)) + ' ') + rp(r.refund) : '') + '</div></td></tr>';
+  }).join('') + '</table>';
   h += '<h3 style="margin-top:12px">Riwayat pembayaran</h3>' + ((p.pays || []).length ? '<table>' + p.pays.map(function (x) { return '<tr><td>' + fdt(x.date) + '</td><td>' + esc(accName(x.acc)) + '</td><td class="num">' + rp(x.amt) + '</td></tr>'; }).join('') + '</table>' : '<p class="mu">Belum ada pembayaran.</p>');
   if (p.due > 0) h += '<div class="alert">Sisa utang <b>' + rp(p.due) + '</b>, jatuh tempo ' + fdate(p.dueDate) + '</div>';
   h += '<div class="row end">' + (p.verified === false && isBoss() ? '<button class="btn g" data-act="puVerify" data-id="' + p.id + '">✔ Sudah dicek</button>' : '') + (p.status === 'diterima' ? '<button class="btn o" data-act="puReportBtn" data-id="' + p.id + '">💬 Laporan WA</button>' : '') + (p.status === 'diterima' ? '<button class="btn o" data-act="puRet" data-id="' + p.id + '">Retur ke supplier</button>' : '') + (p.status === 'diterima' && isBoss() ? '<button class="btn o" data-act="puReprice" data-id="' + p.id + '">✏️ Koreksi harga</button>' : '') + (p.due > 0 && canPay ? '<button class="btn" data-act="puPay" data-id="' + p.id + '">Bayar / cicil</button>' : '') + '</div>';
@@ -391,12 +396,19 @@ ACT.puPay = function (el) {
 ACT.puRet = function (el) {
   var p = DB.get('purchases', el.dataset.id);
   var h = '<table><tr><th>Barang</th><th class="num">Dibeli</th><th>Diretur</th></tr>' + p.items.map(function (i, k) { return '<tr><td>' + esc(i.name) + '</td><td class="num">' + num(i.qty) + ' ' + esc(i.unit) + '</td><td><input type="number" step="any" min="0" class="prQ" data-i="' + k + '" style="width:90px"></td></tr>'; }).join('') + '</table>' +
-    '<p class="mu">Nilai retur memotong utang ke supplier dulu. Kalau sudah lunas, uangnya dicatat masuk ke akun di bawah.</p>' + fld('Uang diterima ke akun', '<select id="prAcc">' + opt(accs().map(function (a) { return { v: a.id, l: a.name }; }), accFor('transfer')) + '</select>') +
+    (nz(p.due) > 0 ? '<p class="mu">Nilai retur memotong sisa utang (' + rp(p.due) + ') dulu. Kelebihannya dicatat sebagai uang masuk ke akun di bawah.</p>' : '<p class="mu">Nota ini sudah <b>lunas</b>, jadi nilai retur dicatat sebagai <b>uang dikembalikan supplier</b> ke akun di bawah. Pilih akun tempat uangnya benar-benar masuk.</p>') + fld('Uang diterima ke akun', '<select id="prAcc">' + opt(accs().map(function (a) { return { v: a.id, l: a.name }; }).concat([{ v: DP_ACC, l: '🧾 Tidak dikembalikan: jadi uang muka di supplier (potong pembelian berikutnya)' }]), accFor('transfer')) + '</select>') +
     fld('Alasan', '<input id="prN">') + '<div class="row end"><button class="btn" id="prGo">Simpan retur</button></div>';
   modal('Retur ke ' + p.supName, h);
   $('prGo').onclick = function () {
     var lines = []; document.querySelectorAll('.prQ').forEach(function (x) { if (nz(x.value) > 0) lines.push({ i: +x.dataset.i, qty: Math.min(nz(x.value), p.items[+x.dataset.i].qty) }); });
-    try { L.returnPurchase(p, lines, { acc: $('prAcc').value, note: $('prN').value }).then(function () { closeModal(); toast('Retur tersimpan'); }); } catch (e) { toast(e.message, true); }
+    try {
+      var cut0 = nz(p.due), acc = $('prAcc').value;
+      L.returnPurchase(p, lines, { acc: acc, note: $('prN').value }).then(function () {
+        var r = sortBy(DB.all('returns').filter(function (x) { return x.purchaseId === p.id; }), function (x) { return -x.date; })[0];
+        closeModal(); toast('Retur tersimpan: stok berkurang' + (r ? (r.cut ? ', utang −' + rp(r.cut) : '') + (r.refund ? (r.acc === DP_ACC ? ', ' + rp(r.refund) + ' jadi uang muka di supplier' : ', uang ' + rp(r.refund) + ' dicatat masuk ' + accName(r.acc)) : '') : ''));
+        ACT.puView({ dataset: { id: p.id } });
+      });
+    } catch (e) { toast(e.message, true); }
   };
 };
 

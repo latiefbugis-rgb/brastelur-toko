@@ -556,7 +556,8 @@ L.returnPurchase = function (pu, lines, opts) {
   L.finishCost(ops, ctx);
   var cut = Math.min(nz(pu.due), val), refund = val - cut;
   if (refund > 0 && !opts.acc) throw new Error('Pilih akun penerima uang retur');
-  if (refund > 0) L.cash(ops, opts.acc, refund, 'retur_beli', id, no, 'Retur ke ' + pu.supName);
+  if (refund > 0 && opts.acc === DP_ACC) L.dpLog(ops, pu.supId, refund, id, no, 'Retur ' + pu.no + ' jadi uang muka');
+  else if (refund > 0) L.cash(ops, opts.acc, refund, 'retur_beli', id, no, 'Retur ke ' + pu.supName);
   ops.push({ t: 'upd', c: 'purchases', id: pu.id, d: { returned: DB.inc(val), due: DB.inc(-cut) } });
   if (cut) ops.push({ t: 'upd', c: 'suppliers', id: pu.supId, d: { due: DB.inc(-cut) } });
   ops.push({ t: 'set', c: 'returns', id: id, d: { no: no, date: Date.now(), purchaseId: pu.id, purchaseNo: pu.no, supId: pu.supId, items: items, amount: val, cut: cut, refund: refund, acc: opts.acc || '', note: opts.note || '', by: ME.email, kind: 'beli' } });

@@ -355,6 +355,19 @@ G('info-harga', 'Barang', 'Mengabarkan perubahan harga ke grup WhatsApp', 'boss'
   '<p><b>Mengubah banyak harga sekaligus:</b> ubah semua produknya dulu (tekan <b>Nanti saja</b> di setiap jendela), lalu tekan <b>📢 Info harga</b> di atas halaman Produk. Pilih tanggal (default hari ini), lalu <b>Buat pesan WhatsApp</b>: semua perubahan digabung dalam satu pesan.</p>' +
   '<ul><li>Riwayat perubahan harga tersimpan per produk dan tercatat di <b>Log aktivitas</b>.</li>' +
   '<li>Untuk mengirim daftar harga lengkap (bukan hanya yang berubah), pakai <b>Kasir → Pricelist</b>.</li></ul>');
+G('retur-beli', 'Barang', 'Retur barang ke supplier', 'boss', 'purchases',
+  '<ol><li>Buka <b>Pembelian</b>, tekan nota pembeliannya, lalu <b>Retur ke supplier</b>.</li>' +
+  '<li>Isi jumlah yang diretur di baris barangnya (dalam satuan yang sama dengan saat beli, misal 2 liter = isi 2).</li>' +
+  '<li>Pilih ke mana nilai returnya:<ul>' +
+  '<li>Kalau nota <b>belum lunas</b>: otomatis memotong sisa utang dulu.</li>' +
+  '<li>Kalau supplier <b>mengembalikan uang</b>: pilih akun tempat uangnya masuk (BRI Toko, Laci, Kas Owner).</li>' +
+  '<li>Kalau uangnya <b>tidak dikembalikan</b> dan dipotong di pembelian berikutnya: pilih <b>🧾 Tidak dikembalikan: jadi uang muka di supplier</b>.</li></ul></li>' +
+  '<li>Isi alasan, lalu <b>Simpan retur</b>.</li></ol>' +
+  '<h4>Hasilnya terlihat di mana?</h4><ul><li><b>Daftar pembelian</b>: di bawah total muncul <b>retur −Rp…</b>. Angka total nota tetap (itu nilai yang dibeli).</li>' +
+  '<li><b>Detail nota</b>: baris <b>Diretur</b>, <b>Total setelah retur</b>, dan <b>Riwayat retur</b> (barang, jumlah, ke mana nilainya).</li>' +
+  '<li><b>Stok</b> berkurang; riwayatnya di <b>Persediaan → Riwayat pergerakan</b> jenis Retur pembelian.</li>' +
+  '<li>Uang yang dikembalikan muncul di riwayat akun yang dipilih, jenis <b>Retur pembelian</b>.</li></ul>' +
+  '<p class="mu">Kalau supplier menukar dengan barang baru, catat retur dulu, lalu catat barang penggantinya sebagai pembelian baru (dibayar dari uang muka supplier kalau nilainya dijadikan uang muka).</p>');
 G('koreksi-harga-beli', 'Barang', 'Harga dari supplier berubah setelah barang diterima', 'boss', 'purchases',
   '<p>Contoh: telur sudah diinput Rp43.000/rak, lalu supplier mengabarkan harganya jadi Rp42.000/rak (atau naik).</p>' +
   '<ol><li>Buka <b>Pembelian</b>, tekan nota pembelian yang harganya berubah.</li>' +
