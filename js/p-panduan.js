@@ -422,7 +422,7 @@ G('rencana-pesan', 'Barang', 'Rencana pesan ke supplier (berdasarkan penjualan)'
   '<li>Atur <b>Rekap penjualan</b>: ketik jumlah hari, atau tekan 3 / 7 / 14 / 30.</li>' +
   '<li>Lihat kolomnya: <b>Terjual</b> (dan rata-rata per hari), <b>Stok sekarang</b>, <b>Sudah di-PO</b> (pesanan yang belum datang), dan <b>Kurang</b> = terjual − stok − sudah di-PO.</li>' +
   '<li>Kolom <b>Pesan</b> terisi saran dalam satuan beli (misal rak/karung), dibulatkan ke atas. Ubah sesuai kebutuhan. Isi 0 kalau tidak dipesan.</li>' +
-  '<li>Lalu pilih: <b>💬 Kirim ke supplier</b> (teks pesanan ke WhatsApp), <b>📋 Salin pesanan</b>, atau <b>Buat Purchase Order</b> (cek harga, lalu Simpan sebagai PO). Saat barang datang: Purchase Order → <b>Terima barang</b>.</li></ol>' +
+  '<li>Lalu pilih: <b>💬 Kirim ke supplier</b> (teks pesanan ke WhatsApp), <b>📋 Salin pesanan</b>, atau <b>Buat Purchase Order</b> (harga dikosongkan karena bisa berubah, lalu Simpan sebagai PO). Pesan WA ke supplier juga tidak mencantumkan harga. Saat barang datang: Purchase Order → <b>Terima barang</b>.</li></ol>' +
   '<p class="mu">Penjualan dihitung dari semua nota yang tidak dibatalkan, termasuk penjualan satuan kecil (kg, liter, butir) dari produk yang sama. "Stok cukup ±X hari" = stok sekarang ÷ rata-rata terjual per hari.</p>');
 G('kiriman-po', 'Barang', 'Tutorial: kiriman pre-order datang (contoh Bu Riry)', 'boss', 'purchases',
   '<p>Contoh: Anda sudah membayar di muka ke Bu Riry untuk 288 rak @Rp42.000 dan 200 rak @Rp40.000. Hari ini datang <b>100 rak</b>.</p>' +

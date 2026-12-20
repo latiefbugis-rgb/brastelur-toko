@@ -34,7 +34,7 @@ function puPO() {
   var h = '<div class="card flat"><div class="tw"><table><tr><th>No PO / tanggal</th><th>Supplier</th><th>Barang</th><th class="num">Perkiraan total</th><th></th></tr>';
   list.forEach(function (p) {
     var s = DB.get('suppliers', p.supId);
-    h += '<tr><td><b>' + esc(p.no) + '</b><div class="mu">' + fdate(p.date) + '</div></td><td>' + esc(p.supName) + '</td><td class="mu">' + p.items.map(function (i) { return esc(i.name) + ' ' + num(i.qty) + ' ' + esc(i.unit); }).join(', ') + '</td><td class="num">' + rp(p.total) + '</td>' +
+    h += '<tr><td><b>' + esc(p.no) + '</b><div class="mu">' + fdate(p.date) + '</div></td><td>' + esc(p.supName) + '</td><td class="mu">' + p.items.map(function (i) { return esc(i.name) + ' ' + num(i.qty) + ' ' + esc(i.unit); }).join(', ') + '</td><td class="num">' + (nz(p.total) ? rp(p.total) : '<span class="mu">harga menyusul</span>') + '</td>' +
       '<td class="row" style="flex-wrap:nowrap"><button class="btn sm" data-act="puEdit" data-id="' + p.id + '">Terima barang</button>' + (s && s.wa ? '<a class="btn o sm" target="_blank" rel="noopener" href="' + esc(waLink(s.wa, poText(p))) + '">Kirim WA</a>' : '') +
       '<button class="btn o sm" data-act="poCancel" data-id="' + p.id + '">Batal</button></td></tr>';
   });
@@ -105,7 +105,8 @@ ACT.puNew = function () {
   PU = { id: '', supId: '', items: [{ pid: '', unit: '', qty: '', price: '', exp: '' }], extra: {}, disc: 0, note: '', payAmt: 0, payAcc: accFor('transfer'), dueDate: '' }; puForm(); };
 ACT.puEdit = function (el) {
   var p = DB.get('purchases', el.dataset.id);
-  PU = { id: p.id, no: p.no, supId: p.supId, items: p.items.map(function (i) { return { pid: i.pid, unit: i.unit, qty: i.qty, price: i.price, exp: i.exp || '' }; }), extra: p.extra || {}, disc: p.disc || 0, note: p.note || '', payAmt: 0, payAcc: accFor('transfer'), dueDate: '' };
+  var np = p.status === 'po' && p.items.some(function (i) { return !nz(i.price); });
+  PU = { id: p.id, no: p.no, supId: p.supId, _noPrice: np, items: p.items.map(function (i) { return { pid: i.pid, unit: i.unit, qty: i.qty, price: np && !nz(i.price) ? '' : i.price, exp: i.exp || '' }; }), extra: p.extra || {}, disc: p.disc || 0, note: p.note || '', payAmt: 0, payAcc: accFor('transfer'), dueDate: '' };
   puForm(true);
 };
 function puAutoPO() {
@@ -113,8 +114,8 @@ function puAutoPO() {
   var bySup = groupBy(low, function (p) { return p.lastSup || ''; }), sup = Object.keys(bySup)[0];
   PU = { id: '', supId: sup, items: bySup[sup].map(function (p) {
     var u = unitOf(p, p.buyUnit), need = Math.max(minStockOf(p) * 2 - nz(p.stock), u.f);
-    return { pid: p.id, unit: u.n, qty: Math.ceil(need / u.f), price: r2(nz(p.lastBuy) * u.f), exp: '' };
-  }), extra: {}, disc: 0, note: 'Dari peringatan stok minimum', payAmt: 0, payAcc: accFor('transfer'), dueDate: '' };
+    return { pid: p.id, unit: u.n, qty: Math.ceil(need / u.f), price: '', exp: '' };
+  }), _noPrice: true, extra: {}, disc: 0, note: 'Dari peringatan stok minimum', payAmt: 0, payAcc: accFor('transfer'), dueDate: '' };
   puForm();
   if (Object.keys(bySup).length > 1) toast('Produk dari supplier lain tidak dimasukkan. Buat PO terpisah.');
 }
@@ -164,7 +165,8 @@ function puRead() {
     var r = rows[i], pid = r.querySelector('.piP').value, p = prod(pid), unit = r.querySelector('.piU').value, prev = PU._prev && PU._prev[i - 1];
     if (p && (!unit || (prev && prev.pid !== pid))) unit = p.buyUnit || unitsOf(p)[unitsOf(p).length - 1].n;
     var price = r.querySelector('.piR').value;
-    if (p && (price === '' || (prev && (prev.pid !== pid || prev.unit !== unit)))) { var pp = puPlanFor(PU.supId, pid)[0]; price = pp ? r2(pp.price / (nz(pp.e.plan.f) || 1) * unitOf(p, unit).f) : p.lastBuy ? r2(nz(p.lastBuy) * unitOf(p, unit).f) : price; }
+    var chg = !!(prev && (prev.pid !== pid || prev.unit !== unit));
+    if (p && (price === '' || chg)) { var pp = puPlanFor(PU.supId, pid)[0]; price = pp ? r2(pp.price / (nz(pp.e.plan.f) || 1) * unitOf(p, unit).f) : PU._noPrice ? (chg ? '' : price) : p.lastBuy ? r2(nz(p.lastBuy) * unitOf(p, unit).f) : price; }
     PU.items.push({ pid: pid, unit: unit, qty: r.querySelector('.piQ').value, price: price, exp: r.querySelector('.piE').value });
   }
   PU._prev = PU.items.map(function (x) { return { pid: x.pid, unit: x.unit }; });

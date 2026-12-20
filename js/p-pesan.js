@@ -47,7 +47,7 @@ function puPlan(q) {
     '<div class="row end" style="flex-wrap:wrap;margin-top:8px"><button class="btn o" data-act="plReset">↺ Pakai saran</button><button class="btn o" data-act="plCopy">📋 Salin pesanan</button>' +
     (sup.wa ? '<button class="btn o" data-act="plWa">💬 Kirim ke ' + esc(sup.name) + '</button>' : '<button class="btn o" data-act="plWa">💬 Kirim ke WhatsApp</button>') +
     (isBoss() ? '<button class="btn" data-act="plPO">Buat Purchase Order →</button>' : '') + '</div>' +
-    '<p class="mu" style="font-size:12px;margin:8px 0 0">Jumlah "Pesan" bisa diubah. Produk dengan jumlah 0 tidak ikut dipesan. Penjualan dihitung dari semua nota (kecuali dibatalkan), termasuk penjualan satuan kecil (kg, liter, butir) yang diambil dari satuan besar.</p></div>';
+    '<p class="mu" style="font-size:12px;margin:8px 0 0">Jumlah "Pesan" bisa diubah. Produk dengan jumlah 0 tidak ikut dipesan. Harga terakhir &amp; perkiraan total hanya untuk gambaran modal: tidak ikut pesan WA dan PO, harga diisi saat barang datang. Penjualan dihitung dari semua nota (kecuali dibatalkan), termasuk penjualan satuan kecil (kg, liter, butir) yang diambil dari satuan besar.</p></div>';
   setTimeout(function () {
     document.querySelectorAll('.plQ').forEach(function (x) { x.oninput = function () { PL.qty[x.dataset.pid] = x.value === '' ? 0 : nz(x.value); var td = x.closest('tr').querySelector('.plSub'); if (td) td.textContent = rp(nz(x.value) * nz(td.dataset.pr)); var t = 0; document.querySelectorAll('.plQ').forEach(function (y) { var s2 = y.closest('tr').querySelector('.plSub'); if (s2) t += nz(y.value) * nz(s2.dataset.pr); }); if ($('plTot')) $('plTot').textContent = rp(t); }; });
   }, 0);
@@ -81,7 +81,7 @@ ACT.plWa = function () {
 };
 ACT.plPO = function () {
   var it = plItems(); if (!it.length) return toast('Belum ada jumlah pesanan', true);
-  PU = { id: '', supId: CUR.q.s, items: it.map(function (x) { return { pid: x.r.p.id, unit: x.r.u.n, qty: x.qty, price: r2(x.r.price * x.r.u.f) || '', exp: '' }; }), extra: {}, disc: 0, note: 'Dari rencana pesan (' + (CUR.q.d || 7) + ' hari)', payAmt: 0, payAcc: accFor('transfer'), dueDate: '' };
+  PU = { id: '', supId: CUR.q.s, _noPrice: true, items: it.map(function (x) { return { pid: x.r.p.id, unit: x.r.u.n, qty: x.qty, price: '', exp: '' }; }), extra: {}, disc: 0, note: 'Dari rencana pesan (' + (CUR.q.d || 7) + ' hari)', payAmt: 0, payAcc: accFor('transfer'), dueDate: '' };
   puForm();
-  toast('Periksa lalu tekan "Simpan sebagai PO". Saat barang datang, buka PO → Terima barang.');
+  toast('Harga dikosongkan karena bisa berubah. Tekan "Simpan sebagai PO". Saat barang datang: PO → Terima barang, lalu isi harga sesuai nota.');
 };
