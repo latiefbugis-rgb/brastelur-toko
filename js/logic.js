@@ -207,7 +207,7 @@ L.shiftBlock = function () {
 };
 // shift laci tempat nota ini terjadi (null kalau tidak ada)
 L.saleShift = function (s) {
-  return DB.all('shifts').filter(function (x) { return x.date <= s.date && (!x.closed || nz(x.closeAt) >= s.date); }).sort(function (a, b) { return b.date - a.date; })[0] || null;
+  return DB.all('shifts').filter(function (x) { return !x.void && x.date <= s.date && (!x.closed || nz(x.closeAt) >= s.date); }).sort(function (a, b) { return b.date - a.date; })[0] || null;
 };
 L.salePayEditable = function (s) {
   if (!s || s.status === 'batal') return 'Nota sudah dibatalkan';
@@ -802,6 +802,21 @@ L.closeShift = function (sh, counted, deposit, info) {
     L.cash(ops, deposit.to, nz(deposit.amt), 'transfer', sh.id, '', 'Setoran laci');
   }
   L.audit(ops, 'Tutup laci', a.name, 'hitung ' + rp(counted) + ', selisih ' + rp(diff));
+  return DB.commit(ops).then(L.afterTx);
+};
+// hapus shift yang dobel / salah: semua catatan uangnya (selisih buka/tutup, setoran) dibalik, shift ditandai dihapus
+L.shiftCash = function (sh) { return DB.all('cash').filter(function (c) { return c.ref === sh.id && !c.void && !c.voidOf; }); };
+L.voidShift = function (sh, why) {
+  if (!isBoss()) throw new Error('Hanya owner/manager');
+  if (!sh.closed) throw new Error('Shift masih berjalan. Tutup dulu.');
+  if (sh.recvAt) throw new Error('Setoran shift ini sudah diterima. Batalkan dulu catatan penerimaannya di riwayat akun.');
+  var ops = [];
+  L.shiftCash(sh).forEach(function (e) {
+    L.cash(ops, e.acc, -nz(e.amt), e.kind, e.ref, e.refNo, 'BATAL (shift dihapus): ' + (e.note || ''), { date: nz(e.date) + 1, voidOf: e.id });
+    ops.push({ t: 'upd', c: 'cash', id: e.id, d: { void: Date.now(), voidBy: ME.email, voidWhy: 'shift dihapus' + (why ? ': ' + why : '') } });
+  });
+  ops.push({ t: 'upd', c: 'shifts', id: sh.id, d: { void: Date.now(), voidBy: ME.email, voidByName: ME.name, voidWhy: why || '' } });
+  L.audit(ops, 'Hapus shift', sh.byName || sh.by || '', fdt(sh.date) + ' – ' + fdt(sh.closeAt) + (why ? ' · ' + why : ''));
   return DB.commit(ops).then(L.afterTx);
 };
 L.payCommission = function (c, acc, amt) {

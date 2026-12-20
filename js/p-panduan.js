@@ -630,6 +630,13 @@ G('transfer-rekening', 'Uang', 'Mentransfer uang dari rekening toko', 'boss', 'f
   '<h4>4. Untuk keperluan pribadi owner</h4><p><b>− Ambil pribadi</b> → Dibayar dari: <b>BRI Toko</b>. Muncul di <b>Ringkasan laba</b> pada baris "Diambil pribadi owner: uang".</p>' +
   '<h4>5. Cicilan pinjaman toko</h4><p><b>Keuangan → Pinjaman</b> → pilih pinjaman → bayar dari BRI Toko.</p>' +
   '<p class="mu">Biaya admin transfer dicatat terpisah lewat <b>− Pengeluaran operasional</b>, kategori <b>Lain-lain</b>, keterangan "biaya admin bank". Setelah dicatat, saldo BRI Toko berkurang dan transaksinya muncul di <b>Riwayat</b> akun itu.</p>');
+G('hapus-shift', 'Uang', 'Menghapus shift yang dobel / salah tutup', 'boss', 'finance',
+  '<p>Kalau satu shift tercatat dua kali (misal kasir menekan tutup shift dua kali dengan uang besar yang sama), hapus salah satunya.</p>' +
+  '<ol><li>Buka <b>Keuangan → Laci kasir</b>.</li><li>Di kartu <b>Setoran kasir menunggu diterima</b> (atau di tabel riwayat shift), tekan <b>🗑</b> pada shift yang dobel.</li>' +
+  '<li>Periksa daftar catatan uang yang akan dibatalkan (selisih buka/tutup laci dan setoran ke Kas Owner), isi alasan, lalu tekan <b>Hapus shift</b>.</li></ol>' +
+  '<p>Saldo laci dan Kas Owner kembali seperti sebelum shift itu. Transaksi penjualan tidak ikut terhapus. Catatan aslinya tetap terlihat di riwayat akun dengan tanda <b>dibatalkan</b>.</p>' +
+  '<p class="mu">Shift yang setorannya sudah <b>diterima</b> tidak bisa dihapus langsung. Batalkan dulu catatan penerimaannya.</p>'
+);
 G('penerima-setoran', 'Uang', 'Penerima setoran kasir: karyawan menerima uang besar dari kasir', 'all', 'setor',
   '<p>Owner bisa memberi wewenang ke karyawan tertentu untuk <b>menerima uang besar dari kasir</b> saat tutup shift, misalnya saat owner tidak di toko. Tombol <b>Terima</b> menjadi tanda uangnya sudah diserahkan.</p>' +
   '<h4>Owner: memberi wewenang</h4><ol><li>Buka <b>Karyawan</b> → <b>Ubah</b> pada karyawan itu (email loginnya harus terisi).</li><li>Centang <b>💵 Penerima setoran kasir</b> → <b>Simpan</b>.</li></ol><p>Karyawan yang dicentang <b>🏧 Petugas setor tunai</b> otomatis juga boleh menerima setoran kasir.</p>' +

@@ -21,7 +21,7 @@ function ckRow(sh) {
 function finCek(q) {
   if (!isBoss()) return empty('Khusus owner/admin');
   var pr = period(Object.assign({ p: 'week' }, q));
-  var shs = sortBy(DB.all('shifts').filter(function (s) { return inPeriod(s.closeAt || s.date, pr) && (!q.k || s.by === q.k); }), function (s) { return s.closeAt || s.date; }, true);
+  var shs = sortBy(DB.all('shifts').filter(function (s) { return !s.void && inPeriod(s.closeAt || s.date, pr) && (!q.k || s.by === q.k); }), function (s) { return s.closeAt || s.date; }, true);
   var rows = shs.map(ckRow), ks = {}; DB.all('shifts').forEach(function (s) { if (s.by) ks[s.by] = s.byName || s.by; });
   if (q.only === '1') rows = rows.filter(function (r) { return r.issues.length; });
   var h = periodBar('finance', Object.assign({ p: 'week' }, q)) +

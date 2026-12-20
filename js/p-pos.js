@@ -394,7 +394,7 @@ function posHistory(q) {
   var list = sortBy(inP.filter(function (x) { return (!q.ch || x.channel === q.ch) && (!q.k || (x.by || '') === q.k) && (!sh || (x.date >= sh.date && x.date <= (sh.closeAt || Date.now()))) && (!s || (x.no + ' ' + (x.custName || '')).toLowerCase().indexOf(s) >= 0) && (!q.m || (q.m === 'tempo' ? nz(x.due) > 0 : (x.pays || []).some(function (p) { return p.m === q.m && nz(p.amt) > 0 && (!q.a || p.acc === q.a); }))); }), function (x) { return x.date; }, true);
   var h = periodBar('pos', Object.assign({ p: 'today' }, q));
   var ks = {}; inP.forEach(function (x) { if (x.by) ks[x.by] = x.byName || x.by; });
-  var shs = sortBy(DB.all('shifts').filter(function (z) { return z.date <= pr.to && (z.closeAt || Date.now()) >= pr.from; }), function (z) { return z.date; }, true);
+  var shs = sortBy(DB.all('shifts').filter(function (z) { return !z.void && z.date <= pr.to && (z.closeAt || Date.now()) >= pr.from; }), function (z) { return z.date; }, true);
   if (sh && !shs.some(function (z) { return z.id === sh.id; })) shs.unshift(sh);
   h += '<div class="card row"><label class="f" style="flex:1;min-width:150px"><span>Kasir</span><select data-ch="posHF" data-k="k">' + opt([{ v: '', l: 'Semua kasir' }].concat(Object.keys(ks).map(function (k) { return { v: k, l: ks[k] }; })), q.k || '') + '</select></label>' +
     '<label class="f" style="flex:2;min-width:200px"><span>Shift</span><select data-ch="posHF" data-k="sh">' + opt([{ v: '', l: 'Semua shift' }].concat(shs.map(function (z) {

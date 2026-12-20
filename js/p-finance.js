@@ -234,9 +234,9 @@ function finDrawer() {
     } else h += '<div class="row" style="margin-top:10px"><span class="mu" style="flex:1">Uang di laci menurut catatan: <b>' + rp(a.balance) + '</b></span><button class="btn g" data-act="shOpen" data-acc="' + a.id + '">Mulai shift (buka laci)</button></div>';
     h += '</div>';
   });
-  var hist = sortBy(DB.all('shifts').filter(function (s) { return s.closed; }), function (s) { return s.date; }, true).slice(0, 30);
+  var hist = sortBy(DB.all('shifts').filter(function (s) { return s.closed && !s.void; }), function (s) { return s.date; }, true).slice(0, 30);
   h += '<div class="card flat"><div class="tw"><table><tr><th>Shift</th><th>Kasir</th><th class="num">Modal awal</th><th class="num">Tunai masuk</th><th class="num">Pengeluaran</th><th class="num">Uang besar</th><th class="num">Uang kecil</th><th class="num">Selisih</th><th></th></tr>';
-  hist.forEach(function (s) { h += '<tr><td>' + fdt(s.date) + '<div class="mu">s/d ' + fdt(s.closeAt) + '</div></td><td>' + esc(s.byName || s.by) + '</td><td class="num">' + rp(s.openCount) + '</td><td class="num">' + (s.sum ? rp(s.sum.cashSales + s.sum.arIn) : '-') + '</td><td class="num">' + (s.sum ? rp(s.sum.expTotal) : '-') + '</td><td class="num">' + (s.big != null ? rp(s.big) + depTag(s) : '-') + '</td><td class="num">' + (s.small != null ? rp(s.small) : rp(s.closeCount)) + '</td><td class="num ' + (s.closeDiff < 0 ? 'bad' : s.closeDiff > 0 ? 'warn' : 'ok') + '">' + rp(s.closeDiff) + '</td><td><button class="btn o sm" data-act="shReport" data-id="' + s.id + '">💬</button></td></tr>'; });
+  hist.forEach(function (s) { h += '<tr><td>' + fdt(s.date) + '<div class="mu">s/d ' + fdt(s.closeAt) + '</div></td><td>' + esc(s.byName || s.by) + '</td><td class="num">' + rp(s.openCount) + '</td><td class="num">' + (s.sum ? rp(s.sum.cashSales + s.sum.arIn) : '-') + '</td><td class="num">' + (s.sum ? rp(s.sum.expTotal) : '-') + '</td><td class="num">' + (s.big != null ? rp(s.big) + depTag(s) : '-') + '</td><td class="num">' + (s.small != null ? rp(s.small) : rp(s.closeCount)) + '</td><td class="num ' + (s.closeDiff < 0 ? 'bad' : s.closeDiff > 0 ? 'warn' : 'ok') + '">' + rp(s.closeDiff) + '</td><td><button class="btn o sm" data-act="shReport" data-id="' + s.id + '">💬</button>' + (isBoss() && !s.recvAt ? ' <button class="btn o sm" data-act="shVoid" data-id="' + s.id + '" title="Hapus shift dobel/salah">🗑</button>' : '') + '</td></tr>'; });
   return h + '</table>' + (hist.length ? '' : empty('Belum ada riwayat shift')) + '</div></div>';
 }
 function expLabel(c) { return (c.kind === 'beli' || c.kind === 'utang' ? 'Bayar barang: ' : c.kind === 'prive' ? 'Pribadi owner: ' : c.kind === 'biaya' && c.cat ? c.cat + ': ' : '') + (c.note || c.cat || CASH_KINDS[c.kind] || ''); }
@@ -286,7 +286,7 @@ ACT.shOwner = function (el) {
   };
 };
 ACT.shOpen = function (el) {
-  var a = DB.get('accounts', el.dataset.acc), last = sortBy(DB.all('shifts').filter(function (s) { return s.closed && s.acc === a.id; }), function (s) { return s.closeAt; }, true)[0];
+  var a = DB.get('accounts', el.dataset.acc), last = sortBy(DB.all('shifts').filter(function (s) { return s.closed && !s.void && s.acc === a.id; }), function (s) { return s.closeAt; }, true)[0];
   modal('Mulai shift: ' + a.name, '<p>Menurut catatan ada <b>' + rp(a.balance) + '</b> di laci' + (last && last.small != null ? ' (uang kecil dari shift ' + esc(last.byName || '') + ')' : '') + '.</p>' + fld('Hitung uang di laci sekarang', '<input type="number" step="any" inputmode="numeric" id="shC" value="' + a.balance + '">') +
     '<div class="alert" style="margin:8px 0">Shift dibuka atas nama <b>' + esc(ME.name || ME.email) + '</b>. ' + (last && last.by === ME.email && Date.now() - nz(last.closeAt) < 3 * 36e5 ? '⚠️ Anda baru saja menutup shift. Kalau yang jaga berikutnya orang lain, <b>logout dulu</b>, lalu kasir berikutnya login dengan akunnya sendiri.' : 'Bukan Anda? Logout dulu, lalu login dengan akun Anda.') + '</div>' + '<div class="row end"><button class="btn g" id="shGo">Mulai shift</button></div>');
   $('shGo').onclick = function () { L.openShift(a.id, $('shC').value).then(function () { closeModal(); toast('Shift dimulai'); }); };
@@ -486,7 +486,7 @@ ACT.accRecon = function (el) {
 };
 
 /* ---------- owner menerima setoran kasir ---------- */
-function depPending() { return sortBy(DB.all('shifts').filter(function (s) { return s.closed && nz(s.big) > 0 && !s.recvAt; }), function (s) { return s.closeAt; }); }
+function depPending() { return sortBy(DB.all('shifts').filter(function (s) { return !s.void && s.closed && nz(s.big) > 0 && !s.recvAt; }), function (s) { return s.closeAt; }); }
 function depTag(s) {
   if (!(nz(s.big) > 0)) return '';
   if (!s.recvAt) return '<div><span class="tag warn">belum diterima</span></div>';
@@ -497,7 +497,7 @@ function depPendingCard() {
   var l = depPending(); if (!isBoss()) l = l.filter(function (s) { return s.by !== ME.email; });
   if (!l.length) return '<div class="card flat"><b>💵 Konfirmasi setoran kasir</b><p class="mu" style="margin:4px 0 0">Belum ada setoran yang menunggu. Setelah kasir menekan <b>Tutup shift</b> dan mengisi <b>uang besar</b> lebih dari Rp0, setorannya muncul di sini dengan tombol <b>Terima</b> untuk owner / penerima setoran.</p></div>';
   return '<div class="card" style="border-left:4px solid var(--gold)"><div class="row"><h3 style="flex:1;margin:0">💵 Setoran kasir menunggu diterima (' + l.length + ')</h3>' + (isBoss() ? '<a class="btn o sm" href="' + link('finance', { tab: 'cek' }) + '">🔍 Cek setoran</a>' : '') + '</div><p class="mu">Hitung uang yang diserahkan kasir, lalu tekan <b>Terima</b>. Kalau jumlahnya beda, selisihnya tercatat.</p><table>' +
-    l.map(function (s) { return '<tr><td>' + esc(s.byName || s.by) + '<div class="mu">tutup ' + fdt(s.closeAt) + ' · ke ' + esc(accName(s.depositTo)) + '</div></td><td class="num"><b>' + rp(s.big) + '</b></td><td style="text-align:right"><button class="btn g sm" data-act="depRecv" data-id="' + s.id + '">✔ Terima</button></td></tr>'; }).join('') + '</table></div>';
+    l.map(function (s) { return '<tr><td>' + esc(s.byName || s.by) + '<div class="mu">tutup ' + fdt(s.closeAt) + ' · ke ' + esc(accName(s.depositTo)) + '</div></td><td class="num"><b>' + rp(s.big) + '</b></td><td style="text-align:right;white-space:nowrap"><button class="btn g sm" data-act="depRecv" data-id="' + s.id + '">✔ Terima</button>' + (isBoss() ? ' <button class="btn o sm" data-act="shVoid" data-id="' + s.id + '" title="Hapus shift dobel/salah">🗑</button>' : '') + '</td></tr>'; }).join('') + '</table></div>';
 }
 ACT.depRecv = function (el) {
   var s = DB.get('shifts', el.dataset.id); if (!s) return;
@@ -566,4 +566,14 @@ ACT.atmRep = function (el) {
   var out = g.filter(function (x) { return x.kind === 'transfer' && x.amt < 0; })[0], inn = g.filter(function (x) { return x.kind === 'transfer' && x.amt > 0; })[0], fee = g.filter(function (x) { return x.kind === 'biaya'; })[0];
   if (!out || !inn) return toast('Data setor tunai tidak lengkap', true);
   atmReport({ from: out.acc, to: inn.acc, amt: inn.amt, parts: inn.atmParts, fee: fee ? -fee.amt : 0, note: (inn.note.split(' · ')[1] || ''), date: inn.date });
+};
+
+ACT.shVoid = function (el) {
+  var sh = DB.get('shifts', el.dataset.id); if (!sh) return;
+  var g = L.shiftCash(sh);
+  modal('Hapus shift ' + esc(sh.byName || sh.by || ''), '<p>Shift <b>' + fdt(sh.date) + ' – ' + fdt(sh.closeAt) + '</b>' + (nz(sh.big) ? ', uang besar <b>' + rp(sh.big) + '</b>' : '') + ' akan dihapus. Gunakan ini untuk shift yang <b>dobel</b> atau salah tutup.</p>' +
+    (g.length ? '<p>Catatan uang berikut dibatalkan, saldo kembali seperti sebelum shift ini:</p><table>' + g.map(function (e) { return '<tr><td>' + esc(accName(e.acc)) + '</td><td>' + esc(e.note || '') + '</td><td class="num ' + (e.amt < 0 ? 'bad' : 'ok') + '">' + rp(e.amt) + '</td></tr>'; }).join('') + '</table>' : '<p class="mu">Shift ini tidak punya catatan uang.</p>') +
+    '<p class="mu" style="font-size:12px">Transaksi penjualan tidak ikut terhapus. Catatan asli tetap terlihat di riwayat akun dengan tanda dibatalkan.</p>' +
+    fld('Alasan', '<input id="svW" placeholder="misal: tutup shift dobel">') + '<div class="row end"><button class="btn o" data-act="closeModal">Tidak</button><button class="btn r" id="svGo">Hapus shift</button></div>');
+  $('svGo').onclick = function () { var b = this; b.disabled = true; try { L.voidShift(sh, $('svW').value.trim()).then(function () { closeModal(); toast('Shift dihapus, saldo dikembalikan'); render(); }, function (e) { b.disabled = false; toast(e.message, true); }); } catch (e) { b.disabled = false; toast(e.message, true); } };
 };
