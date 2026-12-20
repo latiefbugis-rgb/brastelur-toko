@@ -303,6 +303,25 @@ L.cashSwap = function (bankAcc, laciAcc, amt, fee, note) {
   L.audit(ops, 'Tukar tunai', accName(bankAcc) + ' → ' + accName(laciAcc), rp(amt) + (fee ? ' + jasa ' + rp(fee) : ''));
   return DB.commit(ops).then(L.afterTx);
 };
+// hapus satu barang dari nota DATA LAMA (impor / catat penjualan lama): stok & saldo memang tidak pernah berubah, jadi cukup angka notanya
+L.histItemDel = function (sid, i, why) {
+  var s = DB.get('sales', sid); if (!s || !s.hist || s.status === 'batal') throw new Error('Hanya untuk nota data lama yang belum dibatalkan');
+  if (!isBoss()) throw new Error('Hanya owner/manager');
+  var it = s.items[i]; if (!it) throw new Error('Barang tidak ditemukan');
+  if (s.items.length < 2) throw new Error('Ini barang terakhir di nota. Pakai Batalkan untuk menghapus seluruh nota.');
+  var k = s.subtotal ? (s.total - nz(s.tax)) / s.subtotal : 1, dv = r2(nz(it.sub) * k);
+  var items = s.items.filter(function (x, j) { return j !== i; });
+  var total = r2(s.total - dv), hpp = r2(nz(s.hpp) - nz(it.cost)), dueCut = Math.min(nz(s.due), dv), payCut = r2(dv - dueCut);
+  var pays = (s.pays || []).map(function (x) { return Object.assign({}, x); });
+  for (var j = pays.length - 1; j >= 0 && payCut > 0; j--) { var c = Math.min(pays[j].amt, payCut); pays[j].amt = r2(pays[j].amt - c); payCut = r2(payCut - c); }
+  pays = pays.filter(function (x) { return x.amt > 0; });
+  var ops = [{ t: 'upd', c: 'sales', id: s.id, d: { items: items, subtotal: r2(s.subtotal - nz(it.sub)), total: total, hpp: hpp, profit: r2(total - nz(s.tax) - hpp), due: r2(nz(s.due) - dueCut), paid: r2(nz(s.paid) - (dv - dueCut)), pays: pays,
+    itemDels: (s.itemDels || []).concat([{ at: Date.now(), by: ME.name || ME.email, name: it.name, qty: it.qty, unit: it.unit, sub: dv, why: why || '' }]) } }];
+  ops.push({ t: 'upd', c: 'products', id: it.pid, d: { soldQty: DB.inc(-nz(it.base)) } });
+  if (s.custId) ops.push({ t: 'upd', c: 'customers', id: s.custId, d: { spent: DB.inc(-dv), due: DB.inc(-dueCut) } });
+  L.audit(ops, 'Hapus barang nota lama', s.no, it.name + ' ' + num(it.qty) + ' ' + it.unit + ' · ' + rp(dv) + (why ? ' · ' + why : ''));
+  return DB.commit(ops).then(L.afterTx);
+};
 L.cancelSale = function (s, why) {
   if (s.status === 'batal') throw new Error('Sudah dibatalkan');
   if (nz(s.returned) > 0) throw new Error('Transaksi ini sudah ada retur. Batalkan tidak bisa, gunakan retur.');

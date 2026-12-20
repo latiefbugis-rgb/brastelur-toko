@@ -665,6 +665,13 @@ G('pinjaman', 'Uang', 'Pinjaman toko & cicilannya', 'boss', 'finance',
   '<ul><li><b>Keuangan → Pinjaman → + Terima pinjaman</b>: nama, WA, jumlah, akun tujuan, jatuh tempo. Bukan omzet.</li>' +
   '<li><b>Bayar</b>: pokok mengurangi sisa pinjaman (bukan biaya); bunga diisi terpisah dan menjadi biaya.</li>' +
   '<li>Pinjaman sebelum pakai aplikasi: <b>+ Pinjaman lama</b> (saldo tidak berubah).</li></ul>');
+G('impor-hapus', 'Uang', 'Menghapus satu barang / satu nota dari file impor penjualan lama', 'boss', 'pos',
+  '<ol><li>Buka <b>Kasir → Impor penjualan</b>. Di <b>Riwayat impor</b>, tekan <b>👁 Lihat isi</b> pada file yang dimaksud.</li>' +
+  '<li>Ketik nama barang, pelanggan, atau tanggal di kolom cari, lalu tekan notanya.</li>' +
+  '<li>Di detail nota:<ul><li>Tekan <b>🗑</b> di baris barang untuk menghapus <b>satu barang</b> saja. Isi alasan, lalu <b>Hapus barang</b>.</li>' +
+  '<li>Tekan <b>Batalkan</b> untuk menghapus <b>seluruh nota</b> (dipakai juga kalau barangnya tinggal satu).</li></ul></li></ol>' +
+  '<p>Karena ini data lama, <b>stok dan saldo tidak berubah</b> (memang tidak pernah berubah saat impor). Yang berubah: total nota, omzet, dan laba di laporan; piutang pelanggan ikut turun kalau notanya tempo. Barang yang dihapus tetap tercatat di detail nota (🗑 Barang yang dihapus) dan di log aktivitas.</p>' +
+  '<p class="mu">Kalau hampir semua isi file salah, lebih cepat pakai <b>Batalkan … transaksi</b> di riwayat impor, perbaiki filenya, lalu impor ulang.</p>');
 G('data-lama', 'Uang', 'Memasukkan transaksi yang sudah lewat', 'boss', 'pos',
   '<ul><li><b>Penjualan lama</b>: Kasir → masukkan barang → <b>Bayar → 📅 Transaksi tanggal lalu</b>. Centang "Stok & uangnya sudah termasuk stok/saldo awal" bila memang sudah: penjualan masuk laporan omzet/laba tanggal itu, tetapi <b>stok, laci, dan rekening tidak berubah</b>. Tidak dicentang = stok berkurang & uang masuk seperti penjualan biasa, hanya tanggalnya mundur.</li>' +
   '<li><b>Pembelian lama / utang lama</b>: Pembelian → isi <b>📅 Tanggal barang diterima</b> → centang "Barang ini sudah termasuk stok".</li>' +

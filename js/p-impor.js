@@ -320,9 +320,18 @@ function ijHistory() {
   return '<div class="card"><h3>Riwayat impor</h3><p class="mu">Untuk menginput ulang: batalkan impor yang salah, lalu impor lagi file yang sudah diperbaiki. Transaksi yang dibatalkan tetap tersimpan dengan status <i>batal</i> dan tidak dihitung di laporan.</p>' +
     '<div class="tw"><table><tr><th>File</th><th>Diimpor</th><th>Periode</th><th class="num">Transaksi</th><th class="num">Omzet</th><th></th></tr>' + bs.map(function (b) {
       return '<tr><td>' + esc(b.label) + '</td><td>' + (b.at ? fdate(b.at) : '-') + '</td><td>' + (b.n ? fdate(b.from) + ' – ' + fdate(b.to) : '-') + '</td><td class="num">' + b.n + (b.batal ? ' <span class="mu">(' + b.batal + ' batal)</span>' : '') + '</td><td class="num">' + rp(b.omzet) + '</td>' +
-        '<td>' + (b.n ? '<button class="btn r sm" data-act="ijUndo" data-k="' + esc(b.key) + '">Batalkan ' + b.n + ' transaksi</button>' : '<span class="tag">dibatalkan</span>') + '</td></tr>';
+        '<td>' + (b.n ? '<button class="btn o sm" data-act="ijView" data-k="' + esc(b.key) + '">👁 Lihat isi</button>' + '<button class="btn r sm" data-act="ijUndo" data-k="' + esc(b.key) + '">Batalkan ' + b.n + ' transaksi</button>' : '<span class="tag">dibatalkan</span>') + '</td></tr>';
     }).join('') + '</table></div></div>';
 }
+ACT.ijView = function (el) {
+  var k = el.dataset.k, list = sortBy(DB.all('sales').filter(function (x) { return x.imp && x.status !== 'batal' && (x.impBatch || ('n:' + (x.note || ''))) === k; }), function (x) { return x.date; });
+  modal('Isi impor (' + list.length + ' nota)', '<input type="search" id="ijvQ" placeholder="Cari barang / pelanggan / tanggal" style="margin-bottom:8px">' +
+    '<table class="stack" id="ijvT"><tr><th>Tanggal</th><th>Nota</th><th>Barang</th><th class="num">Total</th></tr>' + list.map(function (x) {
+      var its = x.items.map(function (i) { return esc(i.name) + ' ' + num(i.qty) + ' ' + esc(i.unit); }).join(', ');
+      return '<tr class="click" data-act="saleView" data-id="' + x.id + '" data-q="' + esc((fdate(x.date) + ' ' + x.no + ' ' + (x.custName || '') + ' ' + x.items.map(function (i) { return i.name; }).join(' ')).toLowerCase()) + '"><td class="stH">' + fdate(x.date) + '</td><td data-l="Nota">' + esc(x.no) + (x.custName ? '<div class="mu">' + esc(x.custName) + '</div>' : '') + '</td><td data-l="Barang">' + its + '</td><td class="num" data-l="Total">' + rp(x.total) + '</td></tr>';
+    }).join('') + '</table><p class="mu">Tekan nota untuk membuka detailnya. Di detail, 🗑 menghapus satu barang; <b>Batalkan</b> menghapus seluruh nota.</p>', true);
+  $('ijvQ').oninput = function () { var v = this.value.trim().toLowerCase(); document.querySelectorAll('#ijvT tr[data-q]').forEach(function (tr) { tr.hidden = !!v && !v.split(/\s+/).every(function (w) { return tr.dataset.q.indexOf(w) >= 0; }); }); };
+};
 ACT.ijUndo = function (el) {
   var k = el.dataset.k, list = DB.all('sales').filter(function (x) { return x.imp && x.status !== 'batal' && (x.impBatch || ('n:' + (x.note || ''))) === k; });
   if (!list.length) return;

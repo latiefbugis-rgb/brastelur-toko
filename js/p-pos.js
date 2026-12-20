@@ -465,6 +465,14 @@ function posReceivables() {
   return h + '<div class="mu">Total piutang: <b>' + rp(sum(list, function (x) { return x.due; })) + '</b></div>';
 }
 ACT.saleView = function (el) { saleDetail(el.dataset.id); };
+ACT.histItemDel = function (el) {
+  var s = DB.get('sales', el.dataset.id), it = s && s.items[+el.dataset.i]; if (!it) return;
+  modal('Hapus barang dari nota lama', '<p>Hapus <b>' + esc(it.name) + ' ' + num(it.qty) + ' ' + esc(it.unit) + '</b> (' + rp(it.sub) + ') dari nota ' + esc(s.no) + '?</p><p class="mu">Ini nota data lama (impor), jadi stok dan saldo memang tidak pernah berubah. Yang berubah: total nota, omzet, dan laba di laporan' + (s.due > 0 ? ', serta piutang pelanggan' : '') + '.</p>' +
+    fld('Alasan', '<input id="hidW" placeholder="misal: salah ketik di file">') + '<div class="row end"><button class="btn r" id="hidGo">Hapus barang</button></div>');
+  $('hidGo').onclick = function () {
+    try { L.histItemDel(s.id, +el.dataset.i, $('hidW').value.trim()).then(function () { closeModal(); toast('Barang dihapus dari nota'); saleDetail(s.id); }); } catch (e) { toast(e.message, true); }
+  };
+};
 var SPE = null;
 ACT.salePayEdit = function (el) {
   var s = DB.get('sales', el.dataset.id), e = L.salePayEditable(s); if (e) return toast(e, true);
@@ -501,8 +509,9 @@ function saleDetail(id) {
   var s = DB.get('sales', id); if (!s) return toast('Transaksi tidak ditemukan (mungkin di luar rentang data yang dimuat)', true);
   var cost = canCost(), boss = isBoss();
   var h = '<div class="row"><div><b>' + esc(s.no) + '</b> ' + saleStatus(s) + '<div class="mu">' + fdt(s.date) + ' · ' + esc(s.channel) + ' · ' + esc(s.custName || 'Umum') + (s.refName ? ' · via ' + esc(s.refName) : '') + ' · kasir ' + esc(s.byName || s.by) + '</div></div></div>';
-  h += '<div class="tw"><table style="margin-top:8px"><tr><th>Barang</th><th class="num">Jumlah</th><th class="num">Harga</th><th class="num">Subtotal</th>' + (cost ? '<th class="num">HPP</th>' : '') + '</tr>';
-  s.items.forEach(function (it) { h += '<tr><td>' + esc(it.name) + '</td><td class="num">' + num(it.qty) + ' ' + esc(it.unit) + '</td><td class="num">' + rp(it.price) + (it.disc ? '<div class="mu">-' + rp(it.disc) + '</div>' : '') + '</td><td class="num">' + rp(it.sub) + '</td>' + (cost ? '<td class="num">' + rp(it.cost) + '</td>' : '') + '</tr>'; });
+  var canDel = boss && s.hist && s.status !== 'batal' && s.items.length > 1;
+  h += '<div class="tw"><table style="margin-top:8px"><tr><th>Barang</th><th class="num">Jumlah</th><th class="num">Harga</th><th class="num">Subtotal</th>' + (cost ? '<th class="num">HPP</th>' : '') + (canDel ? '<th></th>' : '') + '</tr>';
+  s.items.forEach(function (it, ii) { h += '<tr><td>' + esc(it.name) + '</td><td class="num">' + num(it.qty) + ' ' + esc(it.unit) + '</td><td class="num">' + rp(it.price) + (it.disc ? '<div class="mu">-' + rp(it.disc) + '</div>' : '') + '</td><td class="num">' + rp(it.sub) + '</td>' + (cost ? '<td class="num">' + rp(it.cost) + '</td>' : '') + (canDel ? '<td><button class="icon" title="Hapus barang ini" data-act="histItemDel" data-id="' + s.id + '" data-i="' + ii + '">🗑</button></td>' : '') + '</tr>'; });
   h += '</table></div><table><tr><td>Total' + (s.ongTempo ? ' (termasuk ongkir ' + rp(s.ongTempo) + ')' : '') + '</td><td class="num"><b>' + rp(s.total) + '</b></td></tr>' + (cost ? '<tr><td>Laba kotor</td><td class="num">' + rp(s.profit) + '</td></tr>' : '') +
     (s.commission ? '<tr><td>Komisi ' + esc(s.refName) + '</td><td class="num">' + rp(s.commission) + '</td></tr>' : '') +
     (s.extra ? (s.extra.ongkir ? '<tr><td>Ongkir (' + (s.extra.ongkirMode === 'toko' ? (s.ongTempo ? 'pemasukan toko, ikut tagihan tempo' : 'pemasukan toko') : 'dibayar tunai ke kurir dari laci') + ')' + (s.extra.ongkirNote ? ' · ' + esc(s.extra.ongkirNote) : '') + '</td><td class="num">' + rp(s.extra.ongkir) + '</td></tr>' : '') +
@@ -510,6 +519,7 @@ function saleDetail(id) {
     salePaysShown(s).map(function (p) { return '<tr><td>' + p.m.toUpperCase() + ' → ' + esc(accName(p.acc)) + '</td><td class="num">' + rp(p.amt) + '</td></tr>'; }).join('') +
     (s.due > 0 ? '<tr><td class="warn">Sisa piutang (jatuh tempo ' + fdate(s.dueDate) + ')</td><td class="num warn">' + rp(s.due) + '</td></tr>' : '') +
     (s.returned ? '<tr><td>Diretur</td><td class="num">' + rp(s.returned) + '</td></tr>' : '') + '</table>';
+  if ((s.itemDels || []).length) h += '<div class="alert">🗑 Barang yang dihapus dari nota ini:' + s.itemDels.map(function (x) { return '<div class="mu">' + fdt(x.at) + ' oleh ' + esc(x.by) + ': ' + esc(x.name) + ' ' + num(x.qty) + ' ' + esc(x.unit) + ' (' + rp(x.sub) + ')' + (x.why ? ' · ' + esc(x.why) : '') + '</div>'; }).join('') + '</div>';
   if (s.hist) h += '<div class="alert">📅 Data lama: dicatat untuk laporan saja. Stok dan saldo tidak berubah saat dicatat. Pembayaran piutangnya mulai sekarang tetap masuk ke saldo.</div>';
   if (s.status === 'batal') h += '<div class="alert bad">Dibatalkan ' + fdt(s.cancelAt) + ' oleh ' + esc(s.cancelBy) + (s.cancelWhy ? ': ' + esc(s.cancelWhy) : '') + '</div>';
   if (s.note) h += '<p class="mu">Catatan: ' + esc(s.note) + '</p>';
