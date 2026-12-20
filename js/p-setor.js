@@ -3,6 +3,7 @@
    Saldo langsung pindah (tunai berkurang, rekening bertambah) supaya laci/kas cocok; owner tinggal cek m-banking lalu Konfirmasi atau Tolak.
    Data: catatan kas dengan atm: 'menunggu' | 'ok' | 'tolak' pada baris rekening tujuan. */
 function canAtm() { if (isBoss()) return true; var me = typeof myEmp === 'function' ? myEmp() : null; return !!(me && me.atm); }
+function canRecv() { if (isBoss()) return true; var me = typeof myEmp === 'function' ? myEmp() : null; return !!(me && me.recv); }
 function atmList() { return sortBy(DB.all('cash').filter(function (c) { return c.atm; }), function (c) { return -c.date; }); }
 function atmPending() { return atmList().filter(function (c) { return c.atm === 'menunggu'; }); }
 
@@ -37,11 +38,13 @@ L.atmNo = function (c, why) {
 
 page('setor', {
   title: 'Setor tunai', icon: '🏧', short: 'Setor',
-  top: function () { return '<button class="btn a" data-act="atmNew">+ Setor tunai</button>'; },
+  top: function () { return canAtm() ? '<button class="btn a" data-act="atmNew">+ Setor tunai</button>' : ''; },
   render: function () {
     var boss = isBoss(), pend = atmPending(), list = atmList().slice(0, 60);
     var st = function (c) { return c.atm === 'ok' ? '<span class="tag ok">Dikonfirmasi</span>' : c.atm === 'tolak' ? '<span class="tag bad">Ditolak</span>' : '<span class="tag warn">Menunggu owner</span>'; };
-    var h = '<div class="card"><p class="mu" style="margin:0">' + (boss ? 'Setoran yang dicatat petugas langsung memindahkan saldo (tunai berkurang, rekening bertambah). Cek di m-banking, lalu tekan <b>Konfirmasi</b>. Kalau uangnya tidak masuk, tekan <b>Tolak</b>: saldo dikembalikan ke akun asal.' :
+    var h = (!boss && canRecv() && typeof depPendingCard === 'function') ? depPendingCard() : '';
+    if (!boss && !canAtm()) return h + recvMine();
+    h += '<div class="card"><p class="mu" style="margin:0">' + (boss ? 'Setoran yang dicatat petugas langsung memindahkan saldo (tunai berkurang, rekening bertambah). Cek di m-banking, lalu tekan <b>Konfirmasi</b>. Kalau uangnya tidak masuk, tekan <b>Tolak</b>: saldo dikembalikan ke akun asal.' :
       'Setelah setor di ATM/teller: tekan <b>+ Setor tunai</b>, isi jumlah, foto struk, lalu simpan. Owner akan mengecek dan mengonfirmasi.') + '</p></div>';
     if (boss && pend.length) h += '<div class="card" style="border-left:4px solid var(--gold)"><h3>Menunggu konfirmasi (' + pend.length + ')</h3>' + pend.map(function (c) {
       return '<div class="row" style="border-top:1px solid var(--line);padding:8px 0;align-items:flex-start">' + (c.photo ? '<img src="' + esc(c.photo) + '" data-act="photoView" style="width:64px;height:64px;object-fit:cover;border-radius:8px;cursor:zoom-in">' : '<span class="tag bad">tanpa foto</span>') +
@@ -87,3 +90,11 @@ ACT.atmNo = function (el) {
     '<div class="row end"><button class="btn r" id="anGo">Tolak setoran</button></div>');
   $('anGo').onclick = function () { try { L.atmNo(c, $('anW').value.trim()).then(function () { closeModal(); toast('Setoran ditolak, saldo dikembalikan'); render(); }); } catch (e) { toast(e.message, true); } };
 };
+
+// riwayat setoran kasir yang diterima oleh karyawan ini (penerima setoran tanpa tugas setor ATM)
+function recvMine() {
+  var l = sortBy(DB.all('shifts').filter(function (s) { return s.recvAt && s.recvBy === ME.email; }), function (s) { return -s.recvAt; }).slice(0, 30);
+  return '<div class="card flat"><h3>Setoran kasir yang sudah saya terima</h3><div class="tw"><table class="stack"><tr><th>Diterima</th><th>Kasir</th><th>Jumlah</th></tr>' + l.map(function (s) {
+    return '<tr><td class="stH">' + fdt(s.recvAt) + '</td><td data-l="Kasir">' + esc(s.byName || '') + '</td><td class="num" data-l="Jumlah"><b>' + rp(s.recvAmt) + '</b>' + (s.recvDiff ? ' <span class="tag bad">selisih ' + rp(s.recvDiff) + '</span>' : '') + ' <a href="#" data-act="depRep" data-id="' + s.id + '" style="font-size:12px">📤 Laporan</a></td></tr>';
+  }).join('') + '</table>' + (l.length ? '' : empty('Belum ada')) + '</div></div>';
+}

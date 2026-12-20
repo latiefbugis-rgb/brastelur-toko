@@ -489,18 +489,21 @@ ACT.accRecon = function (el) {
 function depPending() { return sortBy(DB.all('shifts').filter(function (s) { return s.closed && nz(s.big) > 0 && !s.recvAt; }), function (s) { return s.closeAt; }); }
 function depTag(s) {
   if (!(nz(s.big) > 0)) return '';
-  if (!s.recvAt) return '<div><span class="tag warn">belum diterima owner</span></div>';
-  return '<div><span class="tag ' + (s.recvDiff ? 'bad' : 'ok') + '">' + (s.recvDiff ? 'diterima ' + rp(s.recvAmt) : 'diterima ✔') + '</span>' + (isBoss() ? ' <a href="#" data-act="depRep" data-id="' + s.id + '" style="font-size:12px">📤 Laporan</a>' : '') + '</div>';
+  if (!s.recvAt) return '<div><span class="tag warn">belum diterima</span></div>';
+  return '<div><span class="tag ' + (s.recvDiff ? 'bad' : 'ok') + '">' + (s.recvDiff ? 'diterima ' + rp(s.recvAmt) : 'diterima ✔') + '</span>' + (canRecv() ? ' <a href="#" data-act="depRep" data-id="' + s.id + '" style="font-size:12px">📤 Laporan</a>' : '') + '</div>';
 }
 function depPendingCard() {
-  if (!isBoss()) return '';
-  var l = depPending();
-  if (!l.length) return '<div class="card flat"><b>💵 Konfirmasi setoran kasir</b><p class="mu" style="margin:4px 0 0">Belum ada setoran yang menunggu. Setelah kasir menekan <b>Tutup shift</b> dan mengisi <b>uang besar</b> lebih dari Rp0, setorannya muncul di sini dengan tombol <b>Terima</b> untuk owner.</p></div>';
-  return '<div class="card" style="border-left:4px solid var(--gold)"><div class="row"><h3 style="flex:1;margin:0">💵 Setoran kasir menunggu diterima (' + l.length + ')</h3><a class="btn o sm" href="' + link('finance', { tab: 'cek' }) + '">🔍 Cek setoran</a></div><p class="mu">Hitung uang yang diserahkan kasir, lalu tekan <b>Terima</b>. Kalau jumlahnya beda, selisihnya tercatat.</p><table>' +
+  if (!(isBoss() || (typeof canRecv === 'function' && canRecv()))) return '';
+  var l = depPending(); if (!isBoss()) l = l.filter(function (s) { return s.by !== ME.email; });
+  if (!l.length) return '<div class="card flat"><b>💵 Konfirmasi setoran kasir</b><p class="mu" style="margin:4px 0 0">Belum ada setoran yang menunggu. Setelah kasir menekan <b>Tutup shift</b> dan mengisi <b>uang besar</b> lebih dari Rp0, setorannya muncul di sini dengan tombol <b>Terima</b> untuk owner / penerima setoran.</p></div>';
+  return '<div class="card" style="border-left:4px solid var(--gold)"><div class="row"><h3 style="flex:1;margin:0">💵 Setoran kasir menunggu diterima (' + l.length + ')</h3>' + (isBoss() ? '<a class="btn o sm" href="' + link('finance', { tab: 'cek' }) + '">🔍 Cek setoran</a>' : '') + '</div><p class="mu">Hitung uang yang diserahkan kasir, lalu tekan <b>Terima</b>. Kalau jumlahnya beda, selisihnya tercatat.</p><table>' +
     l.map(function (s) { return '<tr><td>' + esc(s.byName || s.by) + '<div class="mu">tutup ' + fdt(s.closeAt) + ' · ke ' + esc(accName(s.depositTo)) + '</div></td><td class="num"><b>' + rp(s.big) + '</b></td><td style="text-align:right"><button class="btn g sm" data-act="depRecv" data-id="' + s.id + '">✔ Terima</button></td></tr>'; }).join('') + '</table></div>';
 }
 ACT.depRecv = function (el) {
   var s = DB.get('shifts', el.dataset.id); if (!s) return;
+  if (!canRecv()) return toast('Anda belum diberi wewenang menerima setoran kasir', true);
+  if (s.recvAt) return toast('Setoran ini sudah diterima oleh ' + (s.recvByName || ''), true);
+  if (!isBoss() && s.by === ME.email) return toast('Setoran sendiri harus diterima orang lain', true);
   modal('Terima setoran dari ' + (s.byName || s.by), '<p>Menurut laporan kasir: <b>' + rp(s.big) + '</b> (uang besar shift ' + fdt(s.date) + ' – ' + ftime(s.closeAt) + ').</p>' +
     fld('Uang ini sekarang dipegang di', '<select id="drT">' + opt(accs().filter(function (a) { return a.type !== 'tertunda'; }).map(function (a) { return { v: a.id, l: a.name + (a.id === s.depositTo ? ' (tercatat saat tutup kasir)' : '') }; }), (accs().filter(function (a) { return a.type === 'kas'; })[0] || {}).id || s.depositTo) + '</select>') + '<div id="drTI" class="mu" style="font-size:12px;margin:-4px 0 8px"></div>' +
     fld('Uang yang benar-benar diterima (hitung)', '<input type="number" step="any" inputmode="numeric" id="drA" value="' + nz(s.big) + '">') + '<div id="drD"></div>' +
@@ -517,7 +520,7 @@ function depText(s) {
   var st = S(), d = nz(s.recvDiff);
   return '*SETORAN KASIR DITERIMA*\n' + st.storeName + '\n\n' +
     'Kasir: ' + (s.byName || s.by) + '\nShift: ' + fdt(s.date) + ' – ' + ftime(s.closeAt) + '\n\n' +
-    'Uang besar menurut laporan kasir: ' + rp(s.big) + '\nUang diterima owner: *' + rp(s.recvAmt) + '*\n' +
+    'Uang besar menurut laporan kasir: ' + rp(s.big) + '\nUang diterima: *' + rp(s.recvAmt) + '*\n' +
     (d ? '⚠️ Selisih: ' + rp(d) + ' (' + (d < 0 ? 'kurang' : 'lebih') + ')\n' : '✅ Cocok, tidak ada selisih\n') +
     'Disimpan di: ' + accName(s.depositTo) + '\n' + (s.recvNote ? 'Catatan: ' + s.recvNote + '\n' : '') +
     '\nDiterima oleh ' + (s.recvByName || s.recvBy || '') + ', ' + fdt(s.recvAt);

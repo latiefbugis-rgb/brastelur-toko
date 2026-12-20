@@ -614,6 +614,16 @@ G('transfer-rekening', 'Uang', 'Mentransfer uang dari rekening toko', 'boss', 'f
   '<h4>4. Untuk keperluan pribadi owner</h4><p><b>− Ambil pribadi</b> → Dibayar dari: <b>BRI Toko</b>. Muncul di <b>Ringkasan laba</b> pada baris "Diambil pribadi owner: uang".</p>' +
   '<h4>5. Cicilan pinjaman toko</h4><p><b>Keuangan → Pinjaman</b> → pilih pinjaman → bayar dari BRI Toko.</p>' +
   '<p class="mu">Biaya admin transfer dicatat terpisah lewat <b>− Pengeluaran operasional</b>, kategori <b>Lain-lain</b>, keterangan "biaya admin bank". Setelah dicatat, saldo BRI Toko berkurang dan transaksinya muncul di <b>Riwayat</b> akun itu.</p>');
+G('penerima-setoran', 'Uang', 'Penerima setoran kasir: karyawan menerima uang besar dari kasir', 'all', 'setor',
+  '<p>Owner bisa memberi wewenang ke karyawan tertentu untuk <b>menerima uang besar dari kasir</b> saat tutup shift, misalnya saat owner tidak di toko. Tombol <b>Terima</b> menjadi tanda uangnya sudah diserahkan.</p>' +
+  '<h4>Owner: memberi wewenang</h4><ol><li>Buka <b>Karyawan</b> → <b>Ubah</b> pada karyawan itu (email loginnya harus terisi).</li><li>Centang <b>💵 Penerima setoran kasir</b> → <b>Simpan</b>.</li></ol>' +
+  '<p>Karyawan itu sekarang punya menu <b>🏧 Setor</b> (angka merah = setoran yang menunggu diterima).</p>' +
+  '<h4>Penerima: menerima uang dari kasir</h4><ol><li>Kasir menekan <b>Tutup shift</b> dan mengisi <b>uang besar</b>.</li><li>Buka menu <b>Setor</b>. Di kartu <b>Setoran kasir menunggu diterima</b>, tekan <b>✔ Terima</b> pada nama kasir.</li>' +
+  '<li><b>Hitung uangnya di depan kasir.</b> Isi <b>Uang yang benar-benar diterima</b>. Kalau beda, aplikasi menampilkan selisihnya.</li>' +
+  '<li>Pilih <b>Uang ini sekarang dipegang di</b> (biasanya Kas Owner), isi catatan kalau ada selisih, lalu <b>Simpan</b>.</li><li>Kirim <b>laporan setoran diterima</b> ke grup WhatsApp.</li></ol>' +
+  '<h4>Aturan</h4><ul><li>Setoran shift sendiri tidak bisa diterima sendiri. Harus orang lain.</li><li>Satu setoran hanya bisa diterima satu kali.</li><li>Nama penerima tercatat di laporan dan di <b>Keuangan → Cek setoran</b>, jadi owner tetap bisa memeriksa.</li>' +
+  '<li>Selisih dicatat sebagai koreksi. Owner menindaklanjuti kalau ada kekurangan.</li></ul>'
+);
 G('petugas-setor', 'Uang', 'Petugas setor tunai: karyawan setor ke rekening, owner konfirmasi', 'all', 'setor',
   '<p>📷 <a href="img/tutorial-setor-tunai.png" target="_blank" rel="noopener"><b>Buka gambar tutorial setor tunai</b></a> — tekan lama gambarnya untuk menyimpan, lalu kirim ke grup WhatsApp.</p>' +
   '<h4>Owner: menugaskan petugas</h4><ol><li>Buka <b>Karyawan</b> → tekan <b>Ubah</b> pada karyawan yang ditugaskan (email loginnya harus terisi).</li><li>Centang <b>🏧 Petugas setor tunai</b>, lalu <b>Simpan</b>.</li></ol>' +

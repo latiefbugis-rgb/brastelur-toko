@@ -8,6 +8,7 @@ function navBadges() {
   var kb = DB.all('kasbon').filter(function (k) { return k.status === 'menunggu'; }).length;
   if (kb && isBoss()) b.kasbon = kb;
   if (isBoss() && typeof atmPending === 'function') { var atp = atmPending().length; if (atp) b.setor = atp; }
+  else if (typeof canRecv === 'function' && canRecv() && typeof depPending === 'function') { var rcp = depPending().filter(function (s) { return s.by !== ME.email; }).length; if (rcp) b.setor = rcp; }
   var tchk = DB.all('tasks').filter(function (t) { var st = taskStamp(t, dk(Date.now())); return st && !(st.review && st.review.ok); }).length;
   if (tchk && isBoss()) b.control = tchk;
   if (isStaffMode()) { var me = myEmp(), redo = DB.all('tasks').filter(function (t) { return (!t.emp || (me && t.emp === me.id)) && !taskStamp(t, dk(Date.now())); }).length; if (redo) b.mytasks = redo; }

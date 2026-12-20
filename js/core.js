@@ -259,7 +259,7 @@ function isBoss() { return ME.role === 'owner' || ME.role === 'manager'; }
 function can(mod) {
   if (ME.role === 'owner' || mod === 'panduan') return true;
   if (mod === 'settings') return false;
-  if (mod === 'setor') return typeof canAtm === 'function' && canAtm();
+  if (mod === 'setor') return typeof canAtm === 'function' && (canAtm() || canRecv());
   var r = S().roles[ME.role]; return !!(r && r.mods.indexOf(mod) >= 0);
 }
 function canCost() { return ME.role === 'owner' || !!(S().roles[ME.role] || {}).cost; }
