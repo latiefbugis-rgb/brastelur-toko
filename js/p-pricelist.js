@@ -39,6 +39,10 @@ function plText(c) {
   return t.trim();
 }
 function posPricelist(q) {
+  var sw = '<div class="row" style="gap:6px;margin-bottom:10px"><a class="btn ' + (q.v === 'tabel' ? 'o' : 'g') + ' sm" href="' + link('pos', { tab: 'pricelist' }) + '">📋 Susun pricelist</a><a class="btn ' + (q.v === 'tabel' ? 'g' : 'o') + ' sm" href="' + link('pos', { tab: 'pricelist', v: 'tabel' }) + '">📊 Tabel harga & stok</a></div>';
+  return sw + (q.v === 'tabel' ? ptTable(q) : plBuilder(q));
+}
+function plBuilder(q) {
   var c = plCfg(), ps = plProducts(), cats = {};
   ps.forEach(function (p) { cats[p.cat || 'Lainnya'] = (cats[p.cat || 'Lainnya'] || 0) + 1; });
   var custs = sortBy(DB.all('customers').filter(function (x) { return x.wa || x.phone; }), function (x) { return x.name || ''; });
@@ -84,3 +88,55 @@ ACT.plCopy = function () {
   (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('Pricelist disalin'); }, function () { $('plOut').select(); document.execCommand('copy'); toast('Pricelist disalin'); });
 };
 ACT.plPrint = function () { printHTML('<div class="receipt w' + (S().printWidth || '58') + '" style="white-space:pre-wrap">' + esc($('plOut').value.replace(/[*_]/g, '')) + '</div>'); };
+
+/* ---------- Tabel harga & stok: per kategori → per ukuran (satuan jual), harga termahal ke termurah ---------- */
+var PT_ORDER = ['karung', 'sak', 'dus', 'pak', 'rak', 'kg', 'liter', 'ltr', 'pcs', 'butir'];
+function ptRows(q) {
+  var tier = q.t || 'retail', rows = [];
+  plProducts().forEach(function (p) {
+    var cat = p.cat || 'Lainnya'; if (q.c && q.c !== cat) return;
+    saleUnits(p).forEach(function (u) {
+      var un = String(u.n || '').toLowerCase(); if (q.u && q.u !== un) return;
+      var pr = Math.round(priceOf(p, u.n, tier)); if (!pr) return;
+      var st = Math.floor(nz(p.stock) / (nz(u.f) || 1) + 1e-9);
+      if (q.h && st <= 0) return;
+      rows.push({ p: p, cat: cat, u: u, un: un, price: pr, st: st });
+    });
+  });
+  var uo = function (n) { var i = PT_ORDER.indexOf(n); return i < 0 ? 50 : i; };
+  return rows.sort(function (a, b) { return a.cat < b.cat ? -1 : a.cat > b.cat ? 1 : uo(a.un) - uo(b.un) || (a.un < b.un ? -1 : a.un > b.un ? 1 : 0) || b.price - a.price || (a.p.name < b.p.name ? -1 : 1); });
+}
+function ptStock(r) { return r.st <= 0 ? '<span class="tag bad">HABIS</span>' : isBoss() ? '<b>' + num(r.st) + '</b> ' + esc(r.u.n) : '<span class="tag ok">tersedia</span>'; }
+function ptTable(q) {
+  var all = plProducts(), cats = {}, units = {};
+  all.forEach(function (p) { cats[p.cat || 'Lainnya'] = 1; saleUnits(p).forEach(function (u) { units[String(u.n || '').toLowerCase()] = 1; }); });
+  var rows = ptRows(q), sel = function (k, list, v) { return '<select data-ch="ptF" data-k="' + k + '">' + opt(list, v || '') + '</select>'; };
+  var h = '<div class="card"><div class="fr">' +
+    fld('Kategori', sel('c', [{ v: '', l: 'Semua kategori' }].concat(Object.keys(cats).sort().map(function (k) { return { v: k, l: k }; })), q.c)) +
+    fld('Ukuran / satuan', sel('u', [{ v: '', l: 'Semua ukuran' }].concat(Object.keys(units).sort(function (a, b) { var x = PT_ORDER.indexOf(a), y = PT_ORDER.indexOf(b); return (x < 0 ? 50 : x) - (y < 0 ? 50 : y) || (a < b ? -1 : 1); }).map(function (k) { return { v: k, l: k }; })), q.u)) +
+    fld('Jenis harga', sel('t', PL_TIERS.map(function (t) { return { v: t[0], l: t[1] }; }), q.t || 'retail')) + '</div>' +
+    '<label class="check"><input type="checkbox" data-ch="ptF" data-k="h"' + (q.h ? ' checked' : '') + '> Hanya yang ready (sembunyikan yang habis)</label>' +
+    '<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn o sm" data-act="ptCopy">📋 Salin</button><button class="btn o sm" data-act="ptWa">💬 WhatsApp</button><button class="btn o sm" data-act="ptPrint">🖨 Cetak</button></div>' +
+    '<p class="mu" style="margin:6px 0 0">Dikelompokkan per kategori lalu per ukuran, harga dari yang <b>termahal ke termurah</b>. Stok ready dihitung dalam satuan baris itu' + (isBoss() ? '' : ' (karyawan melihat tanda tersedia saja)') + '.</p></div>';
+  if (!rows.length) return h + '<div class="card">' + empty('Tidak ada produk') + '</div>';
+  var cat = null, un = null, body = '';
+  rows.forEach(function (r) {
+    if (r.cat !== cat) { if (cat !== null) body += '</table></div></div>'; cat = r.cat; un = null; body += '<div class="card flat"><h3 style="margin:0;padding:10px 12px 6px">' + esc(cat) + '</h3><div class="tw"><table>'; }
+    if (r.un !== un) { un = r.un; body += '<tr><th colspan="2" style="background:var(--soft,#eef5f0)">Per ' + esc(r.u.n) + '</th><th class="num" style="background:var(--soft,#eef5f0)">Stok ready</th></tr>'; }
+    body += '<tr' + (r.st <= 0 ? ' style="opacity:.6"' : '') + '><td>' + esc(r.p.name) + '</td><td class="num"><b>' + rp(r.price) + '</b></td><td class="num">' + ptStock(r) + '</td></tr>';
+  });
+  return h + body + '</table></div></div>';
+}
+function ptText(q) {
+  var rows = ptRows(q), t = '*Daftar Harga ' + (S().storeName || '') + '*\n' + fdate(Date.now()) + (q.t && q.t !== 'retail' ? ' · ' + (PL_TIERS.filter(function (x) { return x[0] === q.t; })[0] || [])[1] : '') + '\n', cat = null, un = null;
+  rows.forEach(function (r) {
+    if (r.cat !== cat) { cat = r.cat; un = null; t += '\n*' + cat.toUpperCase() + '*\n'; }
+    if (r.un !== un) { un = r.un; t += '_Per ' + r.u.n + '_\n'; }
+    t += '• ' + r.p.name + ': Rp' + num(r.price, 0) + (r.st <= 0 ? ' ❌ HABIS' : isBoss() ? ' (stok ' + num(r.st) + ' ' + r.u.n + ')' : ' ✅') + '\n';
+  });
+  return t.trim();
+}
+ACT.ptF = function (el) { var q = Object.assign({}, CUR.q, { tab: 'pricelist', v: 'tabel' }); var v = el.type === 'checkbox' ? (el.checked ? '1' : '') : el.value; if (v) q[el.dataset.k] = v; else delete q[el.dataset.k]; go(link('pos', q)); };
+ACT.ptCopy = function () { var t = ptText(CUR.q); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('Tabel harga disalin'); }, function () { toast('Gagal menyalin', true); }); };
+ACT.ptWa = function () { window.open(waShare(ptText(CUR.q)), '_blank'); };
+ACT.ptPrint = function () { printHTML('<div class="receipt w' + (S().printWidth || '58') + '" style="white-space:pre-wrap">' + esc(ptText(CUR.q).replace(/[*_]/g, '')) + '</div>'); };
