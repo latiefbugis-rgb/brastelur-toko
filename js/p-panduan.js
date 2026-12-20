@@ -616,11 +616,11 @@ G('transfer-rekening', 'Uang', 'Mentransfer uang dari rekening toko', 'boss', 'f
   '<p class="mu">Biaya admin transfer dicatat terpisah lewat <b>− Pengeluaran operasional</b>, kategori <b>Lain-lain</b>, keterangan "biaya admin bank". Setelah dicatat, saldo BRI Toko berkurang dan transaksinya muncul di <b>Riwayat</b> akun itu.</p>');
 G('penerima-setoran', 'Uang', 'Penerima setoran kasir: karyawan menerima uang besar dari kasir', 'all', 'setor',
   '<p>Owner bisa memberi wewenang ke karyawan tertentu untuk <b>menerima uang besar dari kasir</b> saat tutup shift, misalnya saat owner tidak di toko. Tombol <b>Terima</b> menjadi tanda uangnya sudah diserahkan.</p>' +
-  '<h4>Owner: memberi wewenang</h4><ol><li>Buka <b>Karyawan</b> → <b>Ubah</b> pada karyawan itu (email loginnya harus terisi).</li><li>Centang <b>💵 Penerima setoran kasir</b> → <b>Simpan</b>.</li></ol>' +
+  '<h4>Owner: memberi wewenang</h4><ol><li>Buka <b>Karyawan</b> → <b>Ubah</b> pada karyawan itu (email loginnya harus terisi).</li><li>Centang <b>💵 Penerima setoran kasir</b> → <b>Simpan</b>.</li></ol><p>Karyawan yang dicentang <b>🏧 Petugas setor tunai</b> otomatis juga boleh menerima setoran kasir.</p>' +
   '<p>Karyawan itu sekarang punya menu <b>🏧 Setor</b> (angka merah = setoran yang menunggu diterima).</p>' +
   '<h4>Penerima: menerima uang dari kasir</h4><ol><li>Kasir menekan <b>Tutup shift</b> dan mengisi <b>uang besar</b>.</li><li>Buka menu <b>Setor</b>. Di kartu <b>Setoran kasir menunggu diterima</b>, tekan <b>✔ Terima</b> pada nama kasir.</li>' +
   '<li><b>Hitung uangnya di depan kasir.</b> Isi <b>Uang yang benar-benar diterima</b>. Kalau beda, aplikasi menampilkan selisihnya.</li>' +
-  '<li>Pilih <b>Uang ini sekarang dipegang di</b> (biasanya Kas Owner), isi catatan kalau ada selisih, lalu <b>Simpan</b>.</li><li>Kirim <b>laporan setoran diterima</b> ke grup WhatsApp.</li></ol>' +
+  '<li>Uang yang dipegang penerima otomatis dicatat sebagai <b>Kas Owner</b>. Isi catatan kalau ada selisih, lalu <b>Simpan</b>.</li><li>Kirim <b>laporan setoran diterima</b> ke grup WhatsApp.</li></ol>' +
   '<h4>Aturan</h4><ul><li>Setoran shift sendiri tidak bisa diterima sendiri. Harus orang lain.</li><li>Satu setoran hanya bisa diterima satu kali.</li><li>Nama penerima tercatat di laporan dan di <b>Keuangan → Cek setoran</b>, jadi owner tetap bisa memeriksa.</li>' +
   '<li>Selisih dicatat sebagai koreksi. Owner menindaklanjuti kalau ada kekurangan.</li></ul>'
 );
@@ -629,9 +629,10 @@ G('petugas-setor', 'Uang', 'Petugas setor tunai: karyawan setor ke rekening, own
   '<h4>Owner: menugaskan petugas</h4><ol><li>Buka <b>Karyawan</b> → tekan <b>Ubah</b> pada karyawan yang ditugaskan (email loginnya harus terisi).</li><li>Centang <b>🏧 Petugas setor tunai</b>, lalu <b>Simpan</b>.</li></ol>' +
   '<p>Karyawan itu sekarang punya menu <b>🏧 Setor</b>. Karyawan lain tidak.</p>' +
   '<h4>Petugas: mencatat setoran</h4><ol><li>Setor uang di ATM setor tunai / teller.</li><li>Buka menu <b>Setor</b> → <b>+ Setor tunai</b>.</li>' +
-  '<li>Pilih <b>Uang tunai dari</b> (Kas Owner atau Laci Kasir) dan <b>Ke rekening</b>. Isi jumlah dan biaya admin kalau ada.</li>' +
-  '<li><b>Foto struk ATM / slip setoran</b> (wajib), lalu <b>Simpan</b>.</li><li>Kirim laporan yang muncul ke grup WhatsApp beserta foto struknya.</li></ol>' +
+  '<li>Pilih <b>Uang tunai dari</b> (Kas Owner atau Laci Kasir) dan <b>Ke rekening</b>. Isi <b>nominal per struk</b> dan total biaya admin kalau ada.</li>' +
+  '<li><b>Foto semua struk</b> dalam satu foto (wajib), lalu <b>Simpan</b>.</li><li>Kirim laporan yang muncul ke grup WhatsApp beserta foto struknya.</li></ol>' +
   '<p>Saldo langsung pindah: uang tunai berkurang, rekening bertambah. Statusnya <b>Menunggu owner</b>.</p>' +
+  '<h4>Setor lebih dari sekali</h4><p>Kalau uangnya disetor beberapa kali (misal ATM membatasi jumlah per setoran), cukup <b>satu kali input</b>: foto semua struk dalam <b>satu foto</b>, lalu isi nominal tiap struk dengan tombol <b>+ Tambah struk</b>. Totalnya dihitung otomatis dan laporan WA mencantumkan rincian per struk.</p>' +
   '<h4>Owner: konfirmasi</h4><ol><li>Di Dashboard muncul pemberitahuan <b>🏧 setor tunai menunggu konfirmasi</b>, dan menu <b>Setor</b> diberi angka.</li>' +
   '<li>Buka <b>Setor</b>, lihat foto struknya, lalu cocokkan dengan mutasi di m-banking.</li>' +
   '<li>Kalau uangnya sudah masuk: <b>✔ Konfirmasi</b>. Kalau tidak ada di mutasi: <b>Tolak</b> dan isi alasan. Saldo rekening dikurangi lagi dan uang tunai dikembalikan ke akun asal, lalu tanyakan ke petugas.</li></ol>' +

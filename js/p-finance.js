@@ -505,10 +505,11 @@ ACT.depRecv = function (el) {
   if (s.recvAt) return toast('Setoran ini sudah diterima oleh ' + (s.recvByName || ''), true);
   if (!isBoss() && s.by === ME.email) return toast('Setoran sendiri harus diterima orang lain', true);
   modal('Terima setoran dari ' + (s.byName || s.by), '<p>Menurut laporan kasir: <b>' + rp(s.big) + '</b> (uang besar shift ' + fdt(s.date) + ' – ' + ftime(s.closeAt) + ').</p>' +
-    fld('Uang ini sekarang dipegang di', '<select id="drT">' + opt(accs().filter(function (a) { return a.type !== 'tertunda'; }).map(function (a) { return { v: a.id, l: a.name + (a.id === s.depositTo ? ' (tercatat saat tutup kasir)' : '') }; }), (accs().filter(function (a) { return a.type === 'kas'; })[0] || {}).id || s.depositTo) + '</select>') + '<div id="drTI" class="mu" style="font-size:12px;margin:-4px 0 8px"></div>' +
+    fld('Uang ini sekarang dipegang di', '<select id="drT"' + (isBoss() ? '' : ' disabled') + '>' + opt(accs().filter(function (a) { return a.type !== 'tertunda'; }).map(function (a) { return { v: a.id, l: a.name + (a.id === s.depositTo ? ' (tercatat saat tutup kasir)' : '') }; }), (accs().filter(function (a) { return a.type === 'kas'; })[0] || {}).id || s.depositTo) + '</select>') + '<div id="drTI" class="mu" style="font-size:12px;margin:-4px 0 8px"></div>' +
     fld('Uang yang benar-benar diterima (hitung)', '<input type="number" step="any" inputmode="numeric" id="drA" value="' + nz(s.big) + '">') + '<div id="drD"></div>' +
     fld('Catatan', '<input id="drN" placeholder="misal: kurang 1 lembar 50rb">') + '<div class="row end"><button class="btn o" data-act="closeModal">Batal</button><button class="btn g" id="drGo">Simpan</button></div>');
   var upd = function () { var d = nz($('drA').value) - nz(s.big); $('drD').innerHTML = $('drA').value === '' ? '' : d ? '<div class="alert ' + (d < 0 ? 'bad' : '') + '">Selisih <b>' + rp(d) + '</b> (' + (d < 0 ? 'kurang' : 'lebih') + '). Dicatat sebagai koreksi di ' + esc(accName($('drT').value)) + '.</div>' : '<div class="alert ok">Cocok ✔</div>';
+    if (!isBoss()) { $('drTI').innerHTML = 'Uang yang dipegang petugas dicatat sebagai <b>' + esc(accName($('drT').value)) + '</b>.'; return; }
     $('drTI').innerHTML = $('drT').value !== s.depositTo ? 'Saat tutup kasir tercatat ke <b>' + esc(accName(s.depositTo)) + '</b>. ' + rp(s.big) + ' akan dipindah ke <b>' + esc(accName($('drT').value)) + '</b>.' : 'Tetap di ' + esc(accName(s.depositTo)) + ' (pilih ini kalau uangnya memang sudah disetor ke sana).'; };
   $('drA').oninput = upd; $('drT').onchange = upd; upd();
   $('drGo').onclick = function () { if ($('drA').value === '') return toast('Isi jumlah yang diterima', true);
@@ -551,7 +552,7 @@ ACT.atmDeposit = function () {
   };
 };
 function atmReport(x) {
-  var txt = '*🏧 LAPORAN SETOR TUNAI*\n' + S().storeName + '\n' + fdt(x.date) + '\n\nDari: ' + accName(x.from) + '\nKe rekening: ' + accName(x.to) + '\nJumlah disetor: *' + rp(x.amt) + '*' +
+  var txt = '*🏧 LAPORAN SETOR TUNAI*\n' + S().storeName + '\n' + fdt(x.date) + '\n\nDari: ' + accName(x.from) + '\nKe rekening: ' + accName(x.to) + (x.parts && x.parts.length > 1 ? '\n\nRincian per struk:\n' + x.parts.map(function (v, i) { return (i + 1) + '. ' + rp(v); }).join('\n') + '\n\nTotal disetor: *' + rp(x.amt) + '*' : '\nJumlah disetor: *' + rp(x.amt) + '*') +
     (x.fee ? '\nBiaya admin: ' + rp(x.fee) + '\nMasuk rekening: *' + rp(x.amt - x.fee) + '*' : '') + (x.note ? '\nKeterangan: ' + x.note : '') +
     '\n\nSaldo sekarang (aplikasi):\n• ' + accName(x.from) + ': ' + rp((DB.get('accounts', x.from) || {}).balance) + '\n• ' + accName(x.to) + ': ' + rp((DB.get('accounts', x.to) || {}).balance) + '\n\nDicatat oleh: ' + (ME.name || ME.email);
   modal('🏧 Laporan setor tunai', '<p class="mu">Kirim ke grup WhatsApp sebagai bukti. Sertakan juga foto struk ATM / slip setoran di grup.</p><textarea id="atX" rows="12" style="width:100%">' + esc(txt) + '</textarea>' +
@@ -564,5 +565,5 @@ ACT.atmRep = function (el) {
   var c = DB.get('cash', el.dataset.id), g = DB.all('cash').filter(function (x) { return x.ref && x.ref === c.ref; });
   var out = g.filter(function (x) { return x.kind === 'transfer' && x.amt < 0; })[0], inn = g.filter(function (x) { return x.kind === 'transfer' && x.amt > 0; })[0], fee = g.filter(function (x) { return x.kind === 'biaya'; })[0];
   if (!out || !inn) return toast('Data setor tunai tidak lengkap', true);
-  atmReport({ from: out.acc, to: inn.acc, amt: inn.amt, fee: fee ? -fee.amt : 0, note: (inn.note.split(' · ')[1] || ''), date: inn.date });
+  atmReport({ from: out.acc, to: inn.acc, amt: inn.amt, parts: inn.atmParts, fee: fee ? -fee.amt : 0, note: (inn.note.split(' · ')[1] || ''), date: inn.date });
 };
