@@ -210,7 +210,7 @@ var MODULES = [
    - Karyawan: tampilan sederhana khusus kasir (POS), tugas, SOP, dan checklist. */
 var ROLE_NAMES = { owner: 'Owner', manager: 'Manager', karyawan: 'Karyawan' };
 function normRole(r) { return r === 'owner' ? 'owner' : (r === 'manager' || r === 'admin' || r === 'keuangan') ? 'manager' : r ? 'karyawan' : ''; }
-var DEFAULT_SETTINGS = {
+var DEFAULT_SETTINGS = { orderTpl: 'Assalamualaikum {nama}, {toko} ingin memesan{no}:\n{daftar}\n\nMohon info ketersediaan & total harganya. Terima kasih 🙏',
   storeName: window.NAMA_TOKO || 'BRAS TELUR', address: '', phone: '', receiptFooter: 'Terima kasih sudah berbelanja 🙏',
   taxRate: 0, taxName: 'PPN',
   prefix: { sale: 'PJ', purchase: 'PB', po: 'PO', ret: 'RT', repack: 'KM' },

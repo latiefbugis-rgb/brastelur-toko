@@ -246,6 +246,7 @@ G('salah-ambil', 'Kasir', 'Salah ambil barang (tercatat A, diberikan B)', 'all',
   '<p><b>Supaya jarang terjadi</b></p><ul><li>Bedakan produk yang mirip dengan <b>kode kasir</b> (TRB, TRS) atau foto produk.</li>' +
   '<li>Biasakan mencocokkan isi keranjang dengan barang yang diserahkan sebelum menekan <b>Bayar</b>.</li></ul>');
 G('ubah-po', 'Barang', 'Mengubah Purchase Order (PO) & mengirimnya ke supplier', 'all', 'purchases',
+  '<p>✏️ <b>Mengubah kalimat pesanan:</b> tekan <b>✏️ Atur kalimat</b> (di Rencana pesan atau di jendela Kirim PO). Pakai kode <b>{nama}</b> (nama kontak supplier), <b>{toko}</b>, <b>{daftar}</b> (daftar barang, wajib ada), <b>{no}</b> (nomor PO) dan <b>{tanggal}</b>. Contoh hasilnya langsung terlihat. Tekan <b>Kembalikan bawaan</b> untuk kalimat awal.</p>' +
   '<ol><li>Buka <b>Pembelian & Supplier → Purchase Order</b>.</li>' +
   '<li>Tekan <b>✏️ Ubah</b> pada PO: tambah/hapus barang atau ubah jumlahnya, lalu tekan <b>Simpan perubahan PO ✔</b>.</li>' +
   '<li>Setelah tersimpan, muncul jendela <b>Kirim ke supplier</b> berisi pesanan (tanpa harga). Edit kalau perlu, lalu tekan <b>💬 Kirim ke [nama supplier]</b> atau <b>📋 Salin</b>.</li>' +

@@ -44,7 +44,7 @@ function puPlan(q) {
       (cost ? '<td class="num" data-l="Harga terakhir">' + (pr ? rp(pr) + '<div class="mu" style="font-size:12px">/' + esc(r.u.n) + '</div>' : '–') + '</td><td class="num plSub" data-l="Subtotal" data-pr="' + pr + '">' + rp(nz(q0) * pr) + '</td>' : '') + '</tr>';
   });
   h += '</table></div>' + (cost ? '<div class="row end" style="margin-top:8px"><span>Perkiraan total: <b id="plTot">' + rp(sum(rows, function (r) { return nz(PL.qty[r.p.id] != null ? PL.qty[r.p.id] : r.sug) * r.price * r.u.f; })) + '</b></span></div>' : '') +
-    '<div class="row end" style="flex-wrap:wrap;margin-top:8px"><button class="btn o" data-act="plReset">↺ Pakai saran</button><button class="btn o" data-act="plCopy">📋 Salin pesanan</button>' +
+    '<div class="row end" style="flex-wrap:wrap;margin-top:8px"><button class="btn o" data-act="plReset">↺ Pakai saran</button><button class="btn o" data-act="plCopy">📋 Salin pesanan</button><button class="btn o" data-act="orderTplEdit">✏️ Atur kalimat</button>' +
     (sup.wa ? '<button class="btn o" data-act="plWa">💬 Kirim ke ' + esc(sup.name) + '</button>' : '<button class="btn o" data-act="plWa">💬 Kirim ke WhatsApp</button>') +
     (isBoss() ? '<button class="btn" data-act="plPO">Buat Purchase Order →</button>' : '') + '</div>' +
     '<p class="mu" style="font-size:12px;margin:8px 0 0">Jumlah "Pesan" bisa diubah. Produk dengan jumlah 0 tidak ikut dipesan. Harga terakhir &amp; perkiraan total hanya untuk gambaran modal: tidak ikut pesan WA dan PO, harga diisi saat barang datang. Penjualan dihitung dari semua nota (kecuali dibatalkan), termasuk penjualan satuan kecil (kg, liter, butir) yang diambil dari satuan besar.</p></div>';
@@ -67,7 +67,7 @@ function plItems() {
 }
 function plText() {
   var sup = DB.get('suppliers', CUR.q.s) || {}, it = plItems();
-  return 'Assalamualaikum ' + (sup.contact || sup.name || '') + ', ' + S().storeName + ' ingin memesan:\n' + it.map(function (x) { return '- ' + x.r.p.name + ': ' + num(x.qty) + ' ' + x.r.u.n; }).join('\n') + '\n\nMohon info ketersediaan & total harganya. Terima kasih 🙏';
+  return orderMsg(sup, it.map(function (x) { return { name: x.r.p.name, qty: x.qty, unit: x.r.u.n }; }), '');
 }
 ACT.plCopy = function () {
   if (!plItems().length) return toast('Belum ada jumlah pesanan', true);
@@ -84,4 +84,23 @@ ACT.plPO = function () {
   PU = { id: '', supId: CUR.q.s, _noPrice: true, items: it.map(function (x) { return { pid: x.r.p.id, unit: x.r.u.n, qty: x.qty, price: '', exp: '' }; }), extra: {}, disc: 0, note: 'Dari rencana pesan (' + (CUR.q.d || 7) + ' hari)', payAmt: 0, payAcc: accFor('transfer'), dueDate: '' };
   puForm();
   toast('Harga dikosongkan karena bisa berubah. Tekan "Simpan sebagai PO". Saat barang datang: PO → Terima barang, lalu isi harga sesuai nota.');
+};
+
+// kalimat pesanan ke supplier (bisa diatur): {nama} {toko} {daftar} {no} {tanggal}
+function orderMsg(sup, items, no) {
+  var st = S(), t = String(st.orderTpl || DEFAULT_SETTINGS.orderTpl);
+  var daftar = items.map(function (x) { return '- ' + x.name + ': ' + num(x.qty) + ' ' + x.unit; }).join('\n');
+  return t.replace(/\{nama\}/g, (sup && (sup.contact || sup.name)) || '').replace(/\{toko\}/g, st.storeName || '').replace(/\{daftar\}/g, daftar)
+    .replace(/\{no\}/g, no ? ' (' + no + ')' : '').replace(/\{tanggal\}/g, fdate(Date.now())).replace(/ ,/g, ',');
+}
+ACT.orderTplEdit = function () {
+  var ex = orderMsg({ name: 'Pak Aan' }, [{ name: 'Santap 25', qty: 10, unit: 'karung' }, { name: 'Santap 5 kg', qty: 20, unit: 'karung' }], 'PO-001');
+  modal('✏️ Kalimat pesanan ke supplier', '<p class="mu">Dipakai untuk <b>Salin pesanan</b>, <b>Kirim ke supplier</b> (Rencana pesan) dan <b>Kirim PO</b>. Kode yang bisa dipakai:</p>' +
+    '<ul class="mu" style="margin-top:0"><li><b>{nama}</b> = nama kontak / supplier</li><li><b>{toko}</b> = nama toko</li><li><b>{daftar}</b> = daftar barang & jumlah (wajib)</li><li><b>{no}</b> = nomor PO (kosong di Rencana pesan)</li><li><b>{tanggal}</b> = tanggal hari ini</li></ul>' +
+    '<textarea id="otT" rows="7" style="width:100%">' + esc(S().orderTpl) + '</textarea><p class="mu" style="margin:8px 0 4px">Contoh hasil:</p><pre id="otP" style="white-space:pre-wrap;background:#f5faf7;padding:10px;border-radius:8px;font-size:13px">' + esc(ex) + '</pre>' +
+    '<div class="row end"><button class="btn o" id="otD">Kembalikan bawaan</button><button class="btn o" data-act="closeModal">Batal</button><button class="btn g" id="otGo">Simpan</button></div>');
+  var prev = function () { var t = $('otT').value; $('otP').textContent = t.replace(/\{nama\}/g, 'Pak Aan').replace(/\{toko\}/g, S().storeName || '').replace(/\{daftar\}/g, '- Santap 25: 10 karung\n- Santap 5 kg: 20 karung').replace(/\{no\}/g, ' (PO-001)').replace(/\{tanggal\}/g, fdate(Date.now())); };
+  $('otT').oninput = prev; prev();
+  $('otD').onclick = function () { $('otT').value = DEFAULT_SETTINGS.orderTpl; prev(); };
+  $('otGo').onclick = function () { var t = $('otT').value; if (t.indexOf('{daftar}') < 0) return toast('Kalimat harus memuat {daftar}', true); DB.commit([{ t: 'upd', c: 'settings', id: 'main', d: { orderTpl: t } }]).then(function () { closeModal(); toast('Kalimat pesanan disimpan'); render(); }); };
 };

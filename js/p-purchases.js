@@ -41,14 +41,14 @@ function puPO() {
   return h + '</table>' + (list.length ? '' : empty('Tidak ada PO terbuka. Buat lewat "+ Pembelian" → Simpan sebagai PO.')) + '</div></div>';
 }
 function poText(p) {
-  return 'Assalamualaikum, ' + S().storeName + ' ingin memesan (' + p.no + '):\n' + p.items.map(function (i) { return '- ' + i.name + ': ' + num(i.qty) + ' ' + i.unit; }).join('\n') + '\n\nMohon info ketersediaan & total harganya. Terima kasih 🙏';
+  return orderMsg(DB.get('suppliers', p.supId) || { name: p.supName }, p.items.map(function (i) { return { name: i.name, qty: i.qty, unit: i.unit }; }), p.no);
 }
 function poSend(id, fresh) {
   var p = DB.get('purchases', id); if (!p) return;
   var s = DB.get('suppliers', p.supId), wa = s && (s.wa || s.phone);
   modal('💬 Kirim ' + esc(p.no) + ' ke supplier', (fresh ? '<p class="mu">PO tersimpan. Kirim pesanan ini ke supplier?</p>' : '') + '<p class="mu">Pesan bisa diedit dulu. Harga tidak dicantumkan.</p><textarea id="poX" rows="10" style="width:100%">' + esc(poText(p)) + '</textarea>' +
     (wa ? '' : '<p class="mu" style="font-size:12px">Nomor WA ' + esc(p.supName || 'supplier') + ' belum diisi (Supplier & warga → Ubah). Tombol WhatsApp akan membuka pilihan kontak.</p>') +
-    '<div class="row end"><button class="btn o" data-act="closeModal">Tutup</button><button class="btn o" id="poC">📋 Salin</button><button class="btn g" id="poW">💬 Kirim ke ' + esc(wa ? p.supName : 'WhatsApp') + '</button></div>');
+    '<div class="row end" style="flex-wrap:wrap"><button class="btn o" data-act="orderTplEdit">✏️ Atur kalimat</button><button class="btn o" data-act="closeModal">Tutup</button><button class="btn o" id="poC">📋 Salin</button><button class="btn g" id="poW">💬 Kirim ke ' + esc(wa ? p.supName : 'WhatsApp') + '</button></div>');
   $('poC').onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText($('poX').value) : Promise.reject()).then(function () { toast('Pesanan disalin'); }, function () { toast('Gagal menyalin', true); }); };
   $('poW').onclick = function () { window.open(wa ? waLink(wa, $('poX').value) : waShare($('poX').value), '_blank'); };
 }
