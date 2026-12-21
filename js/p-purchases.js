@@ -61,6 +61,8 @@ function puDebts() {
     '<div class="stat"><div class="k">Jatuh tempo ' + S().dueWarnDays + ' hari ke depan</div><div class="v warn">' + rp(sum(list.filter(function (p) { return p.dueDate >= now && p.dueDate <= soon; }), function (p) { return p.due; })) + '</div></div></div>';
   h += dpCard();
   var hl = isBoss() ? DB.all('purchases').filter(function (p) { return p.hist && !p.linked && p.status === 'diterima'; }).length : 0;
+  var lx = isBoss() ? L.lotExcess() : [];
+  if (lx.length) h += '<div class="card" style="border-left:4px solid var(--bad,#c0392b);padding:10px 14px"><div class="row"><span style="flex:1">⚠️ <b>' + lx.length + ' produk</b> tercatat masih punya sisa kiriman lebih banyak dari stoknya (biasanya karena barang sudah terjual sebelum pembeliannya dicatat). Akibatnya kolom <b>Sesuai laku</b> terlalu kecil.</span><button class="btn sm" data-act="lotSyncGo">Perbaiki sekarang</button></div></div>';
   if (hl) h += '<div class="card" style="border-left:4px solid var(--gold);padding:10px 14px"><div class="row"><span style="flex:1">🔗 <b>' + hl + ' pembelian data lama</b> belum terhubung ke stok, jadi kolom <b>Sesuai laku</b> belum bisa dihitung.</span><button class="btn g sm" data-act="puLinkHist">Hubungkan ke stok sekarang</button></div></div>';
   h += '<div class="card flat"><div class="tw"><table><tr><th>Supplier</th><th>No</th><th>Jatuh tempo</th><th class="num">Total</th><th class="num">Sudah dibayar</th><th class="num">Sisa</th><th class="num">Sesuai laku</th><th></th></tr>';
   list.forEach(function (p) {
@@ -508,4 +510,13 @@ ACT.puReprice = function (el) {
       .catch(function (e) { btn.disabled = false; toast('Gagal: ' + e.message, true); }); }
     catch (e) { btn.disabled = false; toast(e.message, true); }
   };
+};
+
+ACT.lotSyncGo = function () {
+  var lx = L.lotExcess(); if (!lx.length) return toast('Catatan lot sudah sama dengan stok');
+  modal('Samakan sisa kiriman dengan stok', '<p>Sisa kiriman (lot) berikut lebih besar dari stok sekarang. Kelebihannya dianggap <b>sudah laku</b>, dimulai dari kiriman paling lama. Stok, kas, dan laporan penjualan <b>tidak berubah</b>; yang berubah hanya hitungan "sudah laku" per pembelian dan modal rata-rata.</p>' +
+    '<div class="tw"><table><tr><th>Produk</th><th class="num">Sisa kiriman</th><th class="num">Stok sekarang</th><th class="num">Dianggap laku</th></tr>' +
+    lx.map(function (x) { return '<tr><td>' + esc(x.p.name) + '</td><td class="num">' + esc(fmtQty(x.p, x.rem)) + '</td><td class="num">' + esc(fmtQty(x.p, x.p.stock)) + '</td><td class="num"><b>' + esc(fmtQty(x.p, x.ex)) + '</b></td></tr>'; }).join('') + '</table></div>' +
+    '<p class="mu" style="font-size:12px">Pastikan stok di aplikasi sudah benar (stock opname) sebelum memperbaiki.</p><div class="row end"><button class="btn o" data-act="closeModal">Nanti</button><button class="btn g" id="lsGo">Perbaiki</button></div>');
+  $('lsGo').onclick = function () { this.disabled = true; L.lotSync().then(function (n) { closeModal(); toast(n + ' produk diperbaiki'); render(); }); };
 };

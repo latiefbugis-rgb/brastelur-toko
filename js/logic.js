@@ -37,7 +37,7 @@ L.cash = function (ops, acc, amt, kind, ref, refNo, note, extra) {
 
 /* ---------- LOT & FIFO ----------
    ctx dipakai selama satu transaksi supaya beberapa barang dari produk yang sama dihitung berurutan. */
-L.ctx = function () { return { rem: {}, add: {}, touch: {}, last: {}, seq: 0 }; };
+L.ctx = function () { return { rem: {}, add: {}, touch: {}, last: {}, seq: 0, sd: {} }; };
 function lotsOf(pid, ctx) {
   ctx = ctx || L.ctx();
   var list = DB.all('batches').filter(function (b) { return b.pid === pid; }).map(function (b) {
@@ -50,14 +50,44 @@ L.lotIn = function (ops, ctx, pid, qty, cost, src, ref, refNo, exp) {
   qty = rq(qty); if (qty <= 0) return;
   var id = newId(), d = { pid: pid, date: Date.now() + (++ctx.seq), qty: qty, rem: qty, cost: r2(cost), src: src, ref: ref || '', refNo: refNo || '', exp: exp || '' };
   ops.push({ t: 'set', c: 'batches', id: id, d: d });
+  var remBefore = sum(lotsOf(pid, ctx), function (l) { return Math.max(0, l.rem); }), stkBefore = nz((prod(pid) || {}).stock) + nz(ctx.sd[pid]);
   (ctx.add[pid] = ctx.add[pid] || []).push(Object.assign({ id: id, isNew: true }, d));
-  ctx.touch[pid] = 1; ctx.last[pid] = d.cost;
+  ctx.touch[pid] = 1; ctx.last[pid] = d.cost; ctx.sd[pid] = nz(ctx.sd[pid]) + qty;
+  // barang sudah terjual sebelum dicatat masuk (stok minus): bagian itu langsung dianggap keluar dari lot
+  var over = rq(remBefore - stkBefore); if (over > 1e-9) L.lotTrim(ops, ctx, pid, Math.min(over, qty));
+};
+// kurangi sisa lot tanpa mengubah stok (catatan lot dibuat sama dengan stok), urut lot paling lama dulu
+L.lotTrim = function (ops, ctx, pid, qty) {
+  var left = rq(qty);
+  lotsOf(pid, ctx).forEach(function (l) {
+    if (left <= 1e-9) return; var q = rq(Math.min(left, l.rem)); if (q <= 0) return;
+    if (l.isNew) { var o = ctx.add[pid].filter(function (x) { return x.id === l.id; })[0]; o.rem = rq(o.rem - q); ops.filter(function (op) { return op.t === 'set' && op.id === l.id; }).forEach(function (op) { op.d.rem = o.rem; }); }
+    else { ctx.rem[l.id] = rq(l.rem - q); ops.push({ t: 'upd', c: 'batches', id: l.id, d: { rem: DB.inc(-q) } }); }
+    left = rq(left - q);
+  });
+  ctx.touch[pid] = 1;
+};
+// perbaikan sekali: produk yang sisa lotnya lebih besar dari stok
+L.lotExcess = function () {
+  var out = [];
+  DB.all('products').forEach(function (p) {
+    var rem = sum(DB.all('batches').filter(function (b) { return b.pid === p.id; }), function (b) { return Math.max(0, nz(b.rem)); });
+    var ex = rq(rem - Math.max(0, nz(p.stock))); if (ex > 1e-6) out.push({ p: p, rem: rem, ex: ex });
+  });
+  return out;
+};
+L.lotSync = function () {
+  var ops = [], ctx = L.ctx(), list = L.lotExcess();
+  list.forEach(function (x) { L.lotTrim(ops, ctx, x.p.id, x.ex); });
+  L.finishCost(ops, ctx);
+  L.audit(ops, 'Samakan catatan lot dengan stok', list.length + ' produk', list.map(function (x) { return x.p.name + ' −' + num(x.ex); }).join(', ').slice(0, 300));
+  return DB.commit(ops).then(function () { return list.length; });
 };
 // kembalikan barang ke lot asalnya (batal jual)
 L.lotBack = function (ops, ctx, pid, bid, qty, cost) {
   var b = DB.get('batches', bid);
   if (!b) { L.lotIn(ops, ctx, pid, qty, cost, 'kembali', '', '', ''); return; }
-  ctx.rem[bid] = rq((bid in ctx.rem ? ctx.rem[bid] : nz(b.rem)) + qty);
+  ctx.rem[bid] = rq((bid in ctx.rem ? ctx.rem[bid] : nz(b.rem)) + qty); ctx.sd[pid] = nz(ctx.sd[pid]) + rq(qty);
   ops.push({ t: 'upd', c: 'batches', id: bid, d: { rem: DB.inc(qty) } });
   ctx.touch[pid] = 1;
 };
@@ -74,7 +104,7 @@ L.lotOut = function (ops, ctx, pid, qty, preferRef) {
     cost += q * l.cost; parts.push({ b: l.id, q: q, c: l.cost }); left = rq(left - q); ctx.last[pid] = l.cost;
   });
   if (left > 1e-9) { var fb = nz(ctx.last[pid] || (p && p.cost)); cost += left * fb; parts.push({ b: '', q: left, c: fb }); } // stok di catatan kurang (minus)
-  ctx.touch[pid] = 1;
+  ctx.touch[pid] = 1; ctx.sd[pid] = nz(ctx.sd[pid]) - rq(qty);
   return { cost: r2(cost), parts: parts };
 };
 L.peekCost = function (pid, qty, ctx) { return L.lotOut([], ctx || L.ctx(), pid, qty).cost; };
