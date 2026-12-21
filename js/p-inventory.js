@@ -1,6 +1,6 @@
 /* p-inventory.js: persediaan, peringatan stok, riwayat pergerakan, kemas ulang, opname */
 var MOVE_TYPES = { jual: 'Penjualan', batal_jual: 'Batal jual', batal_beli: 'Batal pembelian', retur_jual: 'Retur dari pelanggan', beli: 'Pembelian', retur_beli: 'Retur ke supplier', rusak: 'Rusak / pecah', kedaluwarsa: 'Kedaluwarsa', hilang: 'Hilang',
-  koreksi: 'Penyesuaian', opname: 'Stock opname', sesuai_awal: 'Penyesuaian data awal', kemas_keluar: 'Kemas ulang (bahan)', kemas_masuk: 'Kemas ulang (hasil)', awal: 'Stok awal', prive: 'Diambil pribadi owner' };
+  koreksi: 'Penyesuaian', opname: 'Stock opname', sesuai_awal: 'Penyesuaian data awal', salah_input: 'Koreksi salah input', kemas_keluar: 'Kemas ulang (bahan)', kemas_masuk: 'Kemas ulang (hasil)', awal: 'Stok awal', prive: 'Diambil pribadi owner' };
 page('inventory', {
   title: 'Persediaan', icon: '🏬',
   render: function (q) {
@@ -189,7 +189,7 @@ function invOpname(q) {
     h += '<tr><td>' + esc(p.name) + '</td><td>' + esc(p.location || '') + '</td><td class="num">' + num(p.stock) + ' ' + esc(baseUnit(p)) + '</td><td><input type="number" step="any" class="opC" data-id="' + p.id + '" data-in="opDiff" style="width:110px"> ' + esc(baseUnit(p)) + '</td><td class="num" id="opD_' + p.id + '"></td><td><input class="opK" data-id="' + p.id + '" placeholder="misal: pecah 3, salah hitung" style="min-width:150px"></td></tr>';
   });
   return h + '</table></div></div>' + fld('Catatan', '<input id="opNote" placeholder="contoh: opname akhir bulan">') +
-    (isBoss() ? '<label class="f inl" style="margin:8px 0"><input type="checkbox" id="opAwal"> <span><b>Penyesuaian data awal</b>: samakan stok tanpa dihitung untung/rugi</span></label><p class="mu" style="margin-top:0;font-size:12px">Pakai saat masa penyesuaian data (stok awal, data lama, salah input satuan). Tidak mengubah kas, rekening, utang, atau laporan penjualan; selisihnya juga tidak masuk laporan Laba rugi. Untuk opname rutin (barang hilang/susut), jangan dicentang supaya kerugiannya tercatat.</p>' : '') +
+    (isBoss() ? '<label class="f inl" style="margin:8px 0"><input type="checkbox" id="opAwal"> <span><b>Penyesuaian data awal / koreksi salah input</b>: samakan stok tanpa dihitung untung/rugi</span></label><p class="mu" style="margin-top:0;font-size:12px">Pakai saat masa penyesuaian data (stok awal, data lama, salah input satuan). Tidak mengubah kas, rekening, utang, atau laporan penjualan; selisihnya juga tidak masuk laporan Laba rugi. Untuk opname rutin (barang hilang/susut), jangan dicentang supaya kerugiannya tercatat.</p>' : '') +
     '<div class="row end"><button class="btn" data-act="opSave">Simpan hasil opname</button></div>';
 }
 ACT.opDiff = function (el) { var p = prod(el.dataset.id), d = el.value === '' ? '' : r2(nz(el.value) - nz(p.stock)); $('opD_' + p.id).innerHTML = d === '' ? '' : '<span class="' + (d < 0 ? 'bad' : d > 0 ? 'ok' : '') + '">' + (d > 0 ? '+' : '') + num(d) + '</span>'; };

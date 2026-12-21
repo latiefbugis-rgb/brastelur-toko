@@ -408,7 +408,12 @@ G('selisih', 'Laporan', 'Memantau selisih kasir & selisih stock opname', 'boss',
   '<li>Tekan tanggal untuk rincian: shift mana & kasir siapa yang selisih, produk apa yang berubah di opname beserta catatannya.</li>' +
   '<li>Di bawah ada ringkasan <b>per kasir</b> (berapa shift yang selisih dan totalnya) dan <b>per produk</b> (produk yang paling sering kurang).</li>' +
   '<li>Hilangkan centang <b>Tampilkan semua hari</b> untuk melihat hari yang ada selisih saja. <b>📋 Salin</b> / <b>💬 WhatsApp</b> untuk membagikan ringkasannya.</li></ol>' +
-  '<p class="mu">Selisih stok di sini hanya dari <b>Stock opname</b> biasa. Penyesuaian data awal, barang rusak/kedaluwarsa, dan kemas ulang tidak dihitung.</p>'
+  '<p class="mu">Selisih stok di sini hanya dari <b>Stock opname</b> biasa. Penyesuaian data awal, barang rusak/kedaluwarsa, dan kemas ulang tidak dihitung.</p>' +
+  '<h4>Opname karena salah input (bukan barang hilang)</h4><p>Misal stok Ketupat Pandan tercatat 99 pcs lebih banyak karena salah ketik saat stok awal/pembelian, lalu disamakan lewat opname. Itu bukan kerugian. Caranya:</p>' +
+  '<ol><li>Di tabel <b>Per produk (stock opname)</b>, tekan nama produknya (atau tekan tanggal di tabel per hari).</li>' +
+  '<li>Tekan <b>Salah input</b> pada baris opname itu, lalu <b>Tandai</b>.</li></ol>' +
+  '<p>Nilainya tidak lagi dihitung sebagai selisih maupun barang hilang di Laba rugi. <b>Stok tetap</b> seperti hasil opname. Daftar yang sudah ditandai ada di kartu <b>✏️ koreksi salah input → Lihat / kembalikan</b> (bisa dibatalkan).</p>' +
+  '<p>Untuk koreksi berikutnya, saat Stock opname centang <b>Penyesuaian data awal / koreksi salah input</b> sebelum menyimpan, supaya langsung tidak dihitung untung/rugi.</p>'
 );
 G('satuan-impor', 'Laporan', 'Memperbaiki satuan penjualan data lama yang salah (liter tercatat karung)', 'boss', 'reports',
   '<p>Gejala: di <b>Laporan → Rekap penjualan</b> sebuah beras karung terlihat "7 karung" tapi omzetnya hanya Rp94.500. Artinya baris <b>liter</b> dari impor penjualan lama tercatat dengan satuan <b>karung</b>. Omzet dan laba sudah benar, hanya jumlah/satuannya yang salah.</p>' +
