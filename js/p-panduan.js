@@ -305,6 +305,7 @@ G('utang', 'Barang', 'Utang supplier & pembayarannya', 'boss', 'purchases',
   '<li>"Sudah laku" dihitung dari kiriman paling lama lebih dulu dan mencakup barang yang keluar karena dikemas ulang atau rusak/hilang.</li>' +
   '<li>Utang lama sebelum pakai aplikasi: buat pembelian dengan <b>📅 tanggal lama</b> dan centang <b>"Barang ini sudah termasuk stok yang saya input"</b>.</li></ul>');
 G('rusak', 'Barang', 'Telur pecah, barang rusak/hilang & stock opname', 'all', 'inventory',
+  '<p>📝 <b>Catatan stock opname:</b> setiap produk punya kolom <b>Keterangan</b> untuk alasan selisih (misal: pecah 3, salah hitung kemarin). Catatan umum di bawah tabel berlaku untuk semua. Riwayatnya ada di <b>Persediaan → Riwayat pergerakan</b>, pilih jenis <b>Stock opname</b>: tampil catatan, stok sebelum → sesudah, siapa yang mengisi, dan nilai selisihnya.</p>' +
   '<ul><li><b>Persediaan → Lapor rusak / hilang</b>: pilih barang, jumlah (telur pecah bisa per butir), dan alasannya. Stok berkurang dengan catatan sumbernya.</li>' +
   '<li><b>Stock opname</b>: hitung fisik barang, isi jumlahnya. Selisih dicatat otomatis tanpa mengubah data penjualan atau saldo. Kekurangan barang masuk laporan Laba rugi sebagai barang hilang/susut.</li>' +
   '<li><b>Menyamakan stok tanpa pengaruh keuangan</b> (masa penyesuaian data): di Stock opname centang <b>Penyesuaian data awal</b> sebelum menyimpan. Kas, rekening, utang, laporan penjualan, dan laba rugi tidak berubah; hanya stok (dan nilai persediaan) yang disamakan. Khusus owner/manager.</li>' +

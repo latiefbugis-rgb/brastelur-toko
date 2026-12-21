@@ -669,7 +669,8 @@ L.opname = function (counts, note, awal) {
     var diff = rq(nz(c.counted) - nz(p.stock)); if (!diff) return;
     var uc = nz(p.cost);
     if (diff < 0) uc = L.lotOut(ops, ctx, p.id, -diff).cost / -diff; else L.lotIn(ops, ctx, p.id, diff, uc, awal ? 'awal' : 'opname', '', ref);
-    L.move(ops, p.id, diff, tp, '', ref, uc, note || (awal ? 'Penyesuaian data awal' : 'Stock opname')); n++;
+    var nt = [note || (awal ? 'Penyesuaian data awal' : 'Stock opname'), c.note || ''].filter(Boolean).join(' · ') + ' (stok ' + num(p.stock) + ' → ' + num(c.counted) + ' ' + baseUnit(p) + ')';
+    L.move(ops, p.id, diff, tp, '', ref, uc, nt); n++;
   });
   L.finishCost(ops, ctx);
   ops.push({ t: 'upd', c: 'settings', id: 'main', d: { lastOpname: Date.now() } });

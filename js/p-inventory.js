@@ -182,11 +182,11 @@ function invOpname(q) {
   var ps = sortBy(DB.all('products').filter(function (p) { return p.active !== false && (!q.cat || p.cat === q.cat); }), function (p) { return (p.location || '') + p.name; });
   var cats = {}; DB.all('products').forEach(function (p) { if (p.cat) cats[p.cat] = 1; });
   var last = S().lastOpname || (DB.get('settings', 'main') || {}).lastOpname;
-  var h = '<div class="card"><p class="mu">Hitung barang fisik, isi kolom "Hasil hitung" (dalam satuan dasar). Kosongkan yang tidak dihitung. Selisih otomatis dicatat sebagai pergerakan "Stock opname".' + (last ? ' Opname terakhir: ' + fdate(last) + '.' : '') + '</p>' +
+  var h = '<div class="card"><p class="mu">Hitung barang fisik, isi kolom "Hasil hitung" (dalam satuan dasar). Kosongkan yang tidak dihitung. Selisih otomatis dicatat sebagai pergerakan "Stock opname", lengkap dengan stok sebelum → sesudah. Isi <b>Keterangan</b> per produk untuk alasan selisihnya (lihat lagi di Riwayat pergerakan, jenis Stock opname).' + (last ? ' Opname terakhir: ' + fdate(last) + '.' : '') + '</p>' +
     '<div class="row"><select data-ch="invMF" data-k="cat" style="width:auto">' + opt(Object.keys(cats).sort(), q.cat, 'Semua kategori') + '</select><button class="btn o" data-act="opPrint">🖨 Cetak lembar hitung</button></div></div>';
-  h += '<div class="card flat"><div class="tw"><table><tr><th>Produk</th><th>Lokasi</th><th class="num">Stok di aplikasi</th><th>Hasil hitung</th><th class="num">Selisih</th></tr>';
+  h += '<div class="card flat"><div class="tw"><table><tr><th>Produk</th><th>Lokasi</th><th class="num">Stok di aplikasi</th><th>Hasil hitung</th><th class="num">Selisih</th><th>Keterangan</th></tr>';
   ps.forEach(function (p) {
-    h += '<tr><td>' + esc(p.name) + '</td><td>' + esc(p.location || '') + '</td><td class="num">' + num(p.stock) + ' ' + esc(baseUnit(p)) + '</td><td><input type="number" step="any" class="opC" data-id="' + p.id + '" data-in="opDiff" style="width:110px"> ' + esc(baseUnit(p)) + '</td><td class="num" id="opD_' + p.id + '"></td></tr>';
+    h += '<tr><td>' + esc(p.name) + '</td><td>' + esc(p.location || '') + '</td><td class="num">' + num(p.stock) + ' ' + esc(baseUnit(p)) + '</td><td><input type="number" step="any" class="opC" data-id="' + p.id + '" data-in="opDiff" style="width:110px"> ' + esc(baseUnit(p)) + '</td><td class="num" id="opD_' + p.id + '"></td><td><input class="opK" data-id="' + p.id + '" placeholder="misal: pecah 3, salah hitung" style="min-width:150px"></td></tr>';
   });
   return h + '</table></div></div>' + fld('Catatan', '<input id="opNote" placeholder="contoh: opname akhir bulan">') +
     (isBoss() ? '<label class="f inl" style="margin:8px 0"><input type="checkbox" id="opAwal"> <span><b>Penyesuaian data awal</b>: samakan stok tanpa dihitung untung/rugi</span></label><p class="mu" style="margin-top:0;font-size:12px">Pakai saat masa penyesuaian data (stok awal, data lama, salah input satuan). Tidak mengubah kas, rekening, utang, atau laporan penjualan; selisihnya juga tidak masuk laporan Laba rugi. Untuk opname rutin (barang hilang/susut), jangan dicentang supaya kerugiannya tercatat.</p>' : '') +
@@ -194,7 +194,7 @@ function invOpname(q) {
 }
 ACT.opDiff = function (el) { var p = prod(el.dataset.id), d = el.value === '' ? '' : r2(nz(el.value) - nz(p.stock)); $('opD_' + p.id).innerHTML = d === '' ? '' : '<span class="' + (d < 0 ? 'bad' : d > 0 ? 'ok' : '') + '">' + (d > 0 ? '+' : '') + num(d) + '</span>'; };
 ACT.opSave = function () {
-  var counts = []; document.querySelectorAll('.opC').forEach(function (i) { if (i.value !== '') counts.push({ pid: i.dataset.id, counted: nz(i.value) }); });
+  var counts = []; document.querySelectorAll('.opC').forEach(function (i) { var k = document.querySelector('.opK[data-id="' + i.dataset.id + '"]'); if (i.value !== '') counts.push({ pid: i.dataset.id, counted: nz(i.value), note: k ? k.value.trim() : '' }); });
   if (!counts.length) return toast('Belum ada hasil hitung', true);
   var awal = !!($('opAwal') && $('opAwal').checked), note = $('opNote') ? $('opNote').value : '';
   confirmBox('Simpan hasil opname untuk ' + counts.length + ' produk? Stok di aplikasi akan disamakan dengan hasil hitung.' + (awal ? '<br><b>Penyesuaian data awal:</b> selisih tidak dihitung sebagai untung/rugi, kas dan rekening tidak berubah.' : '<br><span class="mu">Selisih dicatat di laporan Laba rugi (barang hilang/susut).</span>'), 'Simpan', function () {
