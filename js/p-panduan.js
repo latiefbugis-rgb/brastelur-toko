@@ -416,6 +416,7 @@ G('satuan-impor', 'Laporan', 'Memperbaiki satuan penjualan data lama yang salah 
   '<li>Tekan <b>🔧 Perbaiki satuan data lama</b>.</li>' +
   '<li>Baris dikelompokkan per satuan & harga. Yang harganya jauh di bawah harga satuannya (misal "karung Rp13.500") sudah dicentang otomatis. Penjualan karung yang asli (Rp340.000) tidak dicentang.</li>' +
   '<li>Pilih satuan yang benar (misal <b>liter</b>), cek ringkasannya, lalu <b>Simpan perbaikan</b>.</li></ol>' +
+  '<h4>Kalau satuannya sudah "liter" tapi tetap dihitung karung</h4><p>Berarti <b>isi satuan produknya</b> salah (1 liter / 1 kg diisi sama dengan 1 karung). Tombol akan menampilkan peringatan merah. Perbaiki dulu di <b>Barang → Produk</b>: 1 kg = 0,04 karung, 1 liter ≈ 0,0333 karung (untuk karung 25 kg). Lalu buka lagi tombolnya: baris yang isinya salah sudah dicentang, pilih <b>Tetap satuannya, hitung ulang isinya</b>, lalu Simpan.</p>' +
   '<p>Yang berubah hanya satuan dan jumlah terjual. <b>Omzet, modal, laba, stok, dan uang tidak berubah</b>. Hanya penjualan data lama (impor) yang bisa diperbaiki di sini.</p>');
 G('rekap-ukuran', 'Laporan', 'Rekap penjualan per merk × ukuran (rentang tanggal bebas)', 'boss', 'reports',
   '<ol><li>Buka <b>Laporan → Rekap penjualan</b>.</li>' +
