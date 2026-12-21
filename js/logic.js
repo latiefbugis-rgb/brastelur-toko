@@ -404,7 +404,7 @@ L.savePO = function (d, id) {
   var doc = { no: d.no || L.no('po'), date: d.date || Date.now(), supId: d.supId, supName: sup ? sup.name : '', status: 'po', items: c.items, subtotal: c.subtotal, extra: d.extra || {}, disc: c.disc, total: c.total, paid: 0, due: 0, pays: [], note: d.note || '', by: ME.email, branch: branch() };
   ops.push({ t: 'set', c: 'purchases', id: id, d: doc });
   L.audit(ops, isNew ? 'Buat PO' : 'Ubah PO', doc.no, sup ? sup.name : '');
-  return DB.commit(ops);
+  return DB.commit(ops).then(function () { return id; });
 };
 // Terima barang: stok bertambah, HPP rata-rata diperbarui, utang supplier tercatat
 /* ---------- uang muka / pre-order supplier ---------- */

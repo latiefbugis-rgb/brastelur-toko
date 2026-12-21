@@ -35,7 +35,7 @@ function puPO() {
   list.forEach(function (p) {
     var s = DB.get('suppliers', p.supId);
     h += '<tr><td><b>' + esc(p.no) + '</b><div class="mu">' + fdate(p.date) + '</div></td><td>' + esc(p.supName) + '</td><td class="mu">' + p.items.map(function (i) { return esc(i.name) + ' ' + num(i.qty) + ' ' + esc(i.unit); }).join(', ') + '</td><td class="num">' + (nz(p.total) ? rp(p.total) : '<span class="mu">harga menyusul</span>') + '</td>' +
-      '<td class="row" style="flex-wrap:nowrap"><button class="btn sm" data-act="puEdit" data-id="' + p.id + '">Terima barang</button>' + (s && s.wa ? '<a class="btn o sm" target="_blank" rel="noopener" href="' + esc(waLink(s.wa, poText(p))) + '">Kirim WA</a>' : '') +
+      '<td class="row" style="flex-wrap:nowrap"><button class="btn sm" data-act="puEdit" data-id="' + p.id + '">Terima barang</button><button class="btn o sm" data-act="puEdit" data-mode="edit" data-id="' + p.id + '">✏️ Ubah</button><button class="btn o sm" data-act="poSend" data-id="' + p.id + '">💬 Kirim</button>' +
       '<button class="btn o sm" data-act="poCancel" data-id="' + p.id + '">Batal</button></td></tr>';
   });
   return h + '</table>' + (list.length ? '' : empty('Tidak ada PO terbuka. Buat lewat "+ Pembelian" → Simpan sebagai PO.')) + '</div></div>';
@@ -43,6 +43,16 @@ function puPO() {
 function poText(p) {
   return 'Assalamualaikum, ' + S().storeName + ' ingin memesan (' + p.no + '):\n' + p.items.map(function (i) { return '- ' + i.name + ': ' + num(i.qty) + ' ' + i.unit; }).join('\n') + '\n\nMohon info ketersediaan & total harganya. Terima kasih 🙏';
 }
+function poSend(id, fresh) {
+  var p = DB.get('purchases', id); if (!p) return;
+  var s = DB.get('suppliers', p.supId), wa = s && (s.wa || s.phone);
+  modal('💬 Kirim ' + esc(p.no) + ' ke supplier', (fresh ? '<p class="mu">PO tersimpan. Kirim pesanan ini ke supplier?</p>' : '') + '<p class="mu">Pesan bisa diedit dulu. Harga tidak dicantumkan.</p><textarea id="poX" rows="10" style="width:100%">' + esc(poText(p)) + '</textarea>' +
+    (wa ? '' : '<p class="mu" style="font-size:12px">Nomor WA ' + esc(p.supName || 'supplier') + ' belum diisi (Supplier & warga → Ubah). Tombol WhatsApp akan membuka pilihan kontak.</p>') +
+    '<div class="row end"><button class="btn o" data-act="closeModal">Tutup</button><button class="btn o" id="poC">📋 Salin</button><button class="btn g" id="poW">💬 Kirim ke ' + esc(wa ? p.supName : 'WhatsApp') + '</button></div>');
+  $('poC').onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText($('poX').value) : Promise.reject()).then(function () { toast('Pesanan disalin'); }, function () { toast('Gagal menyalin', true); }); };
+  $('poW').onclick = function () { window.open(wa ? waLink(wa, $('poX').value) : waShare($('poX').value), '_blank'); };
+}
+ACT.poSend = function (el) { poSend(el.dataset.id); };
 ACT.poCancel = function (el) { var p = DB.get('purchases', el.dataset.id); confirmBox('Batalkan ' + p.no + '?', 'Batalkan PO', function () { var ops = [{ t: 'upd', c: 'purchases', id: p.id, d: { status: 'batal' } }]; L.audit(ops, 'Batal PO', p.no); DB.commit(ops); }); };
 function puDebts() {
   var list = sortBy(L.payables(), function (p) { return p.dueDate; }), now = Date.now(), soon = now + S().dueWarnDays * DAY;
@@ -106,7 +116,7 @@ ACT.puNew = function () {
 ACT.puEdit = function (el) {
   var p = DB.get('purchases', el.dataset.id);
   var np = p.status === 'po' && p.items.some(function (i) { return !nz(i.price); });
-  PU = { id: p.id, no: p.no, supId: p.supId, _noPrice: np, items: p.items.map(function (i) { return { pid: i.pid, unit: i.unit, qty: i.qty, price: np && !nz(i.price) ? '' : i.price, exp: i.exp || '' }; }), extra: p.extra || {}, disc: p.disc || 0, note: p.note || '', payAmt: 0, payAcc: accFor('transfer'), dueDate: '' };
+  PU = { id: p.id, no: p.no, supId: p.supId, _noPrice: np, _edit: el.dataset.mode === 'edit', items: p.items.map(function (i) { return { pid: i.pid, unit: i.unit, qty: i.qty, price: np && !nz(i.price) ? '' : i.price, exp: i.exp || '' }; }), extra: p.extra || {}, disc: p.disc || 0, note: p.note || '', payAmt: 0, payAcc: accFor('transfer'), dueDate: '' };
   puForm(true);
 };
 function puAutoPO() {
@@ -151,8 +161,8 @@ function puForm(fromPO) {
     fld('Jatuh tempo sisa', '<input type="date" id="puDue" value="' + esc(PU.dueDate || dk(base + nz(sup && sup.terms || 14) * DAY)) + '">') + '</div>' +
     '<div class="row"><button class="btn o sm" data-act="puPayFull">Lunas sekarang</button><span class="mu">Sisa ' + rp(Math.max(0, c.total - nz(PU.payAmt))) + (nz(PU.payAmt) && nz(PU.payAmt) < c.total ? ' → dicatat sebagai utang (bisa dicicil)' : '') + '</span></div>';
   h += fld('Catatan', '<input id="puNote" value="' + esc(PU.note) + '">');
-  h += '<div class="row end" style="flex-wrap:wrap"><button class="btn o" data-act="puPause" title="Tutup formulir dan lanjutkan nanti">⏸ Simpan sementara</button>' + (past ? '' : '<button class="btn o" data-act="puSavePO">Simpan sebagai PO (belum diterima)</button>') + '<button class="btn g" data-act="puReceive">' + (hist ? 'Simpan pembelian lama ✔' : past ? 'Simpan (tanggal ' + fdate(base) + ') ✔' : 'Barang diterima ✔') + '</button></div>';
-  modal(PU.id ? 'Terima ' + (PU.no || '') : 'Pembelian baru', h, true);
+  h += '<div class="row end" style="flex-wrap:wrap"><button class="btn o" data-act="puPause" title="Tutup formulir dan lanjutkan nanti">⏸ Simpan sementara</button>' + (past ? '' : '<button class="btn ' + (PU._edit ? 'g' : 'o') + '" data-act="puSavePO">' + (PU._edit ? 'Simpan perubahan PO ✔' : 'Simpan sebagai PO (belum diterima)') + '</button>') + (PU._edit ? '' : '<button class="btn g" data-act="puReceive">' + (hist ? 'Simpan pembelian lama ✔' : past ? 'Simpan (tanggal ' + fdate(base) + ') ✔' : 'Barang diterima ✔') + '</button>') + '</div>';
+  modal(PU.id ? (PU._edit ? '✏️ Ubah ' : 'Terima ') + (PU.no || '') : 'Pembelian baru', h, true);
   puKeep(true);
   var t = 0; $('mBody').oninput = function () { clearTimeout(t); t = setTimeout(function () { if ($('puSup')) { puRead(); puKeep(true); } }, 600); };
 }
@@ -185,7 +195,7 @@ function puDraft() {
 ACT.puSavePO = function () {
   puRead(); var d = puDraft();
   if (!d.supId || !d.items.length) return toast('Pilih supplier dan isi barang', true);
-  var dk0 = PU._dk; L.savePO(d, PU.id).then(function () { puDropDraft(dk0); closeModal(); toast('PO tersimpan'); go(link('purchases', { tab: 'po' })); });
+  var dk0 = PU._dk; L.savePO(d, PU.id).then(function (id) { puDropDraft(dk0); closeModal(); toast('PO tersimpan'); go(link('purchases', { tab: 'po' })); setTimeout(function () { poSend(id, true); }, 300); });
 };
 ACT.puReceive = function () {
   puRead(); var d = puDraft();

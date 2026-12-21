@@ -245,6 +245,14 @@ G('salah-ambil', 'Kasir', 'Salah ambil barang (tercatat A, diberikan B)', 'all',
   '<p class="mu">Kekurangan cara B: laporan penjualan tetap mencatat A yang terjual. Stok benar, rekap produk sedikit meleset.</p>' +
   '<p><b>Supaya jarang terjadi</b></p><ul><li>Bedakan produk yang mirip dengan <b>kode kasir</b> (TRB, TRS) atau foto produk.</li>' +
   '<li>Biasakan mencocokkan isi keranjang dengan barang yang diserahkan sebelum menekan <b>Bayar</b>.</li></ul>');
+G('ubah-po', 'Barang', 'Mengubah Purchase Order (PO) & mengirimnya ke supplier', 'all', 'purchases',
+  '<ol><li>Buka <b>Pembelian & Supplier → Purchase Order</b>.</li>' +
+  '<li>Tekan <b>✏️ Ubah</b> pada PO: tambah/hapus barang atau ubah jumlahnya, lalu tekan <b>Simpan perubahan PO ✔</b>.</li>' +
+  '<li>Setelah tersimpan, muncul jendela <b>Kirim ke supplier</b> berisi pesanan (tanpa harga). Edit kalau perlu, lalu tekan <b>💬 Kirim ke [nama supplier]</b> atau <b>📋 Salin</b>.</li>' +
+  '<li>Untuk mengirim ulang tanpa mengubah, tekan <b>💬 Kirim</b> di daftar PO.</li>' +
+  '<li>Saat barang datang, tekan <b>Terima barang</b> dan isi harga sesuai nota.</li></ol>' +
+  '<p class="mu">Kalau nomor WA supplier belum diisi, tombol WhatsApp membuka pilihan kontak. Isi nomornya di <b>Supplier & warga → Ubah</b>.</p>'
+);
 G('tabel-harga', 'Kasir', 'Tabel harga jual & stok ready (termahal ke termurah)', 'all', 'pos',
   '<ol><li>Buka <b>Kasir → 📋 Pricelist</b> → tekan <b>📊 Tabel harga & stok</b>.</li>' +
   '<li>Satu tabel per <b>kategori</b>. <b>Ke samping</b>: ukuran / satuan (karung, kg, liter, rak, butir, pcs, dll). <b>Ke bawah</b>: merk / produk, diurutkan dari <b>termahal ke termurah</b> berdasarkan ukuran terbesarnya. Geser tabel ke samping kalau kolomnya banyak.</li>' +
