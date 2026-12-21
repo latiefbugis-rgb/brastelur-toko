@@ -82,7 +82,7 @@ function finLoans(q) {
       '<td class="num ' + (l.rest > 0.5 ? 'bad' : 'ok') + '">' + (l.rest > 0.5 ? rp(l.rest) : 'Lunas ✓') + '</td>' +
       '<td>' + (l.due ? '<span class="' + (late ? 'bad' : '') + '">' + fdate(l.dueDate) + (late ? ' (lewat)' : '') + '</span>' : '-') + '</td>' +
       '<td class="row" style="flex-wrap:wrap;gap:4px">' + (l.rest > 0.5 ? '<button class="btn sm" data-act="loanPay" data-id="' + l.id + '">Bayar</button>' : '') +
-      '<button class="btn sm o" data-act="loanHist" data-id="' + l.id + '">Riwayat</button>' +
+      '<button class="btn sm o" data-act="loanHist" data-id="' + l.id + '">Riwayat</button><button class="btn sm o" data-act="loanNew" data-from="' + l.id + '">+ Pinjam lagi</button>' +
       (l.wa ? '<a class="btn sm o" target="_blank" href="' + waLink(l.wa, msg) + '">WA</a>' : '') + '</td></tr>';
   }
   h += '<div class="card flat"><h3>Pinjaman berjalan</h3>' + (open.length ? '<div class="tw"><table><tr><th>Pemberi pinjaman</th><th class="num">Pinjaman</th><th class="num">Dibayar</th><th class="num">Sisa</th><th>Jatuh tempo</th><th></th></tr>' + sortBy(open, function (l) { return l.dueDate || 9e15; }).map(row).join('') + '</table></div>' : '<p class="mu">Tidak ada pinjaman berjalan.</p>') + '</div>';
@@ -90,16 +90,30 @@ function finLoans(q) {
   if (done.length) h += '<div class="card flat"><h3>Sudah lunas</h3><div class="tw"><table><tr><th>Pemberi pinjaman</th><th class="num">Pinjaman</th><th class="num">Dibayar</th><th class="num">Sisa</th><th>Jatuh tempo</th><th></th></tr>' + sortBy(done, function (l) { return l.date; }, true).map(row).join('') + '</table></div></div>';
   return h;
 }
+// daftar pemberi pinjaman yang pernah dicatat (digabung per nama)
+function loanLenders() {
+  var m = {}, out = [];
+  L.loans(true).forEach(function (l) {
+    var k = String(l.lender || '').trim().toLowerCase(); if (!k) return;
+    var x = m[k]; if (!x) { x = m[k] = { key: k, name: l.lender.trim(), wa: '', n: 0, amt: 0, rest: 0, last: 0 }; out.push(x); }
+    x.n++; x.amt += nz(l.loanAmt); x.rest += Math.max(0, nz(l.rest)); if (l.wa && l.date >= x.last) { x.wa = l.wa; } x.last = Math.max(x.last, nz(l.date));
+  });
+  return sortBy(out, function (x) { return x.name.toLowerCase(); });
+}
 ACT.loanNew = function (el) {
   var old = !!el.dataset.old, al = accs().map(function (a) { return { v: a.id, l: a.name + ' (' + rp(a.balance) + ')' }; });
-  var h = '<div class="fr">' + fld('Nama pemberi pinjaman', '<input id="lnL" placeholder="misal: Pak Ahmad">') + fld('No. WhatsApp (opsional)', '<input id="lnW" inputmode="tel" placeholder="08…">') + '</div>' +
+  var lend = loanLenders(), src = el.dataset.from ? (L.loans(true).filter(function (l) { return l.id === el.dataset.from; })[0] || null) : null;
+  var h = (lend.length ? fld('Pemberi pinjaman yang sudah terdata', '<select id="lnPick">' + opt([{ v: '', l: '— orang baru / ketik sendiri —' }].concat(lend.map(function (x, i) { return { v: String(i), l: x.name + (x.rest > 0.5 ? ' · sisa ' + rp(x.rest) : ' · lunas') }; })), src ? String(lend.map(function (x) { return x.key; }).indexOf(src.lender.trim().toLowerCase())) : '') + '</select>') : '') +
+    '<div class="fr">' + fld('Nama pemberi pinjaman', '<input id="lnL" placeholder="misal: Pak Ahmad" value="' + esc(src ? src.lender : '') + '">') + fld('No. WhatsApp (opsional)', '<input id="lnW" inputmode="tel" placeholder="08…" value="' + esc(src ? src.wa || '' : '') + '">') + '</div><div id="lnInfo" class="mu" style="margin:-4px 0 8px"></div>' +
     '<div class="fr">' + fld('Jumlah pinjaman (Rp)', '<input type="number" step="500" id="lnA">') +
     (old ? fld('Tanggal pinjam', '<input type="date" id="lnD" value="' + dk(Date.now()) + '">') : fld('Uang masuk ke', '<select id="lnAcc">' + opt(al, accFor('transfer')) + '</select>')) + '</div>' +
     (old ? fld('Sudah dibayar sebelumnya (Rp)', '<input type="number" step="500" id="lnP" placeholder="0">') : '') +
     '<div class="fr">' + fld('Jatuh tempo pelunasan (opsional)', '<input type="date" id="lnDue">') + fld('Keterangan', '<input id="lnN" placeholder="misal: untuk tambah stok beras, cicil 5 bulan">') + '</div>' +
     (old ? '<p class="mu">Untuk pinjaman yang <b>uangnya sudah terpakai / sudah termasuk saldo awal</b>. Saldo akun sekarang <b>tidak berubah</b>; yang dicatat hanya sisa utangnya.</p>'
       : '<p class="mu">Saldo akun yang dipilih bertambah. Tidak dihitung sebagai omzet atau laba.</p>');
-  modal(old ? 'Catat pinjaman lama' : 'Terima pinjaman', h + '<div class="row end"><button class="btn" id="lnGo">Simpan</button></div>');
+  modal(old ? 'Catat pinjaman lama' : src ? 'Pinjam lagi dari ' + esc(src.lender) : 'Terima pinjaman', h + '<div class="row end"><button class="btn" id="lnGo">Simpan</button></div>');
+  var info = function (x) { $('lnInfo').innerHTML = x ? 'Pinjaman sebelumnya dari ' + esc(x.name) + ': ' + x.n + '× · total ' + rp(x.amt) + ' · sisa <b>' + rp(x.rest) + '</b>. Pinjaman baru dicatat terpisah (punya cicilan & jatuh tempo sendiri).' : ''; };
+  if ($('lnPick')) { $('lnPick').onchange = function () { var x = lend[+this.value]; if (this.value === '') { $('lnL').value = ''; $('lnW').value = ''; info(null); return; } $('lnL').value = x.name; $('lnW').value = x.wa || ''; info(x); }; if ($('lnPick').value !== '') info(lend[+$('lnPick').value]); }
   $('lnGo').onclick = function () {
     try {
       L.loanNew({ old: old, lender: $('lnL').value, wa: $('lnW').value.trim(), amt: $('lnA').value, acc: $('lnAcc') ? $('lnAcc').value : '', date: $('lnD') ? $('lnD').value : '', paid: $('lnP') ? $('lnP').value : 0, due: $('lnDue').value, note: $('lnN').value.trim() })

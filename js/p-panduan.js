@@ -724,6 +724,7 @@ G('pinjaman-hapus', 'Uang', 'Menghapus pinjaman atau cicilan yang salah input', 
   '<p>Uang pinjaman yang dulu masuk dikurangi kembali dari akunnya. Semua cicilan yang sudah dicatat (beserta bunganya) ikut dibatalkan dan uangnya kembali ke akun asal. Pinjaman hilang dari daftar. Semuanya tercatat di riwayat akun dan log aktivitas.</p>' +
   '<p class="mu">Hanya owner/manager. Kalau yang salah hanya jumlah atau nama, batalkan lalu catat ulang dengan <b>+ Terima pinjaman</b> (atau <b>+ Pinjaman lama</b> kalau uangnya masuk sebelum memakai aplikasi).</p>');
 G('pinjaman', 'Uang', 'Pinjaman toko & cicilannya', 'boss', 'finance',
+  '<p>🔁 <b>Pinjam lagi dari orang yang sama:</b> tekan <b>+ Pinjam lagi</b> di baris pemberi pinjaman, atau tekan <b>+ Terima pinjaman</b> lalu pilih nama di <b>Pemberi pinjaman yang sudah terdata</b>. Nama & nomor WA terisi otomatis, dan tampil total pinjaman sebelumnya dari orang itu. Pinjaman baru dicatat terpisah dengan cicilan dan jatuh tempo sendiri.</p>' +
   '<ul><li><b>Keuangan → Pinjaman → + Terima pinjaman</b>: nama, WA, jumlah, akun tujuan, jatuh tempo. Bukan omzet.</li>' +
   '<li><b>Bayar</b>: pokok mengurangi sisa pinjaman (bukan biaya); bunga diisi terpisah dan menjadi biaya.</li>' +
   '<li>Pinjaman sebelum pakai aplikasi: <b>+ Pinjaman lama</b> (saldo tidak berubah).</li></ul>');
