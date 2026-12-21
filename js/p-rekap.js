@@ -264,37 +264,40 @@ ACT.rkFixUnit = function (el) {
   var us = unitsOf(p), bu = us[0].n;
   function bad(o) { return Math.abs(o.r - unitOf(p, o.unit).f) > 1e-4 * Math.max(1, o.r); } // isi tercatat ≠ isi satuan sekarang
   function sus(o) { var r = priceOf(p, o.unit, 'retail'); return r > 0 && o.price < r * 0.5; } // harga jauh di bawah harga satuannya = salah satuan
+  function sug(o) { if (!sus(o)) return ''; var best = '', bd = Infinity; us.forEach(function (u) { var r = priceOf(p, u.n, 'retail'); if (r > 0 && Math.abs(r - o.price) / r < bd) { bd = Math.abs(r - o.price) / r; best = u.n; } }); return best === o.unit ? '' : best; } // satuan yang harganya paling dekat
   var anyBad = gs.some(bad), big = us.filter(function (u) { return /karung|sak|zak/i.test(u.n); }).sort(function (a, b) { return b.f - a.f; })[0];
   var wrongU = big ? us.filter(function (u) { return /^(kg|kilo|l|lt|ltr|liter)$/i.test(u.n) && u.f >= big.f * 0.5; }) : [];
   modal('Perbaiki satuan data lama: ' + p.name,
     '<p class="mu">Periode: <b>' + fdate(pr.from) + (pr.to - pr.from > DAY ? ' – ' + fdate(pr.to - DAY) : '') + '</b>. Hanya penjualan <b>data lama / impor</b>. Isi satuan produk sekarang: ' + us.map(function (u) { return '1 ' + esc(u.n) + ' = ' + num(u.f, 4) + ' ' + esc(bu); }).join(' · ') + '.</p>' +
     (wrongU.length ? '<div class="alert bad" style="margin:8px 0">⚠ Isi satuan <b>' + wrongU.map(function (u) { return esc(u.n); }).join(' & ') + '</b> sama besar dengan 1 ' + esc(big.n) + '. Ini salah. Perbaiki dulu di <b>Barang → Produk → ' + esc(p.name) + '</b> (misal 1 kg = 0,04 karung, 1 liter ≈ 0,0333 karung), lalu buka lagi tombol ini.</div>' : '') +
-    '<div class="tw"><table class="stack"><tr><th></th><th>Satuan tercatat</th><th class="num">Harga</th><th class="num">Baris</th><th class="num">Jumlah</th><th class="num">1 satuan dihitung</th><th class="num">Omzet</th></tr>' +
+    '<div class="tw"><table class="stack"><tr><th></th><th>Satuan tercatat</th><th class="num">Harga</th><th class="num">Baris</th><th class="num">Jumlah</th><th class="num">1 satuan dihitung</th><th class="num">Omzet</th><th>Perbaiki menjadi</th></tr>' +
     gs.map(function (o, i) { var b = bad(o), s2 = sus(o);
       return '<tr><td class="stH"><input type="checkbox" class="fuC" data-i="' + i + '"' + (b || s2 ? ' checked' : '') + '></td><td data-l="Satuan">' + esc(o.unit) + (s2 ? ' <span class="bad" style="font-size:12px">⚠ harga ' + esc(o.unit) + ' biasanya ' + rp(priceOf(p, o.unit, 'retail')) + '</span>' : '') + '</td><td class="num" data-l="Harga">' + rp(o.price) + '</td><td class="num" data-l="Baris">' + o.n + '</td><td class="num" data-l="Jumlah">' + num(o.qty, 2) + '</td>' +
-        '<td class="num ' + (b ? 'bad' : '') + '" data-l="1 satuan dihitung">' + num(o.r, 4) + ' ' + esc(bu) + (b ? '<div style="font-size:12px">seharusnya ' + num(unitOf(p, o.unit).f, 4) + '</div>' : '') + '</td><td class="num" data-l="Omzet">' + rp(o.om) + '</td></tr>'; }).join('') + '</table></div>' +
-    fld('Untuk baris yang dicentang', '<select id="fuU">' + opt([{ v: '', l: 'Tetap satuannya, hitung ulang isinya' }].concat(us.map(function (u) { return { v: u.n, l: 'Ubah satuan menjadi ' + u.n }; })), anyBad ? '' : ((us.filter(function (u) { return /^l(iter|tr|t)?$/i.test(u.n); })[0] || us.slice().sort(function (a, b) { return a.f - b.f; })[0]).n)) + '</select>') + '<div id="fuP"></div>' +
+        '<td class="num ' + (b ? 'bad' : '') + '" data-l="1 satuan dihitung">' + num(o.r, 4) + ' ' + esc(bu) + (b ? '<div style="font-size:12px">seharusnya ' + num(unitOf(p, o.unit).f, 4) + '</div>' : '') + '</td><td class="num" data-l="Omzet">' + rp(o.om) + '</td><td data-l="Perbaiki menjadi"><select class="fuS" data-i="' + i + '" style="width:auto">' + opt([{ v: '', l: esc(o.unit) + ' (hitung ulang isi)' }].concat(us.filter(function (u) { return u.n !== o.unit; }).map(function (u) { return { v: u.n, l: u.n }; })), sug(o)) + '</select></td></tr>'; }).join('') + '</table></div>' +
+    '<p class="mu" style="font-size:13px">Pilihan "Perbaiki menjadi" sudah ditebak dari harga yang paling dekat (misal Rp17.000 → kg, Rp13.500 → liter). Cek dan ubah bila perlu.</p><div id="fuP"></div>' +
     '<div class="alert" style="margin:8px 0;font-size:13px">Jumlah dan harga tetap (misal 7 liter tetap 7 liter), <b>omzet dan modal (laba) tidak berubah</b>. Stok dan uang juga tidak berubah karena data lama memang tidak memotong stok/kas. Yang berubah: satuan/isi, jumlah terjual di laporan, dan angka "terjual" produk.</div>' +
     '<div class="row end"><button class="btn o" data-act="closeModal">Batal</button><button class="btn g" id="fuGo">Simpan perbaikan</button></div>');
-  function tu(x) { return unitOf(p, $('fuU').value || x.it.unit); }
-  function picked() { var m = {}; document.querySelectorAll('.fuC').forEach(function (c) { if (c.checked) m[gs[+c.dataset.i].k] = 1; });
+  var T = {}; // target satuan per kelompok
+  function tu(x) { return unitOf(p, T[x.k] || x.it.unit); }
+  function picked() { var m = {}; T = {}; document.querySelectorAll('.fuS').forEach(function (c) { T[gs[+c.dataset.i].k] = c.value; }); document.querySelectorAll('.fuC').forEach(function (c) { if (c.checked) m[gs[+c.dataset.i].k] = 1; });
     return lines.filter(function (x) { var u = tu(x); return m[x.k] && (x.it.unit !== u.n || Math.abs(rq(nz(x.it.qty) * u.f) - nz(x.it.base)) > 1e-6); }); }
   function upd() {
     var L2 = picked(), ob = sum(L2, function (x) { return nz(x.it.base); }), nb = sum(L2, function (x) { return rq(nz(x.it.qty) * tu(x).f); });
     $('fuP').innerHTML = L2.length ? '<p>' + L2.length + ' baris di ' + Object.keys(L2.reduce(function (o, x) { o[x.s.id] = 1; return o; }, {})).length + ' nota · terjual di laporan <b>' + esc(fmtQty(p, ob)) + ' → ' + esc(fmtQty(p, nb)) + '</b></p>' : '<p class="mu">Belum ada baris yang akan diubah' + (wrongU.length ? ' (perbaiki isi satuan produknya dulu)' : '') + '.</p>';
   }
-  document.querySelectorAll('.fuC').forEach(function (c) { c.onchange = upd; }); $('fuU').onchange = upd; upd();
+  document.querySelectorAll('.fuC').forEach(function (c) { c.onchange = upd; });
+  document.querySelectorAll('.fuS').forEach(function (c) { c.onchange = function () { var cb = document.querySelector('.fuC[data-i="' + c.dataset.i + '"]'); if (c.value && cb) cb.checked = true; upd(); }; }); upd();
   $('fuGo').onclick = function () {
     var L2 = picked(); if (!L2.length) return toast(wrongU.length ? 'Perbaiki dulu isi satuan produk di Barang → Produk' : 'Centang dulu baris yang salah', true);
     var ops = [], by = {}, d = 0;
     L2.forEach(function (x) { (by[x.s.id] = by[x.s.id] || { s: x.s, idx: [] }).idx.push(x.i); });
     Object.keys(by).forEach(function (id) {
-      var s = by[id].s, items = s.items.map(function (it, i) { if (by[id].idx.indexOf(i) < 0) return it; var nu = unitOf(p, $('fuU').value || it.unit), nb = rq(nz(it.qty) * nu.f); d += nb - nz(it.base);
+      var s = by[id].s, items = s.items.map(function (it, i) { if (by[id].idx.indexOf(i) < 0) return it; var nu = unitOf(p, T[it.unit + '|' + nz(it.price) + '|' + rq(nz(it.base) / nz(it.qty))] || it.unit), nb = rq(nz(it.qty) * nu.f); d += nb - nz(it.base);
         return Object.assign({}, it, { unit: nu.n, f: nu.f, base: nb, unitWas: it.unitWas || it.unit, baseWas: it.baseWas != null ? it.baseWas : nz(it.base) }); });
       ops.push({ t: 'upd', c: 'sales', id: id, d: { items: items } });
     });
     ops.push({ t: 'upd', c: 'products', id: p.id, d: { soldQty: DB.inc(rq(d)) } });
-    L.audit(ops, 'Perbaiki satuan penjualan lama', p.name, L2.length + ' baris' + ($('fuU').value ? ' → ' + $('fuU').value : ' (hitung ulang isi)'));
+    L.audit(ops, 'Perbaiki satuan penjualan lama', p.name, L2.length + ' baris: ' + Object.keys(L2.reduce(function (o, x) { o[x.it.unit + ' ' + rp(x.it.price) + ' → ' + tu(x).n] = 1; return o; }, {})).join(', '));
     DB.commit(ops).then(function () { closeModal(); toast('Diperbaiki (' + L2.length + ' baris)'); rerender(); })
       .catch(function (e) { toast('Gagal: ' + e.message, true); });
   };
