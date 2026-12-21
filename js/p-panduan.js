@@ -410,6 +410,13 @@ G('selisih', 'Laporan', 'Memantau selisih kasir & selisih stock opname', 'boss',
   '<li>Hilangkan centang <b>Tampilkan semua hari</b> untuk melihat hari yang ada selisih saja. <b>📋 Salin</b> / <b>💬 WhatsApp</b> untuk membagikan ringkasannya.</li></ol>' +
   '<p class="mu">Selisih stok di sini hanya dari <b>Stock opname</b> biasa. Penyesuaian data awal, barang rusak/kedaluwarsa, dan kemas ulang tidak dihitung.</p>'
 );
+G('satuan-impor', 'Laporan', 'Memperbaiki satuan penjualan data lama yang salah (liter tercatat karung)', 'boss', 'reports',
+  '<p>Gejala: di <b>Laporan → Rekap penjualan</b> sebuah beras karung terlihat "7 karung" tapi omzetnya hanya Rp94.500. Artinya baris <b>liter</b> dari impor penjualan lama tercatat dengan satuan <b>karung</b>. Omzet dan laba sudah benar, hanya jumlah/satuannya yang salah.</p>' +
+  '<ol><li>Buka <b>Laporan → Rekap penjualan</b>, pilih periode <b>Semua</b>, lalu pilih produknya (misal Sushi 25).</li>' +
+  '<li>Tekan <b>🔧 Perbaiki satuan data lama</b>.</li>' +
+  '<li>Baris dikelompokkan per satuan & harga. Yang harganya jauh di bawah harga satuannya (misal "karung Rp13.500") sudah dicentang otomatis. Penjualan karung yang asli (Rp340.000) tidak dicentang.</li>' +
+  '<li>Pilih satuan yang benar (misal <b>liter</b>), cek ringkasannya, lalu <b>Simpan perbaikan</b>.</li></ol>' +
+  '<p>Yang berubah hanya satuan dan jumlah terjual. <b>Omzet, modal, laba, stok, dan uang tidak berubah</b>. Hanya penjualan data lama (impor) yang bisa diperbaiki di sini.</p>');
 G('rekap-ukuran', 'Laporan', 'Rekap penjualan per merk × ukuran (rentang tanggal bebas)', 'boss', 'reports',
   '<ol><li>Buka <b>Laporan → Rekap penjualan</b>.</li>' +
   '<li>Atur rentang tanggal di atas: pilih <b>7 hari, Bulan ini, Bulan lalu</b>, dll., atau isi tanggal <b>dari</b> dan <b>sampai</b> sendiri.</li>' +

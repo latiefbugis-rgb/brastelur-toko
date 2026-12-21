@@ -109,7 +109,7 @@ function rpRekap(q, pr) {
     '<select data-ch="rkSet" data-k="cat" style="width:auto">' + opt(cats, q.cat || '', 'Semua kategori') + '</select>' +
     '<select data-ch="rkSet" data-k="pid" style="width:auto;max-width:240px">' + opt(prods.map(function (p) { return { v: p.id, l: p.name }; }), q.pid || '', 'Semua produk') + '</select>' +
     (p1 ? '' : '<select data-ch="rkSet" data-k="v" style="width:auto">' + opt([{ v: 'periode', l: 'Tampilan: per periode' }, { v: 'produk', l: 'Tampilan: produk × periode' }, { v: 'ukuran', l: 'Tampilan: merk × ukuran' }, { v: 'supplier', l: 'Tampilan: per supplier' }], v) + '</select>') +
-    '<span class="sp"></span><button class="btn o" data-act="rkCSV">⬇ CSV</button></div>' +
+    '<span class="sp"></span>' + (p1 && isBoss() ? '<button class="btn o" data-act="rkFixUnit" data-pid="' + p1.id + '">🔧 Perbaiki satuan data lama</button>' : '') + '<button class="btn o" data-act="rkCSV">⬇ CSV</button></div>' +
     (fs != null ? '<p class="mu" style="margin:-4px 0 12px">Hanya penjualan barang dari <b>' + esc(rkSupName(fs)) + '</b>. Barang yang dibeli dari beberapa supplier dihitung sesuai kiriman asalnya (FIFO).</p>' : '');
   var tot = { n: 0, omzet: 0, hpp: 0, qty: 0 };
   D.order.forEach(function (k) { var b = D.B[k]; tot.n += b.n; tot.omzet += b.omzet; tot.hpp += b.hpp; tot.qty += b.qty; });
@@ -245,6 +245,49 @@ ACT.rkFixCost = function (el) {
     var nh = r2(pb * base);
     L.audit(ops, 'Perbaiki modal penjualan', p.name, lbl + ': ' + rp(oldH) + ' → ' + rp(nh) + ' (' + lines.length + ' baris)');
     DB.commit(ops).then(function () { closeModal(); toast('Modal diperbaiki: laba ' + lbl + ' diperbarui'); rerender(); })
+      .catch(function (e) { toast('Gagal: ' + e.message, true); });
+  };
+};
+
+// perbaiki satuan pada penjualan data lama (impor): misal baris "liter" yang tercatat sebagai "karung".
+// Hanya penjualan data lama (stok & kas tidak pernah berubah karenanya): omzet & modal tetap, yang berubah satuan & jumlah dasar.
+ACT.rkFixUnit = function (el) {
+  var q = CUR.q, pr = period(q), p = prod(el.dataset.pid); if (!p) return;
+  var G = {}, lines = [];
+  DB.all('sales').forEach(function (s) {
+    if (s.status === 'batal' || !s.hist || !inPeriod(s.date, pr)) return;
+    s.items.forEach(function (it, i) { if (it.pid !== p.id) return; var k = it.unit + '|' + nz(it.price); lines.push({ s: s, i: i, it: it, k: k });
+      var o = G[k] = G[k] || { k: k, unit: it.unit, price: nz(it.price), n: 0, qty: 0, om: 0 }; o.n++; o.qty += nz(it.qty); o.om += nz(it.sub); });
+  });
+  var gs = sortBy(Object.keys(G).map(function (k) { return G[k]; }), function (o) { return o.unit + '|' + (1e12 - o.price); });
+  if (!gs.length) return toast('Tidak ada penjualan data lama (impor) produk ini di periode tersebut. Pilih periode "Semua".', true);
+  var us = unitsOf(p), lit = us.filter(function (u) { return /^l(iter|tr|t)?$/i.test(u.n); })[0], small = us.slice().sort(function (a, b) { return a.f - b.f; })[0];
+  function sus(o) { var r = priceOf(p, o.unit, 'retail'); return r > 0 && o.price < r * 0.5; } // harga jauh di bawah harga satuannya = salah satuan
+  modal('Perbaiki satuan data lama: ' + p.name,
+    '<p class="mu">Periode: <b>' + fdate(pr.from) + (pr.to - pr.from > DAY ? ' – ' + fdate(pr.to - DAY) : '') + '</b>. Hanya penjualan <b>data lama / impor</b>. Dikelompokkan per satuan & harga. Baris yang harganya jauh di bawah harga satuannya sudah dicentang (kemungkinan salah satuan).</p>' +
+    '<div class="tw"><table class="stack"><tr><th></th><th>Satuan tercatat</th><th class="num">Harga</th><th class="num">Baris</th><th class="num">Jumlah</th><th class="num">Omzet</th></tr>' +
+    gs.map(function (o, i) { return '<tr><td class="stH"><input type="checkbox" class="fuC" data-i="' + i + '"' + (sus(o) ? ' checked' : '') + '></td><td data-l="Satuan">' + esc(o.unit) + (sus(o) ? ' <span class="bad" style="font-size:12px">⚠ harga ' + esc(o.unit) + ' biasanya ' + rp(priceOf(p, o.unit, 'retail')) + '</span>' : '') + '</td><td class="num" data-l="Harga">' + rp(o.price) + '</td><td class="num" data-l="Baris">' + o.n + '</td><td class="num" data-l="Jumlah">' + num(o.qty, 2) + '</td><td class="num" data-l="Omzet">' + rp(o.om) + '</td></tr>'; }).join('') + '</table></div>' +
+    fld('Ubah satuan baris yang dicentang menjadi', '<select id="fuU">' + opt(us.map(function (u) { return u.n; }), (lit || small).n) + '</select>') + '<div id="fuP"></div>' +
+    '<div class="alert" style="margin:8px 0;font-size:13px">Jumlahnya tetap (misal 7 → 7 liter), <b>omzet dan modal (laba) tidak berubah</b>. Stok dan uang juga tidak berubah karena data lama memang tidak memotong stok/kas. Yang berubah: satuan, jumlah terjual di laporan, dan angka "terjual" produk.</div>' +
+    '<div class="row end"><button class="btn o" data-act="closeModal">Batal</button><button class="btn g" id="fuGo">Simpan perbaikan</button></div>');
+  function picked() { var m = {}; document.querySelectorAll('.fuC').forEach(function (c) { if (c.checked) m[gs[+c.dataset.i].k] = 1; }); return lines.filter(function (x) { return m[x.k] && x.it.unit !== $('fuU').value; }); }
+  function upd() {
+    var L2 = picked(), nu = unitOf(p, $('fuU').value), ob = sum(L2, function (x) { return nz(x.it.base); }), nb = sum(L2, function (x) { return rq(nz(x.it.qty) * nu.f); });
+    $('fuP').innerHTML = L2.length ? '<p>' + L2.length + ' baris di ' + Object.keys(L2.reduce(function (o, x) { o[x.s.id] = 1; return o; }, {})).length + ' nota · <b>' + num(sum(L2, function (x) { return nz(x.it.qty); }), 2) + ' ' + esc(L2[0].it.unit) + ' → ' + num(sum(L2, function (x) { return nz(x.it.qty); }), 2) + ' ' + esc(nu.n) + '</b> (= ' + esc(fmtQty(p, ob)) + ' → ' + esc(fmtQty(p, nb)) + ')</p>' : '<p class="mu">Belum ada baris yang akan diubah.</p>';
+  }
+  document.querySelectorAll('.fuC').forEach(function (c) { c.onchange = upd; }); $('fuU').onchange = upd; upd();
+  $('fuGo').onclick = function () {
+    var L2 = picked(); if (!L2.length) return toast('Centang dulu baris yang salah satuan', true);
+    var nu = unitOf(p, $('fuU').value), ops = [], by = {}, d = 0;
+    L2.forEach(function (x) { (by[x.s.id] = by[x.s.id] || { s: x.s, idx: [] }).idx.push(x.i); });
+    Object.keys(by).forEach(function (id) {
+      var s = by[id].s, items = s.items.map(function (it, i) { if (by[id].idx.indexOf(i) < 0) return it; var nb = rq(nz(it.qty) * nu.f); d += nb - nz(it.base);
+        return Object.assign({}, it, { unit: nu.n, f: nu.f, base: nb, unitWas: it.unitWas || it.unit }); });
+      ops.push({ t: 'upd', c: 'sales', id: id, d: { items: items } });
+    });
+    ops.push({ t: 'upd', c: 'products', id: p.id, d: { soldQty: DB.inc(rq(d)) } });
+    L.audit(ops, 'Perbaiki satuan penjualan lama', p.name, L2.length + ' baris → ' + nu.n);
+    DB.commit(ops).then(function () { closeModal(); toast('Satuan diperbaiki (' + L2.length + ' baris)'); rerender(); })
       .catch(function (e) { toast('Gagal: ' + e.message, true); });
   };
 };
