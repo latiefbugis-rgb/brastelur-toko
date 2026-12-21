@@ -401,6 +401,15 @@ G('koreksi-harga-beli', 'Barang', 'Harga dari supplier berubah setelah barang di
   '<li>Harga awal tetap tersimpan ("awal Rp…") dan setiap koreksi tercatat di <b>Log aktivitas</b>.</li>' +
   '<li>Kalau yang berubah <b>jumlah barangnya</b> (bukan harga), pakai <b>Retur ke supplier</b> atau stock opname, bukan koreksi harga.</li>' +
   '<li>Barang hasil kemas ulang dari nota ini tidak ikut dikoreksi otomatis; bila perlu perbaiki lewat <b>✏️ perbaiki modal</b> di Laporan.</li></ul>');
+G('selisih', 'Laporan', 'Memantau selisih kasir & selisih stock opname', 'boss', 'reports',
+  '<ol><li>Buka <b>Laporan → ⚖️ Selisih kasir & stok</b> dan atur rentang tanggalnya.</li>' +
+  '<li>Kotak di atas: total <b>selisih uang kasir</b>, total <b>selisih stok</b> (nilai modal dari stock opname), dan <b>gabungannya</b>. Minus = toko rugi.</li>' +
+  '<li>Tabel per hari membandingkan dalam satu baris: uang kasir (selisih saat <b>buka</b> laci, <b>tutup</b> laci, dan saat setoran <b>diterima</b>) dan stok opname (nilai barang <b>kurang</b> dan <b>lebih</b>).</li>' +
+  '<li>Tekan tanggal untuk rincian: shift mana & kasir siapa yang selisih, produk apa yang berubah di opname beserta catatannya.</li>' +
+  '<li>Di bawah ada ringkasan <b>per kasir</b> (berapa shift yang selisih dan totalnya) dan <b>per produk</b> (produk yang paling sering kurang).</li>' +
+  '<li>Hilangkan centang <b>Tampilkan semua hari</b> untuk melihat hari yang ada selisih saja. <b>📋 Salin</b> / <b>💬 WhatsApp</b> untuk membagikan ringkasannya.</li></ol>' +
+  '<p class="mu">Selisih stok di sini hanya dari <b>Stock opname</b> biasa. Penyesuaian data awal, barang rusak/kedaluwarsa, dan kemas ulang tidak dihitung.</p>'
+);
 G('rekap-ukuran', 'Laporan', 'Rekap penjualan per merk × ukuran (rentang tanggal bebas)', 'boss', 'reports',
   '<ol><li>Buka <b>Laporan → Rekap penjualan</b>.</li>' +
   '<li>Atur rentang tanggal di atas: pilih <b>7 hari, Bulan ini, Bulan lalu</b>, dll., atau isi tanggal <b>dari</b> dan <b>sampai</b> sendiri.</li>' +
