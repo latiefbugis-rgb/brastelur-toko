@@ -639,6 +639,16 @@ G('gabung', 'Barang', 'Gabung, pisah, hapus & pulihkan produk', 'boss', 'product
   '<li><b>🗑 Hapus</b> (owner, di formulir produk): untuk produk lama yang tidak dipakai lagi. Stok harus 0 dulu (stock opname / lapor rusak). Laporan penjualan lama tetap utuh. Backup terunduh otomatis.</li></ul>');
 
 /* ---------- Uang ---------- */
+G('qris-otomatis', 'Uang', 'Pencairan QRIS otomatis (BRImerchant & Livin\' Merchant)', 'boss', 'finance',
+  '<p>Uang QRIS dari kasir masuk dulu ke akun <b>dana belum cair</b> (QRIS BRI / QRIS Mandiri), lalu <b>otomatis pindah</b> ke rekening sesuai jadwal pencairan bank. Potongan MDR otomatis dicatat sebagai biaya, bukan selisih.</p>' +
+  '<ol><li>Buka <b>Uang → Akun & rekonsiliasi</b>, tekan akun <b>QRIS BRI</b>. Jenisnya harus <b>Dana belum cair (QRIS/marketplace)</b>.</li>' +
+  '<li><b>Dana cair ke rekening</b>: BRI Toko. <b>Cara pencairan</b>: Otomatis sesuai jadwal bank. Tekan tombol <b>BRImerchant</b> untuk mengisi jadwal (07:00-10:00, 14:00-15:00, 18:00-19:00, 22:00-23:00 WITA).</li>' +
+  '<li>Lakukan hal yang sama untuk <b>QRIS Mandiri</b> → Mandiri Toko, tombol <b>Livin\' Merchant</b> (09:00, 17:00, 21:00 WITA). Kalau di Livin\' Merchant memilih pencairan real-time, pilih <b>Otomatis real-time</b>.</li>' +
+  '<li>Isi MDR: <b>0,3%</b>, bebas MDR sampai <b>Rp500.000</b> (usaha mikro; kategori lain Rp100.000). Simpan.</li></ol>' +
+  '<p>Cara kerja: <b>09:00</b> = transaksi sebelum 09:00 cair pukul 09:00. <b>07:00-10:00</b> = transaksi sebelum 07:00 dianggap sudah cair pukul 10:00 (akhir jendela). Transaksi malam baru cair besok pagi. Di Ringkasan, akun QRIS menampilkan <b>⚡ Otomatis ke … · berikutnya jam …</b>.</p>' +
+  '<p>Pencairan berjalan saat aplikasi terbuka di HP/laptop mana pun (dicek tiap 5 menit). Kalau aplikasi tidak dibuka, pencairan yang terlewat dicatat begitu aplikasi dibuka, dengan jam sesuai jadwalnya.</p>' +
+  '<p>Tetap cocokkan sesekali: <b>Akun & rekonsiliasi → Cocokkan saldo</b> BRI/Mandiri dengan mutasi. Kalau ada beda (misal limit harian terlampaui, jadwal bank berubah), koreksi di sana. Transaksi QRIS dari sebelum otomatis diaktifkan dicairkan manual lewat <b>Catat pencairan</b> (hanya sisanya).</p>'
+);
 G('qris', 'Uang', 'Alur QRIS sampai dana masuk rekening', 'boss', 'finance',
   '<p>Pembayaran QRIS masuk ke akun <b>QRIS (belum cair)</b> dulu, jadi saldo bank di aplikasi tidak bertambah sebelum uangnya benar-benar masuk.</p><ol>' +
   '<li>Saat dana cair (biasanya H+1, satu transaksi gabungan di mutasi), buka <b>Keuangan → Ringkasan → Catat pencairan</b> pada kartu QRIS.</li>' +

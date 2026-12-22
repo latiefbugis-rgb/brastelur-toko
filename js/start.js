@@ -31,6 +31,8 @@ function startApp() {
     }
   } catch (e) { console.warn(e); }
   render();
+  // pencairan QRIS otomatis: dicek saat aplikasi dibuka dan tiap 5 menit
+  setTimeout(L.autoSettleTick, 4000); setInterval(L.autoSettleTick, 5 * 60000);
 }
 function showLogin(msg) {
   $('title').textContent = 'Masuk';

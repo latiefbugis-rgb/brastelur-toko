@@ -786,6 +786,68 @@ L.settle = function (from, to, gross, fee, note) {
   L.audit(ops, 'Pencairan dana', accName(from) + ' → ' + accName(to), rp(gross) + (fee ? ' (MDR ' + rp(fee) + ')' : ''));
   return DB.commit(ops).then(L.afterTx);
 };
+/* ---------- Pencairan QRIS otomatis sesuai jadwal bank ----------
+   Akun "dana belum cair" dengan settleMode 'jadwal' / 'realtime': pada tiap jam cair, semua transaksi QRIS sebelum batas jam
+   dipindah ke rekening tujuan. MDR dihitung per transaksi (bebas sampai feeFree, di atas itu fee %), dicatat sebagai biaya.
+   Jadwal "07:00-10:00" = transaksi sebelum 07:00 dianggap cair paling lambat 10:00; "09:00" = sebelum 09:00 cair 09:00. Jam perangkat (WITA). */
+var QRIS_PRESET = { bri: '07:00-10:00, 14:00-15:00, 18:00-19:00, 22:00-23:00', mandiri: '09:00, 17:00, 21:00' };
+function hm2m(t) { var m = /^(\d{1,2})[.:](\d{2})$/.exec(String(t).trim()); return m ? +m[1] * 60 + +m[2] : null; }
+L.qrisSlots = function (a) {
+  return String(a.settleSched || '').split(/[,;\n]+/).map(function (x) { var p = x.split('-'), c = hm2m(p[0]), t = p[1] != null ? hm2m(p[1]) : c; return c == null || t == null ? null : { cut: c, at: Math.max(t, c) }; })
+    .filter(Boolean).sort(function (x, y) { return x.at - y.at; });
+};
+L.qrisFee = function (a, amt) { return amt > nz(a.feeFree != null ? a.feeFree : 500000) ? Math.round(amt * nz(a.fee != null ? a.fee : 0.3) / 100) : 0; };
+L.qrisAutoAccs = function () { return accs().filter(function (a) { return a.type === 'tertunda' && a.settleTo && (a.settleMode === 'jadwal' || a.settleMode === 'realtime'); }); };
+// jadwal cair berikutnya (untuk tampilan)
+L.qrisNext = function (a, from) {
+  from = from || Date.now(); if (a.settleMode === 'realtime') return from;
+  var sl = L.qrisSlots(a), d0 = dayStart(from);
+  for (var k = 0; k < 3; k++) for (var i = 0; i < sl.length; i++) { var p = d0 + k * DAY + sl[i].at * 60000; if (p > from) return p; }
+  return 0;
+};
+L.qrisPending = function (a, before) {
+  return DB.all('cash').filter(function (x) { return x.acc === a.id && (x.kind === 'jual' || x.kind === 'piutang' || x.kind === 'retur_jual') && !x.settled && x.date > nz(a.autoFrom) && (before == null || x.date < before); });
+};
+// jalankan semua pencairan yang sudah lewat jadwalnya; aman dipanggil berulang (tiap transaksi ditandai settled)
+L.autoSettle = function () {
+  var now = Date.now(), jobs = [];
+  L.qrisAutoAccs().forEach(function (a) {
+    var last = Math.max(nz(a.autoLast), nz(a.autoFrom)), ev = [];
+    if (a.settleMode === 'realtime') ev.push({ p: now, c: now - 60000 });
+    else { var sl = L.qrisSlots(a); for (var d = dayStart(last); d <= now; d += DAY) sl.forEach(function (s) { var p = d + s.at * 60000; if (p > last && p <= now) ev.push({ p: p, c: d + s.cut * 60000 }); }); }
+    if (!ev.length) return;
+    ev.sort(function (x, y) { return x.p - y.p; });
+    var done = {};
+    ev.forEach(function (e) {
+      var rows = L.qrisPending(a, e.c).filter(function (x) { return !done[x.id]; }); rows.forEach(function (x) { done[x.id] = 1; });
+      var gross = r2(sum(rows, function (x) { return x.amt; }));
+      if (rows.length && gross > 0.5) jobs.push({ a: a, e: e, rows: rows, gross: gross, fee: r2(sum(rows, function (x) { return x.amt > 0 ? L.qrisFee(a, x.amt) : 0; })) });
+    });
+    jobs.push({ a: a, mark: ev[ev.length - 1].p });
+  });
+  return jobs.reduce(function (pr, j) {
+    return pr.then(function () {
+      var ops = [];
+      if (j.mark) { ops.push({ t: 'upd', c: 'accounts', id: j.a.id, d: { autoLast: j.mark } }); return DB.commit(ops); }
+      return L.at(j.e.p, function () {
+        var ref = newId(), tm = new Date(j.e.p), lbl = String(tm.getHours()).padStart(2, '0') + ':' + String(tm.getMinutes()).padStart(2, '0');
+        L.cash(ops, j.a.id, -j.gross, 'transfer', ref, '', 'Pencairan otomatis ke ' + accName(j.a.settleTo) + ' (' + (j.a.settleMode === 'realtime' ? 'real-time' : 'jadwal ' + lbl) + ', ' + j.rows.length + ' transaksi)', { auto: true });
+        L.cash(ops, j.a.settleTo, j.gross, 'transfer', ref, '', 'Pencairan otomatis ' + accName(j.a.id) + ' (' + j.rows.length + ' transaksi)', { auto: true });
+        if (j.fee > 0) L.cash(ops, j.a.settleTo, -j.fee, 'biaya', ref, '', 'Potongan MDR ' + accName(j.a.id) + ' (transaksi di atas ' + rp(nz(j.a.feeFree != null ? j.a.feeFree : 500000)) + ')', { cat: 'Biaya admin & MDR', auto: true });
+        j.rows.forEach(function (x) { ops.push({ t: 'upd', c: 'cash', id: x.id, d: { settled: ref } }); });
+        ops.push({ t: 'upd', c: 'accounts', id: j.a.id, d: { lastSettle: j.e.p } });
+        L.audit(ops, 'Pencairan QRIS otomatis', accName(j.a.id) + ' → ' + accName(j.a.settleTo), rp(j.gross) + (j.fee ? ' (MDR ' + rp(j.fee) + ')' : '') + ' · ' + j.rows.length + ' transaksi');
+        return DB.commit(ops);
+      });
+    });
+  }, Promise.resolve()).then(function () { if (jobs.some(function (j) { return !j.mark; })) L.afterTx(); return jobs.filter(function (j) { return !j.mark; }).length; });
+};
+var QRIS_RUN = false;
+L.autoSettleTick = function () {
+  if (QRIS_RUN || !ME || (DB.mode === 'firebase' && !navigator.onLine) || !L.qrisAutoAccs().length) return;
+  QRIS_RUN = true; // jeda acak supaya dua perangkat yang terbuka bersamaan tidak mencairkan dobel (perangkat lain sudah menandai transaksinya)
+  setTimeout(function () { try { L.autoSettle().catch(function (e) { console.warn('autoSettle', e); }).then(function () { QRIS_RUN = false; }); } catch (e) { QRIS_RUN = false; console.warn(e); } }, DB.mode === 'firebase' ? 2000 + Math.random() * 20000 : 0);
+};
 // batalkan catatan uang manual (pengeluaran, pindah dana, setor modal, prive, koreksi, lainnya): dibuat catatan kebalikan pada tanggal yang sama
 var VOIDABLE = { biaya: 1, modal: 1, prive: 1, lain: 1, transfer: 1, koreksi: 1 };
 L.cashGroup = function (c) {
