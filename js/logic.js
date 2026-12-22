@@ -618,6 +618,34 @@ L.returnPurchase = function (pu, lines, opts) {
 };
 
 // batalkan pembelian yang sudah diterima: stok dari nota ini dikeluarkan lagi, uang yang dibayar kembali ke akunnya
+/* Koreksi barang & jumlah pembelian yang sudah diterima (salah input produk/jumlah), langsung di nota yang sama.
+   Hanya selisihnya yang masuk/keluar stok. Utang supplier menyesuaikan total baru; kelebihan bayar menjadi uang muka di supplier. */
+L.editPurchaseItems = function (pu, rows, why) {
+  if (!isBoss()) throw new Error('Hanya owner/manager');
+  if (!pu || pu.status !== 'diterima') throw new Error('Hanya pembelian yang sudah diterima');
+  if (DB.all('returns').some(function (r) { return r.purchaseId === pu.id && !r.void; })) throw new Error('Nota ini sudah ada retur. Koreksi lewat retur ke supplier.');
+  var c = L.calcPurchase({ items: rows.filter(function (r) { return r.pid && nz(r.qty) > 0; }), extra: pu.extra, disc: pu.disc });
+  if (!c.items.length) throw new Error('Barang kosong. Kalau seluruh nota salah, pakai Batalkan pembelian.');
+  var ops = [], ctx = L.ctx(), no = pu.no, ob = {}, nb = {}, nv = {}, ex = {}, chg = [];
+  pu.items.forEach(function (it) { ob[it.pid] = rq(nz(ob[it.pid]) + nz(it.base)); });
+  c.items.forEach(function (it) { nb[it.pid] = rq(nz(nb[it.pid]) + it.base); nv[it.pid] = nz(nv[it.pid]) + it.landed * it.base; if (it.exp && !ex[it.pid]) ex[it.pid] = it.exp; });
+  Object.keys(Object.assign({}, ob, nb)).forEach(function (pid) {
+    var d = rq(nz(nb[pid]) - nz(ob[pid])); if (Math.abs(d) < 1e-9) return;
+    var p = prod(pid); chg.push((p ? p.name : pid) + ' ' + (d > 0 ? '+' : '') + (p ? fmtQty(p, d) : num(d)));
+    if (pu.hist) return; // data lama: stok memang tidak diubah oleh nota ini
+    if (d > 0) { var lc = nb[pid] ? r2(nv[pid] / nb[pid]) : 0; L.lotIn(ops, ctx, pid, d, lc, 'beli', pu.id, no, ex[pid] || ''); L.move(ops, pid, d, 'beli', pu.id, no, lc, 'Koreksi jumlah ' + no + ' · ' + pu.supName); }
+    else { var o = L.lotOut(ops, ctx, pid, -d, pu.id); L.move(ops, pid, d, 'batal_beli', pu.id, no, o.cost / -d, 'Koreksi jumlah ' + no + ' · ' + pu.supName); }
+  });
+  L.finishCost(ops, ctx);
+  var paid = nz(pu.paid), due = r2(c.total - paid), over = 0;
+  if (due < 0) { over = -due; due = 0; L.dpLog(ops, pu.supId, over, pu.id, no, 'Kelebihan bayar ' + no + ' (koreksi barang)'); }
+  var dd = r2(due - nz(pu.due)); if (Math.abs(dd) > 0.5) ops.push({ t: 'upd', c: 'suppliers', id: pu.supId, d: { due: DB.inc(dd) } });
+  var sup = DB.get('suppliers', pu.supId) || {};
+  var edits = (pu.itemEdits || []).concat([{ at: Date.now(), by: ME.name || ME.email, from: pu.total, to: c.total, chg: chg.join(', '), why: why || '' }]);
+  ops.push({ t: 'upd', c: 'purchases', id: pu.id, d: { items: c.items, subtotal: c.subtotal, total: c.total, paid: Math.min(paid, c.total), due: due, dueDate: due > 0 ? (pu.dueDate || Date.now() + nz(sup.terms || 14) * DAY) : 0, itemEdits: edits } });
+  L.audit(ops, 'Koreksi barang pembelian', no, pu.supName + ' · ' + rp(pu.total) + ' → ' + rp(c.total) + (chg.length ? ' · ' + chg.join(', ') : '') + (over ? ' · kelebihan ' + rp(over) + ' jadi uang muka' : '') + (why ? ' · ' + why : ''));
+  return DB.commit(ops).then(function () { L.afterTx(); return { over: over, total: c.total, due: due }; });
+};
 L.voidPurchaseCheck = function (pu) {
   if (!pu || pu.status !== 'diterima') return 'Hanya pembelian yang sudah diterima';
   if (pu.hist) return 'Pembelian data lama tidak bisa dibatalkan di sini';

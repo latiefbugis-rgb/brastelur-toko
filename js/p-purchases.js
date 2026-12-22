@@ -214,6 +214,7 @@ ACT.puView = function (el) {
   if (p.verified === false) h += '<div class="alert">Diinput karyawan dari HP, belum dicek. Cocokkan jumlah & harga dengan nota' + (isBoss() ? ', lalu tekan <b>Sudah dicek</b>.' : '.') + '</div>';
   if (p.status === 'batal' && p.voidAt) h += '<div class="alert bad">Dibatalkan ' + fdt(p.voidAt) + ' oleh ' + esc(p.voidBy || '') + (p.voidWhy ? ': ' + esc(p.voidWhy) : '') + '</div>';
   if (p.note) h += '<p class="mu">Catatan: ' + esc(p.note) + '</p>';
+  if ((p.itemEdits || []).length) h += '<div class="alert">✏️ Barang/jumlah pernah dikoreksi:' + p.itemEdits.map(function (x) { return '<div class="mu">' + fdt(x.at) + ' oleh ' + esc(x.by) + ': ' + esc(x.chg || '-') + ' · total ' + rp(x.from) + ' → <b>' + rp(x.to) + '</b>' + (x.why ? ' (' + esc(x.why) + ')' : '') + '</div>'; }).join('') + '</div>';
   if (p.photo) h += '<img src="' + esc(p.photo) + '" data-act="photoView" style="max-height:140px;border-radius:8px;cursor:zoom-in">';
   h += '<div class="tw"><table style="margin-top:8px"><tr><th>Barang</th><th class="num">Jumlah</th><th class="num">Harga</th><th class="num">HPP / satuan dasar</th><th>Kedaluwarsa</th></tr>';
   p.items.forEach(function (i) { var pr = prod(i.pid); h += '<tr><td>' + esc(i.name) + '</td><td class="num">' + num(i.qty) + ' ' + esc(i.unit) + '</td><td class="num">' + rp(i.price) + '</td><td class="num">' + rp(i.landed) + ' / ' + esc(pr ? baseUnit(pr) : '') + '</td><td>' + (i.exp ? fdate(fromDk(i.exp)) : '-') + '</td></tr>'; });
@@ -228,7 +229,7 @@ ACT.puView = function (el) {
   }).join('') + '</table>';
   h += '<h3 style="margin-top:12px">Riwayat pembayaran</h3>' + ((p.pays || []).length ? '<table>' + p.pays.map(function (x) { return '<tr><td>' + fdt(x.date) + '</td><td>' + esc(accName(x.acc)) + '</td><td class="num">' + rp(x.amt) + '</td></tr>'; }).join('') + '</table>' : '<p class="mu">Belum ada pembayaran.</p>');
   if (p.due > 0) h += '<div class="alert">Sisa utang <b>' + rp(p.due) + '</b>, jatuh tempo ' + fdate(p.dueDate) + '</div>';
-  h += '<div class="row end">' + (p.verified === false && isBoss() ? '<button class="btn g" data-act="puVerify" data-id="' + p.id + '">✔ Sudah dicek</button>' : '') + (p.status === 'diterima' ? '<button class="btn o" data-act="puReportBtn" data-id="' + p.id + '">💬 Laporan WA</button>' : '') + (p.status === 'diterima' ? '<button class="btn o" data-act="puRet" data-id="' + p.id + '">Retur ke supplier</button>' : '') + (p.status === 'diterima' && isBoss() ? '<button class="btn o" data-act="puReprice" data-id="' + p.id + '">✏️ Koreksi harga</button>' : '') + (p.status === 'diterima' && isBoss() && !p.hist ? '<button class="btn r" data-act="puVoid" data-id="' + p.id + '">Batalkan pembelian</button>' : '') + (p.due > 0 && canPay ? '<button class="btn" data-act="puPay" data-id="' + p.id + '">Bayar / cicil</button>' : '') + '</div>';
+  h += '<div class="row end">' + (p.verified === false && isBoss() ? '<button class="btn g" data-act="puVerify" data-id="' + p.id + '">✔ Sudah dicek</button>' : '') + (p.status === 'diterima' ? '<button class="btn o" data-act="puReportBtn" data-id="' + p.id + '">💬 Laporan WA</button>' : '') + (p.status === 'diterima' ? '<button class="btn o" data-act="puRet" data-id="' + p.id + '">Retur ke supplier</button>' : '') + (p.status === 'diterima' && isBoss() ? '<button class="btn o" data-act="puReprice" data-id="' + p.id + '">✏️ Koreksi harga</button>' : '') + (p.status === 'diterima' && isBoss() ? '<button class="btn o" data-act="puItemsEdit" data-id="' + p.id + '">✏️ Ubah barang & jumlah</button>' : '') + (p.status === 'diterima' && isBoss() && !p.hist ? '<button class="btn r" data-act="puVoid" data-id="' + p.id + '">Batalkan pembelian</button>' : '') + (p.due > 0 && canPay ? '<button class="btn" data-act="puPay" data-id="' + p.id + '">Bayar / cicil</button>' : '') + '</div>';
   modal('Detail pembelian', h, true);
 };
 /* laporan WhatsApp setelah barang diterima / supplier dibayar */
@@ -520,3 +521,52 @@ ACT.lotSyncGo = function () {
     '<p class="mu" style="font-size:12px">Pastikan stok di aplikasi sudah benar (stock opname) sebelum memperbaiki.</p><div class="row end"><button class="btn o" data-act="closeModal">Nanti</button><button class="btn g" id="lsGo">Perbaiki</button></div>');
   $('lsGo').onclick = function () { this.disabled = true; L.lotSync().then(function (n) { closeModal(); toast(n + ' produk diperbaiki'); render(); }); };
 };
+
+/* koreksi barang & jumlah pembelian yang sudah diterima */
+var PIE = null;
+ACT.puItemsEdit = function (el) {
+  var p = DB.get('purchases', el.dataset.id); if (!p) return;
+  if (DB.all('returns').some(function (r) { return r.purchaseId === p.id && !r.void; })) return toast('Nota ini sudah ada retur. Koreksi lewat retur ke supplier.', true);
+  PIE = { id: p.id, rows: p.items.map(function (i) { return { pid: i.pid, unit: i.unit, qty: i.qty, price: i.price, exp: i.exp || '', old: true }; }), why: '' };
+  pieDraw();
+};
+function pieRead() {
+  if (!$('pieT')) return;
+  PIE.rows = []; document.querySelectorAll('#pieT tr[data-i]').forEach(function (tr) {
+    var pid = tr.querySelector('.pieP').value, p = prod(pid), u = tr.querySelector('.pieU').value, i = +tr.dataset.i, prev = PIE._rows[i] || {};
+    if (p && (prev.pid !== pid || !u)) u = p.buyUnit || unitsOf(p)[unitsOf(p).length - 1].n;
+    var pr = tr.querySelector('.pieR').value; if (p && prev.pid !== pid) pr = p.lastBuy ? r2(nz(p.lastBuy) * unitOf(p, u).f) : '';
+    PIE.rows.push({ pid: pid, unit: u, qty: tr.querySelector('.pieQ').value, price: pr, exp: prev.pid === pid ? prev.exp : '', old: prev.old && prev.pid === pid });
+  });
+  PIE.why = $('pieW').value;
+}
+function pieDraw() {
+  var p = DB.get('purchases', PIE.id), ps = sortBy(DB.all('products').filter(function (x) { return x.active !== false; }), function (x) { return x.name; });
+  PIE._rows = PIE.rows.slice();
+  var c = L.calcPurchase({ items: PIE.rows.filter(function (r) { return r.pid && nz(r.qty) > 0; }), extra: p.extra, disc: p.disc });
+  var ob = {}, nb = {}; p.items.forEach(function (it) { ob[it.pid] = rq(nz(ob[it.pid]) + nz(it.base)); }); c.items.forEach(function (it) { nb[it.pid] = rq(nz(nb[it.pid]) + it.base); });
+  var diffs = Object.keys(Object.assign({}, ob, nb)).map(function (pid) { return { p: prod(pid), d: rq(nz(nb[pid]) - nz(ob[pid])) }; }).filter(function (x) { return x.p && Math.abs(x.d) > 1e-9; });
+  var paid = nz(p.paid), due = c.total - paid;
+  var h = '<p class="mu">' + esc(p.no) + ' · ' + esc(p.supName) + '. Ganti produk, ubah jumlah, tambah atau hapus baris. Hanya <b>selisihnya</b> yang masuk/keluar stok. Harga barang yang sudah ada diubah lewat <b>✏️ Koreksi harga</b>.</p>' +
+    '<div class="tw"><table id="pieT"><tr><th>Produk</th><th>Jumlah</th><th>Satuan</th><th>Harga / satuan</th><th class="num">Subtotal</th><th></th></tr>' +
+    PIE.rows.map(function (r, i) { var pp = prod(r.pid);
+      return '<tr data-i="' + i + '"><td><select class="pieP" data-ch="pieCh" style="min-width:160px">' + opt(ps.map(function (x) { return { v: x.id, l: x.name }; }), r.pid, 'Pilih produk') + '</select></td>' +
+        '<td><input type="number" step="any" class="pieQ" value="' + esc(r.qty) + '" data-ch="pieCh" style="width:80px"></td>' +
+        '<td><select class="pieU" data-ch="pieCh">' + (pp ? opt(unitsOf(pp).map(function (u) { return u.n; }), r.unit) : '') + '</select></td>' +
+        '<td><input type="number" step="500" class="pieR" value="' + esc(r.price) + '" data-ch="pieCh" style="width:110px"' + (r.old ? ' readonly title="Ubah lewat Koreksi harga"' : '') + '></td>' +
+        '<td class="num">' + rp(nz(r.qty) * nz(r.price)) + '</td><td><button class="icon" data-act="pieDel" data-i="' + i + '">✕</button></td></tr>'; }).join('') + '</table></div>' +
+    '<button class="btn o sm" data-act="pieAdd">+ Barang</button>' +
+    '<div class="card flat" style="margin-top:10px"><b>Perubahan stok:</b> ' + (diffs.length ? diffs.map(function (x) { var neg = x.d < 0 && nz(x.p.stock) + x.d < 0; return '<span class="' + (x.d > 0 ? 'ok' : 'bad') + '">' + esc(x.p.name) + ' ' + (x.d > 0 ? '+' : '') + esc(fmtQty(x.p, x.d)) + '</span>' + (neg ? ' <span class="bad">(stok jadi minus)</span>' : ''); }).join(' · ') : '<span class="mu">tidak ada</span>') + (p.hist ? '<div class="mu">Pembelian data lama: stok tidak diubah, hanya nota & utangnya.</div>' : '') +
+    '<div style="margin-top:6px">Total <b>' + rp(p.total) + ' → ' + rp(c.total) + '</b> · sudah dibayar ' + rp(paid) + ' · ' + (due >= 0 ? 'sisa utang <b>' + rp(due) + '</b>' : '<b class="warn">kelebihan bayar ' + rp(-due) + '</b> → jadi uang muka di ' + esc(p.supName)) + '</div></div>' +
+    fld('Alasan', '<input id="pieW" value="' + esc(PIE.why) + '" placeholder="misal: salah input jumlah, produk tertukar">') +
+    '<div class="row end"><button class="btn o" data-act="closeModal">Batal</button><button class="btn g" id="pieGo">Simpan koreksi</button></div>';
+  modal('✏️ Ubah barang & jumlah: ' + p.no, h, true);
+  $('pieGo').onclick = function () {
+    pieRead(); if (!PIE.why.trim()) return toast('Isi alasannya', true);
+    if (PIE.rows.some(function (r) { return r.pid && nz(r.qty) > 0 && !nz(r.price); }) && !PIE._zero) { PIE._zero = true; return toast('Ada barang dengan harga 0. Tekan Simpan sekali lagi kalau memang benar.', true); }
+    try { L.editPurchaseItems(DB.get('purchases', PIE.id), PIE.rows, PIE.why.trim()).then(function (r) { closeModal(); toast('Pembelian dikoreksi' + (r.over ? '. Kelebihan bayar ' + rp(r.over) + ' jadi uang muka' : '')); rerender(); }).catch(function (e) { toast('Gagal: ' + e.message, true); }); } catch (e) { toast(e.message, true); }
+  };
+}
+ACT.pieCh = function () { pieRead(); pieDraw(); };
+ACT.pieAdd = function () { pieRead(); PIE.rows.push({ pid: '', unit: '', qty: '', price: '', exp: '' }); pieDraw(); };
+ACT.pieDel = function (el) { pieRead(); PIE.rows.splice(+el.dataset.i, 1); pieDraw(); };
