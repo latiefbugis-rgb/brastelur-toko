@@ -64,7 +64,8 @@ function posCart() {
   var s = S(), custs = sortBy(DB.all('customers'), function (c) { return c.name.toLowerCase(); });
   var resellers = custs.filter(function (c) { return c.cat === 'Reseller' || c.cat === 'Dropshipper'; });
   var c = L.calcSale(posDraft()), cost = canCost();
-  var h = '<div class="row"><h3 style="margin:0;flex:1">Keranjang (' + POS.cart.length + ')</h3>' + (POS.cart.length ? '<button class="btn o sm" data-act="posHold" title="Simpan sementara, lanjut transaksi berikutnya">⏸ Tunda</button><button class="btn o sm" data-act="posClear">Kosongkan</button>' : '') + '</div>' + posHeldBar();
+  var h = '<div class="row"><h3 style="margin:0;flex:1">Keranjang (' + POS.cart.length + ')</h3>' + (POS.cart.length ? '<button class="btn o sm" data-act="posHold" title="Simpan sementara, lanjut transaksi berikutnya">⏸ Tunda</button><button class="btn o sm" data-act="posClear">Kosongkan</button>' : '') + '</div>' + posHeldBar() +
+    (POS.edit ? '<div class="alert" style="margin:8px 0">✏️ <b>Mengubah nota ' + esc(POS.edit.no) + '</b>. Tambah/hapus/ubah barang di keranjang, lalu bayar seperti biasa. Saat disimpan, nota lama <b>dibatalkan otomatis</b> (stok & uangnya dikembalikan) dan diganti nota baru' + (POS.edit.date ? ' bertanggal ' + fdt(POS.edit.date) : '') + '. <a href="#" data-act="posEditCancel">Batal ubah</a></div>' : '');
   h += '<div class="fr" style="margin-top:8px"><label class="f"><span>Pelanggan</span><div class="row" style="flex-wrap:nowrap"><select data-ch="posCust">' + opt(custs.map(function (x) { return { v: x.id, l: x.name + (x.cat ? ' · ' + x.cat : '') }; }), POS.custId, 'Umum (tanpa nama)') + '</select><button class="btn o sm" data-act="posNewCust" title="Pelanggan baru">+</button></div></label>' +
     '<label class="f"><span>Sumber penjualan</span><select data-ch="posChannel">' + opt(s.channels, POS.channel) + '</select></label>' +
     '<label class="f"><span>Harga</span><select data-ch="posTier">' + opt(TIERS, POS.tier) + '</select></label>' +
@@ -133,7 +134,7 @@ ACT.posAdd = function (el) { posAddProduct(prod(el.dataset.id)); };
 ACT.posAddU = function (el) { posAddProduct(prod(el.dataset.id), el.dataset.u); };
 ACT.posDel = function (el) { POS.cart.splice(+el.dataset.i, 1); posSave(); posCart(); };
 /* ---------- nota ditunda (simpan sementara di perangkat ini) ---------- */
-var HOLD_KEYS = ['cart', 'custId', 'refId', 'channel', 'tier', 'disc', 'promo', 'note', 'pays', 'extra', 'back'];
+var HOLD_KEYS = ['cart', 'custId', 'refId', 'channel', 'tier', 'disc', 'promo', 'note', 'pays', 'extra', 'back', 'edit'];
 function posHeld() { try { return JSON.parse(localStorage.getItem('bt_held') || '[]'); } catch (e) { return []; } }
 function posHeldSave(l) { localStorage.setItem('bt_held', JSON.stringify(l)); }
 function posHeldBar() {
@@ -173,7 +174,7 @@ ACT.posHeldDel = function (el) {
   confirmBox('Hapus nota ditunda "' + x.label + '"? (' + x.st.cart.length + ' barang, ' + rp(x.total) + ')', 'Hapus', function () { l.splice(+el.dataset.i, 1); posHeldSave(l); posCart(); });
 };
 ACT.posClear = function () { confirmBox('Kosongkan keranjang?', 'Kosongkan', function () { posReset(); posCart(); }); };
-function posReset() { POS.extra = null; POS.back = null; POS.cart = []; POS.disc = 0; POS.promo = ''; POS.pays = []; POS.note = ''; POS.refId = ''; POS.custId = ''; POS.tier = 'retail'; POS.channel = S().channels[0] || 'Toko'; posSave(); }
+function posReset() { POS.edit = null; POS.extra = null; POS.back = null; POS.cart = []; POS.disc = 0; POS.promo = ''; POS.pays = []; POS.note = ''; POS.refId = ''; POS.custId = ''; POS.tier = 'retail'; POS.channel = S().channels[0] || 'Toko'; posSave(); }
 ACT.posLine = function (el) {
   var l = POS.cart[+el.dataset.i], k = el.dataset.k, p = prod(l.pid);
   if (k === 'unit') { l.unit = el.value; if (!l.manual) l.price = priceOf(p, l.unit, POS.tier, DB.get('customers', POS.custId)); }
@@ -307,12 +308,25 @@ ACT.payDo = function () {
   d.note = ($('payNote') || {}).value || '';
   if ($('payDue')) d.dueDate = fromDk($('payDue').value) || 0;
   if ($('shAddr')) d.ship = { status: 'dikemas', addr: $('shAddr').value, courier: $('shCour').value, resi: '' };
-  var c = L.calcSale(d), short = d.hist ? [] : c.items.filter(function (it) { return nz(prod(it.pid).stock) < it.base; });
+  var old = POS.edit ? DB.get('sales', POS.edit.id) : null, back = {}; // stok dari nota lama yang akan dikembalikan
+  if (POS.edit && (!old || old.status === 'batal')) { POS.edit = null; posSave(); return toast('Nota lama sudah dibatalkan / tidak ditemukan. Simpan lagi untuk mencatat sebagai transaksi baru.', true); }
+  if (old && !old.hist) old.items.forEach(function (it) { back[it.pid] = (back[it.pid] || 0) + nz(it.base); });
+  var c = L.calcSale(d), short = d.hist ? [] : c.items.filter(function (it) { return nz(prod(it.pid).stock) + nz(back[it.pid]) < it.base; });
   function doit() {
     btn.disabled = true;
+    function save() {
+      return L.saveSale(d).then(function (sale) {
+        var link2 = old ? DB.commit([{ t: 'upd', c: 'sales', id: sale.id, d: { editOf: old.id, editOfNo: old.no } }, { t: 'upd', c: 'sales', id: old.id, d: { replacedBy: sale.id, replacedNo: sale.no } }]) : null;
+        posReset(); closeModal(); render(); showReceipt(sale); if (old) toast('Nota ' + old.no + ' diganti ' + sale.no); return link2;
+      });
+    }
     try {
-      L.saveSale(d).then(function (sale) { posReset(); closeModal(); render(); showReceipt(sale); })
-        .catch(function (e) { btn.disabled = false; toast('Gagal: ' + e.message, true); });
+      if (!old) return save().catch(function (e) { btn.disabled = false; toast('Gagal: ' + e.message, true); });
+      if (!c.items.length) throw new Error('Keranjang kosong. Untuk menghapus seluruh nota, pakai Batalkan di riwayat.');
+      if (c.due > 0 && !c.cust) throw new Error('Pembayaran kurang. Untuk penjualan tempo (piutang), pilih pelanggan dulu.');
+      L.cancelSale(old, 'Diubah, diganti nota baru').then(function () {
+        return save().catch(function (e) { POS.edit = null; posSave(); btn.disabled = false; toast('Nota lama sudah dibatalkan, tapi nota baru gagal: ' + e.message + '. Keranjang masih ada, perbaiki lalu simpan lagi.', true); });
+      }).catch(function (e) { btn.disabled = false; toast('Gagal: ' + e.message, true); });
     } catch (e) { btn.disabled = false; toast(e.message, true); }
   }
   if (!short.length) return doit();
@@ -473,6 +487,30 @@ ACT.histItemDel = function (el) {
     try { L.histItemDel(s.id, +el.dataset.i, $('hidW').value.trim()).then(function () { closeModal(); toast('Barang dihapus dari nota'); saleDetail(s.id); }); } catch (e) { toast(e.message, true); }
   };
 };
+// ubah barang pada transaksi: muat nota ke keranjang; saat disimpan nota lama dibatalkan & diganti nota baru (stok/kas tetap benar)
+function saleEditable(s) {
+  if (!s || s.status === 'batal' || nz(s.returned) > 0) return false;
+  if (isBoss()) return true;
+  if (s.hist || s.by !== ME.email) return false; // karyawan: hanya nota sendiri di shift yang masih buka
+  var o = DB.all('shifts').filter(function (x) { return !x.closed && !x.void; })[0];
+  return !!(o && o.by === ME.email && s.date >= o.date);
+}
+ACT.saleEdit = function (el) {
+  var s = DB.get('sales', el.dataset.id); if (!saleEditable(s)) return toast('Nota ini tidak bisa diubah', true);
+  function load() {
+    if (POS.cart.length) posHoldNow('');
+    var items = s.items.filter(function (it) { return prod(it.pid); }).map(function (it) { return { pid: it.pid, unit: it.unit, qty: it.qty, price: it.price, disc: nz(it.disc), manual: true }; });
+    var ex = s.extra ? Object.assign({}, s.extra) : null; if (ex) delete ex.src;
+    var today = dk(s.date) === dk(Date.now()), d = new Date(s.date), hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    posReset();
+    Object.assign(POS, { cart: items, custId: s.custId || '', refId: s.refId || '', channel: s.channel || POS.channel, tier: s.tier || 'retail', disc: nz(s.disc), promo: s.promo || '', note: s.note || '',
+      pays: salePaysShown(s).map(function (x) { return { m: x.m, acc: x.acc, amt: x.amt }; }), extra: ex,
+      back: isBoss() && (s.hist || !today) ? { date: dk(s.date), time: hm, hist: !!s.hist } : null, edit: { id: s.id, no: s.no, date: isBoss() && (s.hist || !today) ? s.date : 0 } });
+    posSave(); closeModal(); go(link('pos', { tab: 'kasir' })); setTimeout(function () { posCart(); toast('Nota ' + s.no + ' dimuat ke keranjang. Ubah barangnya, lalu bayar.'); }, 50);
+  }
+  confirmBox('Ubah barang pada nota <b>' + esc(s.no) + '</b>?<br><span class="mu">Barangnya dimuat ke keranjang kasir. Setelah Anda ubah dan simpan, nota lama dibatalkan otomatis (stok & uang dikembalikan) dan diganti nota baru. Kalau tidak jadi, tekan "Batal ubah" di keranjang: nota lama tidak berubah.</span>' + (POS.cart.length ? '<br><b>Keranjang sekarang akan ditunda dulu.</b>' : ''), 'Ubah', load);
+};
+ACT.posEditCancel = function () { confirmBox('Batal mengubah nota ' + esc(POS.edit.no) + '? Keranjang dikosongkan, nota lama tidak berubah.', 'Batal ubah', function () { posReset(); posCart(); }); };
 var SPE = null;
 ACT.salePayEdit = function (el) {
   var s = DB.get('sales', el.dataset.id), e = L.salePayEditable(s); if (e) return toast(e, true);
@@ -523,11 +561,14 @@ function saleDetail(id) {
   if (s.hist) h += '<div class="alert">📅 Data lama: dicatat untuk laporan saja. Stok dan saldo tidak berubah saat dicatat. Pembayaran piutangnya mulai sekarang tetap masuk ke saldo.</div>';
   if (s.status === 'batal') h += '<div class="alert bad">Dibatalkan ' + fdt(s.cancelAt) + ' oleh ' + esc(s.cancelBy) + (s.cancelWhy ? ': ' + esc(s.cancelWhy) : '') + '</div>';
   if (s.note) h += '<p class="mu">Catatan: ' + esc(s.note) + '</p>';
+  if (s.replacedBy) h += '<div class="alert">✏️ Nota ini diubah dan diganti dengan <a href="#" data-act="saleView" data-id="' + s.replacedBy + '"><b>' + esc(s.replacedNo || '') + '</b></a>.</div>';
+  if (s.editOf) h += '<div class="alert">✏️ Nota ini hasil perubahan dari <a href="#" data-act="saleView" data-id="' + s.editOf + '"><b>' + esc(s.editOfNo || '') + '</b></a> (nota lama dibatalkan).</div>';
   if ((s.payEdits || []).length) h += '<div class="alert">✏️ Pembayaran pernah diubah:' + s.payEdits.map(function (x) { return '<div class="mu">' + fdt(x.at) + ' oleh ' + esc(x.by) + ': ' + esc(x.from) + ' → <b>' + esc(x.to) + '</b>' + (x.why ? ' (' + esc(x.why) + ')' : '') + '</div>'; }).join('') + '</div>';
   h += '<div class="row end" style="margin-top:10px"><button class="btn o" data-act="rcPrint" data-id="' + s.id + '">🖨 Cetak</button><a class="btn o" target="_blank" rel="noopener" href="' + esc(waLink((DB.get('customers', s.custId) || {}).wa, receiptText(s))) + '">WhatsApp</a>';
   if (s.status !== 'batal') {
     if (s.due > 0) h += '<button class="btn" data-act="arPay" data-id="' + s.id + '">Terima bayar</button>';
     if (!L.salePayEditable(s)) h += '<button class="btn o" data-act="salePayEdit" data-id="' + s.id + '">✏️ Ubah pembayaran</button>';
+    if (saleEditable(s)) h += '<button class="btn o" data-act="saleEdit" data-id="' + s.id + '">✏️ Ubah barang</button>';
     if (boss) h += '<button class="btn o" data-act="saleRet" data-id="' + s.id + '">Retur</button>' + (s.returned ? '' : '<button class="btn r" data-act="saleCancel" data-id="' + s.id + '">Batalkan</button>');
   }
   modal('Detail transaksi', h + '</div>', true);

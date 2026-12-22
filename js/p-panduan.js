@@ -70,6 +70,16 @@ G('bayar', 'Kasir', 'Tunai, transfer, QRIS, campuran & tempo', 'all', 'pos',
   '<li><b>QRIS</b>: cek notifikasi berhasil di HP/mesin toko (bukan layar HP pelanggan). Uang masuk ke akun QRIS (belum cair).</li>' +
   '<li><b>Campuran</b>: tambah baris pembayaran, misal sebagian tunai + sebagian QRIS.</li>' +
   '<li><b>Tempo / bayar nanti</b>: pilih pelanggan → <b>Bayar nanti</b>. Stok langsung berkurang; nota menjadi piutang sampai dilunasi.</li></ul>');
+G('ubah-nota', 'Kasir', 'Mengubah barang pada transaksi yang sudah disimpan', 'all', 'pos',
+  '<p>Contoh: pelanggan menambah 1 rak telur, salah pilih produk, atau jumlahnya keliru setelah nota disimpan.</p>' +
+  '<ol><li>Buka <b>Kasir → Riwayat transaksi</b>, tekan nomor notanya.</li>' +
+  '<li>Tekan <b>✏️ Ubah barang</b> → <b>Ubah</b>. Semua barang, pelanggan, dan pembayarannya dimuat ke keranjang kasir (keranjang yang sedang berjalan ditunda dulu).</li>' +
+  '<li>Tambah, hapus, atau ubah jumlah/harga barang seperti biasa.</li>' +
+  '<li>Tekan <b>Bayar</b>, cek pembayarannya (sesuaikan bila totalnya berubah), lalu <b>Simpan</b>.</li></ol>' +
+  '<p>Saat disimpan, nota lama <b>dibatalkan otomatis</b> (stok dan uangnya dikembalikan) dan diganti <b>nota baru</b>. Kedua nota saling terhubung ("diganti dengan" / "hasil perubahan dari"). Nota lama dari hari sebelumnya tetap tercatat di tanggal aslinya.</p>' +
+  '<p>Tidak jadi mengubah? Tekan <b>Batal ubah</b> di keranjang. Nota lama tidak berubah.</p>' +
+  '<p class="mu">Karyawan hanya bisa mengubah nota miliknya sendiri selama shift-nya masih buka. Owner bisa mengubah semua nota. Nota yang sudah ada retur tidak bisa diubah (pakai retur).</p>'
+);
 G('tunai-keluar', 'Kasir', 'Ongkir & tarik tunai dari laci', 'all', 'pos',
   '<ul><li>Pelanggan transfer/QRIS termasuk ongkir, ongkirnya dibayar tunai dari laci ke kurir: isi <b>Ongkir</b> dan pilih <b>kurir luar</b>.</li>' +
   '<li>Pelanggan bayar lebih untuk mengambil uang tunai (misal parkir): isi <b>Uang tunai untuk pelanggan</b>.</li>' +
