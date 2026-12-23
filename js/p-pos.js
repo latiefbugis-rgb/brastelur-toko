@@ -217,7 +217,7 @@ function posPayModal() {
     (c.extraIn || c.ongTempo ? '<div class="mu" style="text-align:center">Barang ' + rp(c.goods) + (c.ongkir ? ' + ongkir ' + rp(c.ongkir) + (c.ongTempo ? ' (ikut tagihan tempo)' : '') : '') + (c.tunaiOut ? ' + uang tunai untuk pelanggan ' + rp(c.tunaiOut) : '') + '</div>' : '') +
     '<div class="pays" style="margin-top:12px">';
   POS.pays.forEach(function (x, i) {
-    h += '<div class="pr2"><select data-ch="payRow" data-i="' + i + '" data-k="m">' + opt(PAY_METHODS, x.m) + '</select><select data-ch="payRow" data-i="' + i + '" data-k="acc" title="' + (x.m === 'transfer' ? 'Rekening tujuan transfer' : 'Masuk ke akun') + '">' + opt(accsFor(x.m).map(function (a) { return { v: a.id, l: a.name }; }), x.acc) + '</select>' +
+    h += '<div class="pr2"><select data-ch="payRow" data-i="' + i + '" data-k="m">' + opt(PAY_METHODS, x.m) + '</select><select data-ch="payRow" data-i="' + i + '" data-k="acc" title="' + (x.m === 'transfer' ? 'Rekening tujuan transfer' : 'Masuk ke akun') + '">' + opt(accsFor(x.m).map(function (a) { return { v: a.id, l: a.name }; }), (accsFor(x.m).some(function (a) { return a.id === x.acc; }) ? x.acc : (x.acc = accFor(x.m)))) + '</select>' +
       '<input type="number" step="any" min="0" value="' + (x.amt || '') + '" data-in="payRow" data-i="' + i + '" data-k="amt" inputmode="decimal">' +
       (POS.pays.length > 1 ? '<button class="icon" data-act="payDel" data-i="' + i + '">✕</button>' : '<span></span>') + '</div>';
   });

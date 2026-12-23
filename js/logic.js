@@ -189,6 +189,7 @@ var PAY_ACC_TYPES = { tunai: ['laci', 'kas'], transfer: ['bank', 'ewallet'], qri
 // akun yang cocok untuk satu metode bayar (transfer → semua rekening bank, QRIS → akun dana tertunda)
 function accsFor(method) {
   var t = PAY_ACC_TYPES[method]; if (!t) return accs();
+  if (method === 'qris' && accs().some(function (a) { return a.type === 'tertunda'; })) t = ['tertunda', 'ewallet']; // QRIS masuk akun QRIS (belum cair), bukan langsung ke rekening
   var l = sortBy(accs().filter(function (a) { return t.indexOf(a.type) >= 0; }), function (a) { return t.indexOf(a.type) + '' + (a.order || a.name); });
   return l.length ? l : accs();
 }
