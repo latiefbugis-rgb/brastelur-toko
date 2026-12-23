@@ -37,13 +37,23 @@ L.atmNo = function (c, why) {
   return DB.commit(ops).then(L.afterTx);
 };
 
+// saldo Kas Owner (uang tunai yang dipegang owner / petugas setor) + uang masuk & keluar hari ini
+function setorKasCard() {
+  var ks = accs().filter(function (a) { return a.type === 'kas'; }); if (!ks.length) return '';
+  var t0 = dayStart(Date.now());
+  return '<div class="grid g4" style="margin-bottom:12px">' + ks.map(function (a) {
+    var td = DB.all('cash').filter(function (c) { return c.acc === a.id && c.date >= t0; }), inn = sum(td, function (c) { return c.amt > 0 ? c.amt : 0; }), out = -sum(td, function (c) { return c.amt < 0 ? c.amt : 0; });
+    return '<div class="stat" style="border-top-color:var(--gold)"><div class="k">💰 ' + esc(a.name) + ' (uang tunai yang harus disetor)</div><div class="v ' + (a.balance < 0 ? 'bad' : '') + '">' + rp(a.balance) + '</div><div class="s">hari ini: masuk ' + rp(inn) + ' · keluar ' + rp(out) + '</div>' +
+      (isBoss() ? '<div class="s"><a href="' + link('finance', { tab: 'kas', acc: a.id }) + '">Riwayat →</a></div>' : '') + '</div>';
+  }).join('') + '</div>';
+}
 page('setor', {
   title: 'Setor tunai', icon: '🏧', short: 'Setor',
   top: function () { return canAtm() ? '<button class="btn a" data-act="atmNew">+ Setor tunai</button>' : ''; },
   render: function () {
     var boss = isBoss(), pend = atmPending(), list = atmList().slice(0, 60);
     var st = function (c) { return c.atm === 'ok' ? '<span class="tag ok">Dikonfirmasi</span>' : c.atm === 'tolak' ? '<span class="tag bad">Ditolak</span>' : '<span class="tag warn">Menunggu owner</span>'; };
-    var h = (!boss && canRecv() && typeof depPendingCard === 'function') ? depPendingCard() : '';
+    var h = setorKasCard() + ((!boss && canRecv() && typeof depPendingCard === 'function') ? depPendingCard() : '');
     if (!boss && !canAtm()) return h + recvMine();
     var tail = boss ? '' : recvMine();
     h += '<div class="card"><p class="mu" style="margin:0">' + (boss ? 'Setoran yang dicatat petugas langsung memindahkan saldo (tunai berkurang, rekening bertambah). Cek di m-banking, lalu tekan <b>Konfirmasi</b>. Kalau uangnya tidak masuk, tekan <b>Tolak</b>: saldo dikembalikan ke akun asal.' :
@@ -66,7 +76,7 @@ ACT.atmNew = function () {
   if (!canAtm()) return toast('Anda belum ditugaskan sebagai petugas setor tunai. Minta owner mengaturnya di Karyawan.', true);
   var cashA = accs().filter(function (a) { return a.type === 'kas' || a.type === 'laci'; }), banks = accs().filter(function (a) { return a.type === 'bank' || a.type === 'ewallet'; });
   if (!banks.length) return toast('Belum ada akun rekening bank', true);
-  var o = function (l) { return l.map(function (a) { return { v: a.id, l: a.name }; }); }, photo = '';
+  var o = function (l) { return l.map(function (a) { return { v: a.id, l: a.name + (a.type === 'kas' || a.type === 'laci' ? ' (saldo ' + rp(a.balance) + ')' : '') }; }); }, photo = '';
   modal('🏧 Setor tunai ke rekening', '<div class="fr">' + fld('Uang tunai dari', '<select id="snF">' + opt(o(cashA.length ? cashA : accs()), (cashA.filter(function (a) { return a.type === 'kas'; })[0] || cashA[0] || {}).id) + '</select>') +
     fld('Ke rekening', '<select id="snT">' + opt(o(banks), accFor('transfer')) + '</select>') + '</div>' +
     fld('Nominal per struk (Rp)', '<div id="snRows"></div><button type="button" class="btn o sm" id="snAdd">+ Tambah struk</button><div id="snTot" class="mu" style="margin-top:6px"></div>') +
