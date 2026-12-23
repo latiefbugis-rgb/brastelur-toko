@@ -43,7 +43,7 @@ function setorKasCard() {
   var t0 = dayStart(Date.now());
   return '<div class="grid g4" style="margin-bottom:12px">' + ks.map(function (a) {
     var td = DB.all('cash').filter(function (c) { return c.acc === a.id && c.date >= t0; }), inn = sum(td, function (c) { return c.amt > 0 ? c.amt : 0; }), out = -sum(td, function (c) { return c.amt < 0 ? c.amt : 0; });
-    return '<div class="stat" style="border-top-color:var(--gold)"><div class="k">💰 ' + esc(a.name) + ' (uang tunai yang harus disetor)</div><div class="v ' + (a.balance < 0 ? 'bad' : '') + '">' + rp(a.balance) + '</div><div class="s">hari ini: masuk ' + rp(inn) + ' · keluar ' + rp(out) + '</div>' +
+    return '<div class="stat" style="border-top-color:var(--gold)"><div class="k">💰 ' + esc(a.name) + ' (uang tunai yang harus disetor)</div><div class="v ' + (a.balance < 0 ? 'bad' : '') + '">' + rp(a.balance) + '</div><div class="s">hari ini: masuk ' + rp(inn) + ' · keluar ' + rp(out) + '</div>' + (L.transit() ? '<div class="s warn">+ ' + rp(L.transit()) + ' setoran kasir belum diterima (belum dihitung di saldo)</div>' : '') +
       (isBoss() ? '<div class="s"><a href="' + link('finance', { tab: 'kas', acc: a.id }) + '">Riwayat →</a></div>' : '') + '</div>';
   }).join('') + '</div>';
 }

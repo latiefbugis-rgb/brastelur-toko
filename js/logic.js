@@ -877,6 +877,14 @@ L.transfer = function (from, to, amt, note) {
 // owner menerima setoran uang besar dari kasir; selisih (kalau ada) dicatat di akun tujuan
 L.recvDeposit = function (sh, amt, note, to2) {
   amt = nz(amt); var ops = [], diff = r2(amt - nz(sh.big)), to = sh.depositTo, d = { recvAt: Date.now(), recvBy: ME.email, recvByName: ME.name, recvAmt: amt, recvDiff: diff, recvNote: note || '' };
+  if (sh.transit) { // uang baru masuk ke akun penerima sekarang
+    to = to2 || to; d.depositTo = to;
+    if (nz(sh.big)) L.cash(ops, to, nz(sh.big), 'transfer', sh.id, '', 'Setoran kasir ' + (sh.byName || '') + ' diterima ' + (ME.name || ''));
+    ops.push({ t: 'upd', c: 'shifts', id: sh.id, d: d });
+    if (diff && to) L.cash(ops, to, diff, 'koreksi', sh.id, '', 'Selisih setoran kasir ' + (sh.byName || '') + (note ? ' · ' + note : ''));
+    L.audit(ops, 'Terima setoran kasir', sh.byName || sh.by || '', 'tercatat ' + rp(sh.big) + ', diterima ' + rp(amt) + ' → ' + accName(to));
+    return DB.commit(ops).then(L.afterTx);
+  }
   // setoran tercatat ke akun lain (misal BRI) padahal uangnya dipegang owner: pindahkan
   if (to2 && to && to2 !== to && nz(sh.big)) {
     var ref = newId();
@@ -919,8 +927,9 @@ L.closeShift = function (sh, counted, deposit, info) {
   ops.push({ t: 'upd', c: 'shifts', id: sh.id, d: Object.assign({ closed: true, closeAt: Date.now(), closeCount: nz(counted), closeExpected: exp, closeDiff: diff, closeBy: ME.email, closeByName: ME.name }, info || {}) });
   if (diff) L.cash(ops, sh.acc, diff, 'koreksi', sh.id, '', 'Selisih tutup laci');
   if (deposit && deposit.to && nz(deposit.amt) > 0) {
-    L.cash(ops, sh.acc, -nz(deposit.amt), 'transfer', sh.id, '', 'Setor ke ' + accName(deposit.to));
-    L.cash(ops, deposit.to, nz(deposit.amt), 'transfer', sh.id, '', 'Setoran laci');
+    // uang besar keluar dari laci, tapi BELUM masuk akun tujuan: dicatat "dalam perjalanan" sampai penerima menekan Terima
+    L.cash(ops, sh.acc, -nz(deposit.amt), 'transfer', sh.id, '', 'Diserahkan ke penerima setoran (belum diterima)', { transit: true });
+    ops[0].d.transit = true;
   }
   L.audit(ops, 'Tutup laci', a.name, 'hitung ' + rp(counted) + ', selisih ' + rp(diff));
   return DB.commit(ops).then(L.afterTx);
@@ -997,7 +1006,11 @@ L.capital = function () {
   var cash = sum(liquidAccs(), function (a) { return a.balance; }), pending = sum(accs().filter(isPending), function (a) { return a.balance; }), inv = stockValue(), ar = sum(L.receivables(), function (s) { return s.due; }), ap = sum(L.payables(), function (p) { return p.due; });
   var comm = sum(DB.all('customers'), function (c) { return Math.max(0, nz(c.comm)); });
   var loan = L.loans ? sum(L.loans(), function (l) { return l.rest; }) : 0, dp = sum(DB.all('suppliers'), function (s) { return Math.max(0, nz(s.dp)); });
-  return { cash: cash, pending: pending, inv: inv, ar: ar, dp: dp, ap: ap, comm: comm, loan: loan, total: cash + pending + inv + ar + dp - ap - comm - loan };
+  var transit = L.transit(); cash += transit; // setoran kasir yang sudah keluar laci tapi belum diterima tetap uang toko
+  return { cash: cash, transit: transit, pending: pending, inv: inv, ar: ar, dp: dp, ap: ap, comm: comm, loan: loan, total: cash + pending + inv + ar + dp - ap - comm - loan };
+};
+// setoran kasir yang belum diterima (sudah keluar dari laci, belum masuk Kas Owner/akun penerima)
+L.transit = function () { return r2(sum(DB.all('shifts').filter(function (s) { return s.transit && s.closed && !s.recvAt && !s.void; }), function (s) { return nz(s.big); }));
 };
 
 /* setelah setiap transaksi: kirim ke Google Sheets kalau diaktifkan */

@@ -171,7 +171,7 @@ G('tutup-kasir', 'Kasir', 'Tutorial karyawan: tutup kasir & laporan ke grup', 'a
   '<li><b>Hitung uang di laci</b>, pisahkan:<ul><li><b>Uang besar</b> = yang diserahkan ke owner.</li><li><b>Uang kecil</b> = modal kembalian yang tinggal di laci (biasanya sama dengan modal awal).</li></ul>Ketik keduanya. Muncul <b>Total dihitung</b> dan <b>selisih</b> — harus <b>cocok</b>. Kalau kurang/lebih, hitung ulang dulu.</li>' +
   '<li><b>Cek transfer &amp; QRIS</b>: untuk setiap baris (Transfer BRI, Transfer Mandiri, QRIS BRI, QRIS Mandiri) cek sumbernya: <b>QRIS BRI</b> → aplikasi <b>BRI Merchant</b>, menu riwayat/transaksi hari ini, jumlahkan transaksi sejak jam mulai shift sampai sekarang; <b>QRIS Mandiri</b> → aplikasi merchant Mandiri (Livin\' Merchant); <b>Transfer</b> → notifikasi/mutasi rekening atau bukti transfer pelanggan. Ketik jumlah yang <b>benar-benar masuk</b> selama shift (tidak ada = 0). Samping kotak harus <b>cocok ✔</b>. Kalau <b>kurang/lebih</b>: cari transaksi yang salah metode/rekening, atau tulis di <b>Catatan shift</b>.</li>' +
   '<li class="mu">Di BRI Merchant yang dilihat adalah <b>transaksi masuk</b> (nominal yang dibayar pelanggan), bukan dana yang sudah cair ke rekening. Pencairan ke rekening dicatat owner lewat <b>Keuangan → Catat pencairan</b>.</li>' +
-  '<li><b>Uang besar disetor ke</b>: pilih <b>Kas Owner</b> (uang tunai belum masuk bank).</li>' +
+  '<li><b>Uang besar disetor ke</b>: pilih <b>Kas Owner</b> (uang tunai belum masuk bank). Setelah tutup shift, uang besar keluar dari laci tapi <b>belum</b> menambah Kas Owner: statusnya <b>setoran belum diterima</b>. Kas Owner baru bertambah saat owner / penerima setoran menekan <b>✔ Terima</b> sesuai jumlah yang benar-benar dihitung.</li>' +
   '<li>Tekan <b>Tutup shift &amp; buat laporan</b>.</li>' +
   '<li>Serahkan <b>uang besar</b> ke owner. Owner menghitung, memilih akun tempat uang disimpan (misal Kas Owner), lalu menekan <b>Terima</b>. Setelah itu muncul <b>laporan setoran diterima</b> yang bisa disalin atau dikirim ke grup WhatsApp (bisa dibuka lagi lewat tautan 📤 Laporan di riwayat shift).</li>' +
   '<li>Di jendela <b>Laporan shift</b>: tekan <b>💬 Kirim ke grup WhatsApp</b> (atau <b>📋 Salin</b> lalu tempel di grup).</li>' +
@@ -687,7 +687,7 @@ G('transfer-rekening', 'Uang', 'Mentransfer uang dari rekening toko', 'boss', 'f
 G('hapus-shift', 'Uang', 'Menghapus shift yang dobel / salah tutup', 'boss', 'finance',
   '<p>Kalau satu shift tercatat dua kali (misal kasir menekan tutup shift dua kali dengan uang besar yang sama), hapus salah satunya.</p>' +
   '<ol><li>Buka <b>Keuangan → Laci kasir</b>.</li><li>Di kartu <b>Setoran kasir menunggu diterima</b> (atau di tabel riwayat shift), tekan <b>🗑</b> pada shift yang dobel.</li>' +
-  '<li>Periksa daftar catatan uang yang akan dibatalkan (selisih buka/tutup laci dan setoran ke Kas Owner), isi alasan, lalu tekan <b>Hapus shift</b>.</li></ol>' +
+  '<li>Periksa daftar catatan uang yang akan dibatalkan (selisih buka/tutup laci dan uang besar yang keluar dari laci), isi alasan, lalu tekan <b>Hapus shift</b>.</li></ol>' +
   '<p>Saldo laci dan Kas Owner kembali seperti sebelum shift itu. Transaksi penjualan tidak ikut terhapus. Catatan aslinya tetap terlihat di riwayat akun dengan tanda <b>dibatalkan</b>.</p>' +
   '<p class="mu">Shift yang setorannya sudah <b>diterima</b> tidak bisa dihapus langsung. Batalkan dulu catatan penerimaannya.</p>'
 );
