@@ -12,7 +12,7 @@ page('finance', {
 });
 function finSummary(q) {
   var A = accs(), cap = L.capital(), cost = canCost();
-  var h = '<div class="grid g4" style="margin-bottom:14px">' + A.map(function (a) {
+  var h = depOldCard() + '<div class="grid g4" style="margin-bottom:14px">' + A.map(function (a) {
     return '<div class="stat"><div class="k"><a href="' + link('finance', { tab: 'kas', acc: a.id }) + '" style="color:inherit">' + esc(a.name) + '</a> <span class="tag' + (isPending(a) ? ' warn' : '') + '">' + esc({ laci: 'Laci', kas: 'Kas', bank: 'Bank', ewallet: 'E-wallet', tertunda: 'Belum cair' }[a.type] || a.type) + '</span></div><div class="v ' + (a.balance < 0 ? 'bad' : '') + '">' + rp(a.balance) + '</div>' +
       (a.reconAt ? '<div class="s">dicocokkan ' + fdate(a.reconAt) + '</div>' : '') + (isPending(a) ? '<div class="s">belum masuk rekening' + (a.lastSettle ? ' · cair terakhir ' + fdt(a.lastSettle) : '') + '</div>' + (a.settleTo && (a.settleMode === 'jadwal' || a.settleMode === 'realtime') ? '<div class="s ok">⚡ Otomatis ke ' + esc(accName(a.settleTo)) + (a.settleMode === 'realtime' ? ' (real-time)' : ' · berikutnya ' + fdt(L.qrisNext(a))) + '</div>' : '') : '')
       + (isPending(a) && a.balance > 0 ? '<button class="btn sm" style="margin-top:6px" data-act="accSettle" data-id="' + a.id + '">Catat pencairan</button>' : '') + '<div class="s"><a href="' + link('finance', { tab: 'kas', acc: a.id }) + '">Riwayat →</a></div></div>';
@@ -502,8 +502,22 @@ function depTag(s) {
   if (!s.recvAt) return '<div><span class="tag warn">belum diterima</span></div>';
   return '<div><span class="tag ' + (s.recvDiff ? 'bad' : 'ok') + '">' + (s.recvDiff ? 'diterima ' + rp(s.recvAmt) : 'diterima ✔') + '</span>' + (canRecv() ? ' <a href="#" data-act="depRep" data-id="' + s.id + '" style="font-size:12px">📤 Laporan</a>' : '') + '</div>';
 }
+function depOldCard() {
+  if (!isBoss()) return ''; var o = L.transitOld(); if (!o.length) return '';
+  return '<div class="alert" style="margin-bottom:10px">ℹ️ Ada <b>' + o.length + ' setoran kasir lama</b> (' + rp(sum(o, function (s) { return nz(s.big); })) + ') yang belum diterima tetapi sudah terhitung di ' + esc(o.map(function (s) { return accName(s.depositTo); }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(', ')) + ' (cara lama). <button class="btn o sm" data-act="depConv">Pindahkan ke "belum diterima"</button></div>';
+}
+ACT.depConv = function () {
+  var o = L.transitOld(); if (!o.length) return;
+  confirmBox('Pindahkan ' + o.length + ' setoran lama ke status <b>belum diterima</b>?<br>' + o.map(function (s) { return esc(s.byName || s.by) + ' · tutup ' + fdt(s.closeAt) + ' · <b>' + rp(s.big) + '</b>'; }).join('<br>') + '<br><span class="mu">Saldo ' + esc(accName(o[0].depositTo)) + ' berkurang sebesar total di atas, lalu bertambah lagi saat Anda menekan Terima sesuai uang yang benar-benar diterima. Total uang toko tidak berubah.</span>', 'Pindahkan', function () {
+    try { L.convertTransit(o).then(function () { toast('Setoran lama sekarang menunggu diterima'); rerender(); }); } catch (e) { toast(e.message, true); }
+  });
+};
 function depPendingCard() {
   if (!(isBoss() || (typeof canRecv === 'function' && canRecv()))) return '';
+  var oc = depOldCard(); if (oc) return oc + depPendingCard0();
+  return depPendingCard0();
+}
+function depPendingCard0() {
   var l = depPending(); if (!isBoss()) l = l.filter(function (s) { return s.by !== ME.email; });
   if (!l.length) return '<div class="card flat"><b>💵 Konfirmasi setoran kasir</b><p class="mu" style="margin:4px 0 0">Belum ada setoran yang menunggu. Setelah kasir menekan <b>Tutup shift</b> dan mengisi <b>uang besar</b> lebih dari Rp0, setorannya muncul di sini dengan tombol <b>Terima</b> untuk owner / penerima setoran.</p></div>';
   return '<div class="card" style="border-left:4px solid var(--gold)"><div class="row"><h3 style="flex:1;margin:0">💵 Setoran kasir menunggu diterima (' + l.length + ')</h3>' + (isBoss() ? '<a class="btn o sm" href="' + link('finance', { tab: 'cek' }) + '">🔍 Cek setoran</a>' : '') + '</div><p class="mu">Hitung uang yang diserahkan kasir, lalu tekan <b>Terima</b>. Kalau jumlahnya beda, selisihnya tercatat.</p><table>' +

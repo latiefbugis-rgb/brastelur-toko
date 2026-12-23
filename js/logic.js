@@ -1009,6 +1009,18 @@ L.capital = function () {
   var transit = L.transit(); cash += transit; // setoran kasir yang sudah keluar laci tapi belum diterima tetap uang toko
   return { cash: cash, transit: transit, pending: pending, inv: inv, ar: ar, dp: dp, ap: ap, comm: comm, loan: loan, total: cash + pending + inv + ar + dp - ap - comm - loan };
 };
+// setoran cara lama (sebelum v158): uang besar sudah tercatat di akun tujuan walau belum diterima. Ubah ke "belum diterima".
+L.transitOld = function () { return DB.all('shifts').filter(function (s) { return s.closed && !s.recvAt && !s.void && !s.transit && nz(s.big) > 0 && s.depositTo; }); };
+L.convertTransit = function (list) {
+  if (!isBoss()) throw new Error('Hanya owner/manager');
+  var ops = [];
+  list.forEach(function (s) {
+    L.cash(ops, s.depositTo, -nz(s.big), 'transfer', s.id, '', 'Setoran kasir ' + (s.byName || '') + ' ' + fdate(s.closeAt) + ' ditandai belum diterima', { transit: true, date: nz(s.closeAt) + 1 });
+    ops.push({ t: 'upd', c: 'shifts', id: s.id, d: { transit: true, transitConv: Date.now() } });
+  });
+  L.audit(ops, 'Setoran lama jadi belum diterima', list.length + ' setoran', rp(sum(list, function (s) { return nz(s.big); })));
+  return DB.commit(ops).then(L.afterTx);
+};
 // setoran kasir yang belum diterima (sudah keluar dari laci, belum masuk Kas Owner/akun penerima)
 L.transit = function () { return r2(sum(DB.all('shifts').filter(function (s) { return s.transit && s.closed && !s.recvAt && !s.void; }), function (s) { return nz(s.big); }));
 };
