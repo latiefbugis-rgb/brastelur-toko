@@ -223,8 +223,8 @@ ACT.movePhoto = function (el) {
 
 /* ---------- ambil barang pribadi owner (beberapa barang sekaligus) ---------- */
 var PVG = { rows: [], note: '' };
-ACT.priveGoods = function () { PVG = { rows: [{ pid: '', unit: '', qty: 1 }], note: '' }; pvgForm(); };
-function pvgKeep() { PVG.note = $('pvN').value; }
+ACT.priveGoods = function () { PVG = { rows: [{ pid: '', unit: '', qty: 1 }], note: '', who: isBoss() ? (ME.name || 'Owner') : 'Owner' }; pvgForm(); };
+function pvgKeep() { PVG.note = $('pvN').value; if ($('pvW')) PVG.who = $('pvW').value; }
 function pvgForm() {
   var ps = sortBy(DB.all('products').filter(function (p) { return p.active !== false; }), function (p) { return p.name; }), ctx = L.ctx(), tot = 0, cost = canCost();
   var rows = PVG.rows.map(function (r, i) {
@@ -236,7 +236,7 @@ function pvgForm() {
   }).join('');
   modal('👤 Ambil barang pribadi', '<p class="mu">Barang toko diambil owner untuk keperluan pribadi. Stok berkurang, dinilai dengan <b>harga modal</b>, dicatat sebagai ambil pribadi (prive). Tidak dihitung omzet dan tidak mengurangi laba.</p>' +
     '<div class="tw"><table class="stack"><tr><th>Barang</th><th>Satuan</th><th>Jumlah</th>' + (cost ? '<th class="num">Nilai modal</th>' : '') + '<th></th></tr>' + rows + '</table></div>' +
-    '<button class="btn o sm" data-act="pvgAdd">+ Barang</button>' + fld('Keterangan', '<input id="pvN" value="' + esc(PVG.note) + '" placeholder="misal: untuk rumah">') +
+    '<button class="btn o sm" data-act="pvgAdd">+ Barang</button>' + (isBoss() ? '' : fld('Diambil oleh', '<input id="pvW" value="' + esc(PVG.who || 'Owner') + '">')) + fld('Keterangan', '<input id="pvN" value="' + esc(PVG.note) + '" placeholder="misal: untuk rumah">') +
     (cost ? '<div class="alert" style="margin:8px 0">Total nilai (harga modal): <b style="font-size:18px">' + rp(tot) + '</b></div>' : '') +
     '<div class="row end"><button class="btn o" data-act="closeModal">Batal</button><button class="btn g" id="pvGo">Simpan</button></div>');
   document.querySelectorAll('.pvP').forEach(function (x) { x.onchange = function () { pvgKeep(); var r = PVG.rows[+x.dataset.i]; r.pid = x.value; r.unit = ''; pvgForm(); }; });
@@ -248,7 +248,7 @@ function pvgForm() {
     var short = rows.filter(function (r) { return r.qty > nz(prod(r.pid).stock) + 1e-9; })[0];
     if (short && !confirm('Stok ' + prod(short.pid).name + ' di aplikasi kurang dari jumlah yang diambil. Tetap simpan?')) return;
     btn.disabled = true;
-    try { L.adjustMany(rows, 'prive', PVG.note || 'Diambil pribadi owner').then(function (r) { closeModal(); toast('Tercatat: ambil barang pribadi ' + (cost ? rp(r.total) : '') + ' (' + r.names.length + ' barang)'); }).catch(function (e) { btn.disabled = false; toast(e.message, true); }); }
+    try { L.adjustMany(rows, 'prive', (isBoss() ? '' : 'Diambil ' + (PVG.who || 'owner') + ', dicatat kasir ' + (ME.name || '') + (PVG.note ? ' · ' : '')) + (PVG.note || (isBoss() ? 'Diambil pribadi owner' : ''))).then(function (r) { closeModal(); toast('Tercatat: ambil barang pribadi ' + (cost ? rp(r.total) : '') + ' (' + r.names.length + ' barang)'); }).catch(function (e) { btn.disabled = false; toast(e.message, true); }); }
     catch (e) { btn.disabled = false; toast(e.message, true); }
   };
 }

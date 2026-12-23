@@ -354,7 +354,13 @@ function shiftText2(s) {
     '\nPengeluaran laci: −' + rp(m.expTotal) + '\n' + (m.exps || []).map(function (x) { return '   • ' + x.note + ': ' + rp(x.amt) + '\n'; }).join('') +
     (m.outTotal ? 'Tunai keluar (ditransfer/QRIS pelanggan): −' + rp(m.outTotal) + '\n' : '') +
     'Seharusnya di laci: ' + rp(m.expected) + ' · dihitung ' + rp(s.closeCount) + '\nSelisih laci: *' + rp(d) + '*' + (d < 0 ? ' (kurang)' : d > 0 ? ' (lebih)' : ' (cocok ✔)') +
-    '\n\n' + (ok ? '✅ Semua data cocok.' : '⚠️ Ada selisih, mohon dicek owner.') + (s.note ? '\n\nCatatan: ' + s.note : '');
+    shiftPrive(s) + '\n\n' + (ok ? '✅ Semua data cocok.' : '⚠️ Ada selisih, mohon dicek owner.') + (s.note ? '\n\nCatatan: ' + s.note : '');
+}
+// barang yang diambil owner selama shift (tidak memengaruhi uang laci)
+function shiftPrive(s) {
+  var to = s.closeAt || Date.now(), ms = DB.all('moves').filter(function (m) { return m.type === 'prive' && m.date >= nz(s.date) && m.date <= to; });
+  if (!ms.length) return '';
+  return '\n\n👤 *Barang diambil owner* (stok berkurang, bukan penjualan):\n' + sortBy(ms, function (m) { return m.date; }).map(function (m) { var p = prod(m.pid); return '   • ' + (p ? p.name : m.pid) + ' ' + (p ? fmtQty(p, -m.qty) : num(-m.qty)) + ' (' + ftime(m.date) + ')'; }).join('\n');
 }
 function shiftText1(s) {
   var m = s.sum || {}, by = m.byMethod || {}, cn = m.cnt || {}, ba = m.byAcc || {}, d = nz(s.closeDiff);
@@ -372,7 +378,7 @@ function shiftText1(s) {
     (m.outTotal ? 'Tunai keluar (sudah ditransfer/QRIS pelanggan): −' + rp(m.outTotal) + '\n' + (m.outs || []).map(function (x) { return '   • ' + x.note + ': ' + rp(x.amt) + '\n'; }).join('') : '') +
     (m.transfers ? 'Setoran/lainnya: ' + rp(m.transfers) + '\n' : '') + 'Seharusnya di laci: ' + rp(m.expected) + '\n' +
     '💵 Uang besar (disetor ke ' + accName(s.depositTo) + '): *' + rp(s.big) + '*\n🪙 Uang kecil (modal laci): *' + rp(s.small) + '*\nTotal dihitung: ' + rp(s.closeCount) + '\nSelisih: *' + rp(d) + '*' + (d < 0 ? ' (kurang)' : d > 0 ? ' (lebih)' : ' (cocok ✔)') +
-    (s.note ? '\n\nCatatan: ' + s.note : '');
+    shiftPrive(s) + (s.note ? '\n\nCatatan: ' + s.note : '');
 }
 function shiftReport(id, justClosed) {
   var s = DB.get('shifts', id); if (!s) return;

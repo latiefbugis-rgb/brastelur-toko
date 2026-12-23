@@ -346,7 +346,8 @@ G('prive-barang', 'Uang', 'Owner mengambil barang toko untuk keperluan pribadi',
   '<ul><li><b>Jangan</b> mencatatnya sebagai penjualan di Kasir (omzet jadi palsu dan uang laci tidak cocok), dan <b>jangan</b> sebagai rusak/hilang (laba jadi terpotong padahal barangnya dipakai owner).</li>' +
   '<li>Sama seperti ambil pribadi uang: aman selama total yang diambil tidak melebihi laba bersih bulan itu.</li>' +
   '<li>Riwayatnya ada di <b>Persediaan → Riwayat pergerakan</b> (jenis "Diambil pribadi owner").</li>' +
-  '<li><b>Siapa yang bisa:</b> hanya owner dan manager. Karyawan tidak bisa mencatat pengambilan barang pribadi.</li></ul>' +
+  '<li><b>Siapa yang bisa:</b> owner/manager (Keuangan → 👤 Ambil barang pribadi), dan <b>kasir</b> lewat tombol <b>👤 Diambil owner</b> di layar Kasir (di atas keranjang). Kasir mengisi barang, jumlah, dan <b>Diambil oleh</b>. Kasir tidak melihat nilai modalnya.</li>' +
+  '<li><b>Laporan harian:</b> barang yang diambil selama shift otomatis tercantum di <b>laporan tutup kasir</b> (bagian 👤 Barang diambil owner) yang dikirim ke grup. Tidak memengaruhi uang laci.</li></ul>' +
   '<h4>Contoh: mengambil beberapa barang sekaligus</h4><ol><li><b>👤 Ambil barang pribadi</b> → baris 1: <b>Telur Besar</b>, satuan <b>rak</b>, jumlah <b>2</b>.</li>' +
   '<li>Tekan <b>+ Barang</b> → baris 2: <b>Beras</b>, satuan <b>karung</b>, jumlah <b>1</b>. Tambah baris lain bila perlu; baris yang salah hapus dengan <b>✕</b>.</li>' +
   '<li>Periksa <b>Total nilai (harga modal)</b>, isi keterangan, lalu <b>Simpan</b>. Semua barang tersimpan dalam satu kali simpan.</li></ol>');
