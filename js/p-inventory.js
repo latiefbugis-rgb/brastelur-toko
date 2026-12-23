@@ -40,6 +40,7 @@ function invAlert() {
     (isBoss() ? '<div class="row" style="margin-bottom:10px"><label class="f" style="margin:0"><span>Cadangan stok (hari)</span><input type="number" id="minDaysIn" min="1" max="30" step="1" value="' + minDays() + '" style="width:90px"></label><button class="btn o sm" data-act="minDaysSave" style="align-self:end">Simpan</button></div>' : '');
   if (!low.length) h += '<p class="mu">Semua stok aman.</p>';
   else {
+    h += '<div class="row" style="gap:6px;margin-bottom:8px"><button class="btn o sm" data-act="lowCopy">📋 Salin daftar stok</button><button class="btn g sm" data-act="lowWa">💬 Kirim ke WhatsApp</button><span class="mu" style="font-size:12px">berisi nama produk & stoknya saja</span></div>';
     h += '<div class="tw"><table><tr><th>Produk</th><th class="num">Stok</th><th class="num">Minimum</th><th class="num">Rata-rata terjual / hari (30 hr)</th><th class="num">Cukup untuk</th><th>Supplier terakhir</th></tr>';
     var ps = L.productSales(period({ p: '30d' })), bym = {}; ps.forEach(function (x) { bym[x.pid] = x; });
     low.forEach(function (p) {
@@ -253,3 +254,12 @@ function pvgForm() {
 }
 ACT.pvgAdd = function () { pvgKeep(); PVG.rows.push({ pid: '', unit: '', qty: 1 }); pvgForm(); };
 ACT.pvgDel = function (el) { pvgKeep(); PVG.rows.splice(+el.dataset.i, 1); if (!PVG.rows.length) PVG.rows.push({ pid: '', unit: '', qty: 1 }); pvgForm(); };
+
+// daftar stok menipis untuk grup: hanya nama produk & stok sekarang
+function lowText() {
+  var low = sortBy(lowStock(), function (p) { return (p.cat || '') + p.name.toLowerCase(); }), cat = null, t = '*STOK MENIPIS* · ' + (S().storeName || '') + '\n' + fdt(Date.now()) + '\n';
+  low.forEach(function (p) { if (p.cat !== cat) { cat = p.cat; t += '\n_' + (cat || 'Lainnya') + '_\n'; } t += '• ' + p.name + ': ' + (nz(p.stock) <= 0 ? '*habis*' + (nz(p.stock) < 0 ? ' (' + fmtQty(p, p.stock) + ')' : '') : fmtQty(p, p.stock)) + '\n'; });
+  return t.trim();
+}
+ACT.lowCopy = function () { var t = lowText(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('Daftar stok disalin'); }, function () { modal('Salin manual', '<textarea style="width:100%;height:300px">' + esc(t) + '</textarea>'); }); };
+ACT.lowWa = function () { window.open(waShare(lowText()), '_blank'); };
