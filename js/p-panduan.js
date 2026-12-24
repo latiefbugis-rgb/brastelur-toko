@@ -326,6 +326,14 @@ G('utang', 'Barang', 'Utang supplier & pembayarannya', 'boss', 'purchases',
   '<li><b>Pembelian data lama</b> (dicatat dengan centang "barang sudah termasuk stok awal") awalnya tidak bisa dihitung. Di <b>Utang supplier</b> tekan <b>🔗 Hubungkan ke stok sekarang</b>: sisa stok yang belum punya asal supplier (stok awal / opname) dibagi ke nota data lama, mulai dari nota <b>terbaru</b> (nota lama dianggap laku duluan). Muncul pratinjau per nota sebelum disimpan. Jumlah stok, nilai stok, modal, kas dan utang <b>tidak berubah</b>. Lakukan setelah stok disamakan lewat stock opname. Salah? <b>Bayar → Lepas hubungan</b> per nota.</li>' +
   '<li>"Sudah laku" dihitung dari kiriman paling lama lebih dulu dan mencakup barang yang keluar karena dikemas ulang atau rusak/hilang.</li>' +
   '<li>Utang lama sebelum pakai aplikasi: buat pembelian dengan <b>📅 tanggal lama</b> dan centang <b>"Barang ini sudah termasuk stok yang saya input"</b>.</li></ul>');
+G('laku-stok', 'Barang', 'Produk paling laku, stok tersedia & batas minimum', 'all', 'inventory',
+  '<p>Buka <b>Persediaan → 🔥 Laku & stok</b>.</p>' +
+  '<ol><li><b>Rekap penjualan</b>: berapa hari ke belakang yang dihitung (3, 7, 14, 30, atau ketik sendiri).</li>' +
+  '<li><b>Stok minimum untuk</b>: berapa hari ke depan stok harus cukup (misal <b>2</b>). Minimum = rata-rata terjual per hari × jumlah hari itu, dibulatkan ke atas.</li>' +
+  '<li>Tabel diurutkan dari yang <b>paling laku</b> (omzet), atau pilih <b>Paling sering dibeli</b> (jumlah nota). Kolom: terjual, rata-rata per hari, <b>stok tersedia</b>, <b>minimum</b>, dan status (aman / <b>kurang …</b>) beserta perkiraan stok cukup berapa hari.</li>' +
+  '<li><b>Tampilkan → Hanya di bawah minimum</b> untuk melihat yang perlu segera dipesan.</li>' +
+  '<li><b>📋 Salin</b> / <b>💬 Kirim ke WhatsApp</b>: daftar produk, stok, minimum, dan kekurangannya (tanpa harga & modal).</li></ol>' +
+  '<p class="mu">Untuk memesan ke supplier dengan saran jumlah dalam karung/dus, pakai <b>Pembelian → 📋 Rencana pesan</b>.</p>');
 G('rusak', 'Barang', 'Telur pecah, barang rusak/hilang & stock opname', 'all', 'inventory',
   '<p>📝 <b>Catatan stock opname:</b> setiap produk punya kolom <b>Keterangan</b> untuk alasan selisih (misal: pecah 3, salah hitung kemarin). Catatan umum di bawah tabel berlaku untuk semua. Riwayatnya ada di <b>Persediaan → Riwayat pergerakan</b>, pilih jenis <b>Stock opname</b>: tampil catatan, stok sebelum → sesudah, siapa yang mengisi, dan nilai selisihnya.</p>' +
   '<ul><li><b>Persediaan → Lapor rusak / hilang</b>: pilih barang, jumlah (telur pecah bisa per butir), dan alasannya. Stok berkurang dengan catatan sumbernya.</li>' +

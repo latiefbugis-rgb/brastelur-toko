@@ -5,8 +5,8 @@ page('inventory', {
   title: 'Persediaan', icon: '🏬',
   render: function (q) {
     var t = q.tab || 'stok';
-    var h = tabs('inventory', t, [['stok', 'Stok'], ['alert', 'Peringatan (' + lowStock().length + ')'], ['umur', 'Umur stok' + (function (n) { return n ? ' (' + n + ')' : ''; })(ageBadgeCount())], ['sup', 'Per supplier'], ['moves', 'Riwayat pergerakan'], ['repack', 'Kemas ulang'], ['opname', 'Stock opname']]);
-    return h + ({ stok: invStock, alert: invAlert, umur: invAge, sup: invSup, moves: invMoves, repack: invRepack, opname: invOpname }[t] || invStock)(q);
+    var h = tabs('inventory', t, [['stok', 'Stok'], ['alert', 'Peringatan (' + lowStock().length + ')'], ['laku', '🔥 Laku & stok'], ['umur', 'Umur stok' + (function (n) { return n ? ' (' + n + ')' : ''; })(ageBadgeCount())], ['sup', 'Per supplier'], ['moves', 'Riwayat pergerakan'], ['repack', 'Kemas ulang'], ['opname', 'Stock opname']]);
+    return h + ({ stok: invStock, alert: invAlert, laku: invLaku, umur: invAge, sup: invSup, moves: invMoves, repack: invRepack, opname: invOpname }[t] || invStock)(q);
   }
 });
 function invStock(q) {
@@ -263,3 +263,47 @@ function lowText() {
 }
 ACT.lowCopy = function () { var t = lowText(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('Daftar stok disalin'); }, function () { modal('Salin manual', '<textarea style="width:100%;height:300px">' + esc(t) + '</textarea>'); }); };
 ACT.lowWa = function () { window.open(waShare(lowText()), '_blank'); };
+
+/* produk laku diurutkan dari yang paling laku + stok + batas minimum untuk N hari ke depan */
+function lkRows(days, ahead) {
+  var ps = L.productSales({ from: dayStart(Date.now()) - (days - 1) * DAY, to: dayStart(Date.now()) + DAY }), by = {};
+  ps.forEach(function (x) { by[x.pid] = x; });
+  return sortBy(DB.all('products').filter(function (p) { return p.active !== false && by[p.id] && by[p.id].qty > 0; }).map(function (p) {
+    var x = by[p.id], per = Math.round(x.qty / days * 10) / 10, min = Math.ceil(x.qty / days * ahead - 1e-9), st = nz(p.stock); // minimum dibulatkan ke atas (satuan terkecil utuh)
+    return { p: p, sold: x.qty, tx: x.tx, omzet: x.omzet, per: per, min: min, stock: st, short: Math.max(0, min - st), cover: per > 0 ? st / per : null };
+  }), function (r) { return -r.omzet; });
+}
+function invLaku(q) {
+  var days = Math.max(1, Math.round(nz(q.d) || 7)), ahead = Math.max(1, nz(q.n) || 2), sortK = q.o || 'omzet', f = q.f || '';
+  var rows = lkRows(days, ahead);
+  if (sortK === 'qty') rows = sortBy(rows, function (r) { return -r.tx; });
+  if (f === 'kurang') rows = rows.filter(function (r) { return r.short > 0; });
+  var nShort = lkRows(days, ahead).filter(function (r) { return r.short > 0; }).length;
+  var h = '<div class="card"><p class="mu" style="margin:0 0 8px">Produk yang terjual, diurutkan dari yang paling laku. <b>Minimum ' + num(ahead) + ' hari</b> = rata-rata terjual per hari × ' + num(ahead) + '. Merah = stok di bawah minimum.</p><div class="fr">' +
+    fld('Rekap penjualan (hari ke belakang)', '<div class="row" style="gap:4px"><input type="number" min="1" step="1" value="' + days + '" data-ch="lkF" data-k="d" style="width:70px">' + [3, 7, 14, 30].map(function (n) { return '<button class="btn ' + (n === days ? '' : 'o ') + 'sm" data-act="lkSet" data-k="d" data-v="' + n + '">' + n + '</button>'; }).join('') + '</div>') +
+    fld('Stok minimum untuk (hari ke depan)', '<div class="row" style="gap:4px"><input type="number" min="1" step="1" value="' + ahead + '" data-ch="lkF" data-k="n" style="width:70px">' + [1, 2, 3, 7].map(function (n) { return '<button class="btn ' + (n === ahead ? '' : 'o ') + 'sm" data-act="lkSet" data-k="n" data-v="' + n + '">' + n + '</button>'; }).join('') + '</div>') +
+    fld('Urutkan', '<select data-ch="lkF" data-k="o">' + opt([{ v: 'omzet', l: 'Paling laku (omzet)' }, { v: 'qty', l: 'Paling sering dibeli (jumlah nota)' }], sortK) + '</select>') +
+    fld('Tampilkan', '<select data-ch="lkF" data-k="f">' + opt([{ v: '', l: 'Semua yang laku' }, { v: 'kurang', l: 'Hanya di bawah minimum (' + nShort + ')' }], f) + '</select>') + '</div></div>';
+  if (!rows.length) return h + '<div class="card">' + empty(f ? 'Semua stok di atas minimum ✔' : 'Belum ada penjualan dalam ' + days + ' hari terakhir') + '</div>';
+  h += '<div class="card flat"><div class="row" style="gap:6px;margin-bottom:8px"><button class="btn o sm" data-act="lkCopy">📋 Salin</button><button class="btn g sm" data-act="lkWa">💬 Kirim ke WhatsApp</button></div><div class="tw"><table class="stack"><tr><th>Produk</th><th class="num">Terjual ' + days + ' hari</th><th class="num">Rata-rata / hari</th><th class="num">Stok tersedia</th><th class="num">Minimum ' + num(ahead) + ' hari</th><th class="num">Status</th></tr>' +
+    rows.map(function (r, i) {
+      var p = r.p, bad = r.short > 1e-9;
+      return '<tr' + (bad ? ' style="background:rgba(200,40,40,.06)"' : '') + '><td class="stH"><b>' + (i + 1) + '. ' + esc(p.name) + '</b><div class="mu" style="font-size:12px">' + esc(p.cat || '') + ' · ' + r.tx + ' nota</div></td>' +
+        '<td class="num" data-l="Terjual">' + esc(fmtQty(p, r.sold)) + '</td><td class="num" data-l="Rata-rata / hari">' + esc(fmtQty(p, r.per)) + '</td>' +
+        '<td class="num" data-l="Stok tersedia"' + (bad ? ' style="color:var(--bad,#c62828);font-weight:700"' : '') + '>' + (r.stock <= 0 ? '<b class="bad">habis</b>' : esc(fmtQty(p, r.stock))) + '</td>' +
+        '<td class="num" data-l="Minimum">' + esc(fmtQty(p, r.min)) + '</td>' +
+        '<td class="num" data-l="Status">' + (bad ? '<b class="bad">kurang ' + esc(fmtQty(p, r.short)) + '</b>' : '<span class="ok">aman</span>') + (r.cover != null ? '<div class="mu" style="font-size:12px">cukup ±' + num(Math.max(0, Math.floor(r.cover * 10) / 10)) + ' hari</div>' : '') + '</td></tr>';
+    }).join('') + '</table></div></div>';
+  return h;
+}
+ACT.lkF = function (el) { var o = {}; o[el.dataset.k] = el.value; go(link('inventory', Object.assign({}, CUR.q, { tab: 'laku' }, o))); };
+ACT.lkSet = function (el) { var o = {}; o[el.dataset.k] = el.dataset.v; go(link('inventory', Object.assign({}, CUR.q, { tab: 'laku' }, o))); };
+function lkText() {
+  var q = CUR.q, days = Math.max(1, Math.round(nz(q.d) || 7)), ahead = Math.max(1, nz(q.n) || 2), rows = lkRows(days, ahead);
+  if (q.o === 'qty') rows = sortBy(rows, function (r) { return -r.tx; });
+  if (q.f === 'kurang') rows = rows.filter(function (r) { return r.short > 0; });
+  return ('*PRODUK LAKU & STOK* · ' + (S().storeName || '') + '\n' + fdt(Date.now()) + '\nPenjualan ' + days + ' hari terakhir · minimum untuk ' + num(ahead) + ' hari\n\n' +
+    rows.map(function (r, i) { var p = r.p; return (i + 1) + '. ' + p.name + '\n   Stok: ' + (r.stock <= 0 ? '*habis*' : fmtQty(p, r.stock)) + ' · min ' + fmtQty(p, r.min) + (r.short > 0 ? ' · ⚠️ *kurang ' + fmtQty(p, r.short) + '*' : ' ✔'); }).join('\n')).trim();
+}
+ACT.lkCopy = function () { var t = lkText(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('Disalin'); }, function () { modal('Salin manual', '<textarea style="width:100%;height:300px">' + esc(t) + '</textarea>'); }); };
+ACT.lkWa = function () { window.open(waShare(lkText()), '_blank'); };
