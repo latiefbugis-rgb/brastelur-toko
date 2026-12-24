@@ -73,7 +73,7 @@ function prodForm(isNew) {
   h += '</table></div><button class="btn o sm" data-act="pfUnitAdd">+ Satuan</button> <span class="mu">Satuan belum ada di daftar? Pilih "+ Satuan baru…" lalu ketik namanya (misal: liter, sak, ikat).</span>';
   if (cost) h += pfCostBox(p, isNew);
   h += '<div class="fr" style="margin-top:10px">' + fld('Satuan default di kasir', '<select name="saleUnit">' + opt(p.units.map(function (u) { return u.n; }), p.saleUnit || p.units[0].n) + '</select>') +
-    fld('Satuan default pembelian', '<select name="buyUnit">' + opt(p.units.map(function (u) { return u.n; }), p.buyUnit || p.units[p.units.length - 1].n) + '</select>') +
+    fld('Satuan default pembelian', '<select name="buyUnit">' + opt(p.units.map(function (u) { return u.n; }), p.buyUnit || sortBy(p.units.slice(), function (u) { return -nz(u.f); })[0].n) + '</select>') +
     fld('Stok minimum manual (' + p.units[0].n + ')', inp('minStock', p.minStock || 0, 'number') + (function () { var o = p.id && DB.get('products', p.id); return '<small class="mu" style="display:block;margin-top:3px">' + (o && minIsAuto(o) ? 'Sekarang otomatis: <b>' + esc(fmtQty(o, minStockOf(o))) + '</b> (rata-rata ' + esc(fmtQty(o, r2(perDayOf(o)))) + '/hari × ' + minDays() + ' hari). Angka manual dipakai kalau belum ada penjualan.' : 'Dipakai sampai ada data penjualan. Setelah itu dihitung otomatis dari rata-rata penjualan × ' + minDays() + ' hari.') + '</small>'; })()) + fld('Lokasi simpan', inp('location', p.location || '', 'text', 'placeholder="Rak A / Gudang"')) + '</div>' +
     '<div class="fr">' + fld('Umur ideal stok (hari)', inp('maxAge', p.maxAge || '', 'number', 'min="1" step="1" placeholder="ikut kategori: ' + ageOfCat(p.cat) + ' hari"')) + '<p class="mu" style="align-self:end;font-size:12px;margin:0 0 10px">Batas lama barang di toko sejak masuk dari supplier. Kosongkan untuk memakai umur ideal kategori (atur di Persediaan → Umur stok).</p></div>';
   h += '<div class="fr">' + fld('Ikon (emoji)', inp('icon', p.icon || '', 'text', 'maxlength="4" placeholder="🥚"')) + fld('Foto produk', '<div class="row"><label class="btn o sm">📷 Ambil foto<input type="file" accept="image/*" capture="environment" class="pfPh" hidden></label><label class="btn o sm">🖼 Dari galeri<input type="file" accept="image/*" class="pfPh" hidden></label></div>') +
@@ -133,7 +133,7 @@ ACT.prodSave = function () {
   var dup = DB.all('products').filter(function (x) { return x.id !== id && (x.sku || '').toLowerCase() === p.sku.toLowerCase(); })[0];
   if (dup) return toast('SKU ' + p.sku + ' sudah dipakai ' + dup.name, true);
   var su0 = p.units.filter(function (u) { return u.n === p.saleUnit && !u.off; })[0], sOn = p.units.filter(function (u) { return !u.off; }); if (!su0) p.saleUnit = (sOn[0] || p.units[0]).n;
-  if (!p.units.some(function (u) { return u.n === p.buyUnit; })) p.buyUnit = p.units[p.units.length - 1].n;
+  if (!p.units.some(function (u) { return u.n === p.buyUnit; })) p.buyUnit = sortBy(p.units.slice(), function (u) { return -nz(u.f); })[0].n; // satuan terbesar (karung/dus)
   var d = { sku: p.sku, name: p.name, cat: p.cat, brand: p.brand || '', desc: p.desc || '', baseUnit: p.baseUnit, units: p.units, saleUnit: p.saleUnit, buyUnit: p.buyUnit, minStock: nz(p.minStock), maxAge: Math.round(nz(p.maxAge)) || 0,
     location: p.location || '', icon: p.icon || '', photo: p.photo || '', active: !!p.active, updated: Date.now() };
   if (isNew) Object.assign(d, { stock: 0, cost: 0, soldQty: 0, created: Date.now() });

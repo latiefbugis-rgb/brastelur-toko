@@ -480,7 +480,7 @@ G('umur', 'Barang', 'Umur stok: barang terlalu lama', 'boss', 'inventory',
   '<p class="mu">Peringatan juga muncul di dashboard dan angka merah di menu Persediaan.</p>');
 G('rencana-pesan', 'Barang', 'Rencana pesan ke supplier (berdasarkan penjualan)', 'boss', 'purchases',
   '<p>Menghitung berapa yang perlu dipesan dari <b>penjualan beberapa hari terakhir dikurangi stok</b>.</p>' +
-  '<p><b>Satuan pesan</b> otomatis memakai satuan beli produk (atau satuan pembelian terakhir dari supplier itu, atau satuan terbesar seperti karung/dus). Bisa diganti per produk lewat pilihan satuan di sebelah kolom Pesan; saran jumlah ikut dihitung ulang. Supaya tetap karung, isi <b>Satuan beli</b> di data produk.</p>' +
+  '<p><b>Satuan pesan</b> otomatis memakai satuan beli produk (atau satuan pembelian terakhir dari supplier itu, atau satuan terbesar seperti karung/dus). Bisa diganti per produk lewat pilihan satuan di sebelah kolom Pesan; saran jumlah ikut dihitung ulang. Bisa juga diatur di data produk: <b>Satuan default pembelian</b>.</p>' +
   '<ol><li>Buka <b>Pembelian → 📋 Rencana pesan</b>.</li>' +
   '<li>Pilih <b>Supplier</b>. Muncul produk yang biasa dipesan dari supplier itu, yang paling sering di atas. Centang <b>Tampilkan juga produk lain</b> kalau ingin menambah produk yang belum pernah dipesan dari supplier itu.</li>' +
   '<li>Atur <b>Rekap penjualan</b>: ketik jumlah hari, atau tekan 3 / 7 / 14 / 30.</li>' +

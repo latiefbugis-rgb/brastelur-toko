@@ -1,8 +1,8 @@
 /* p-pesan.js: rencana pemesanan ke supplier — produk yang biasa dipesan, penjualan N hari terakhir dikurangi stok */
 var PL = { qty: {}, unit: {} };
-// satuan pesan: pilihan di layar → satuan beli produk → satuan pembelian terakhir → satuan terbesar (misal karung, bukan liter)
+// satuan pesan: pilihan di layar → satuan pembelian terakhir dari supplier ini → satuan beli produk → satuan terbesar (misal karung, bukan liter)
 function plBuyUnit(p, last) {
-  var us = unitsOf(p), pick = [PL.unit[p.id], p.buyUnit, last].filter(function (n) { return n && us.some(function (u) { return u.n === n; }); })[0];
+  var us = unitsOf(p), pick = [PL.unit[p.id], last, p.buyUnit].filter(function (n) { return n && us.some(function (u) { return u.n === n; }); })[0];
   return unitOf(p, pick || sortBy(us.slice(), function (u) { return -nz(u.f); })[0].n);
 }
 function plData(sid, days, all) {
