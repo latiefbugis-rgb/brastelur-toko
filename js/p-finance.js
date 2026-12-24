@@ -170,15 +170,18 @@ ACT.cashNew = function (el) {
   var k = el.dataset.k, s = S(), titles = { biaya: 'Pengeluaran operasional', modal: 'Setor modal', prive: 'Ambil uang pribadi (prive)', lain: 'Pemasukan lain' };
   var promos = DB.all('promos');
   var h = '<div class="fr">' + fld('Jumlah (Rp)', '<input type="number" step="any" id="ceA">') + fld(k === 'biaya' || k === 'prive' ? 'Dibayar dari' : 'Masuk ke', '<select id="ceAcc">' + opt(accs().map(function (a) { return { v: a.id, l: a.name + ' (' + rp(a.balance) + ')' }; }), accFor(k === 'biaya' ? 'tunai' : 'transfer')) + '</select>') + '</div>';
-  if (k === 'biaya') h += '<div class="fr">' + fld('Kategori', '<select id="ceC">' + opt(s.expenseCats, '') + '</select>') + (promos.length ? fld('Untuk kampanye (opsional)', '<select id="ceCamp">' + opt(promos.map(function (p) { return { v: p.id, l: p.name || p.code }; }), '', '-') + '</select>') : '') + '</div>';
+  if (k === 'biaya') h += '<div class="fr">' + fld('Kategori', '<select id="ceC">' + opt(s.expenseCats.indexOf('Biaya admin & MDR') < 0 ? s.expenseCats.concat(['Biaya admin & MDR']) : s.expenseCats, '') + '</select>') + (promos.length ? fld('Untuk kampanye (opsional)', '<select id="ceCamp">' + opt(promos.map(function (p) { return { v: p.id, l: p.name || p.code }; }), '', '-') + '</select>') : '') + '</div>';
   h += fld('Keterangan', '<input id="ceN">');
+  if (isBoss()) h += fld('Tanggal & jam', '<input type="datetime-local" id="ceD" value="' + new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16) + '">') + '<p class="mu" style="font-size:12px;margin:-4px 0 8px">Ubah tanggal kalau mencatat transaksi yang sudah lewat (misal biaya transfer kemarin).</p>';
   if (k === 'biaya' || k === 'prive') h = expQuick([k]) + h;
   if (k === 'modal') h += '<p class="mu">Uang dari owner/investor untuk usaha. Tidak dihitung sebagai omzet atau laba.</p>';
   if (k === 'prive') h += '<p class="mu">Uang usaha yang diambil untuk keperluan pribadi. Tidak dihitung sebagai biaya usaha, jadi laba tetap akurat.</p>';
   modal(titles[k], h + '<div class="row end"><button class="btn" id="ceGo">Simpan</button></div>');
   expQuickBind(function (x) { $('ceA').value = x.amt; $('ceN').value = x.note; if ($('ceC') && x.cat) $('ceC').value = x.cat; $('ceA').focus(); });
   $('ceGo').onclick = function () {
-    try { L.cashEntry({ kind: k, acc: $('ceAcc').value, amt: $('ceA').value, cat: $('ceC') ? $('ceC').value : '', camp: $('ceCamp') ? $('ceCamp').value : '', note: $('ceN').value }).then(function () { closeModal(); toast('Tersimpan'); }); }
+    var d = { kind: k, acc: $('ceAcc').value, amt: $('ceA').value, cat: $('ceC') ? $('ceC').value : '', camp: $('ceCamp') ? $('ceCamp').value : '', note: $('ceN').value }, ts = $('ceD') && $('ceD').value ? new Date($('ceD').value).getTime() : 0;
+    if (ts > Date.now() + 60000) return toast('Tanggal tidak boleh di masa depan', true);
+    try { L.at(ts, function () { return L.cashEntry(d); }).then(function () { closeModal(); toast('Tersimpan'); }); }
     catch (e) { toast(e.message, true); }
   };
 };

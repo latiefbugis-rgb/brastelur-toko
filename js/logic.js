@@ -487,16 +487,18 @@ L.receivePurchase = function (d, id, pay) {
   L.audit(ops, hist ? 'Catat pembelian lama' : 'Terima barang', no, sup.name + ' · ' + rp(c.total) + (hist ? ' (stok tidak diubah)' : ''));
   return DB.commit(ops).then(function () { L.afterTx(); return id; });
 };
-L.payPurchase = function (pu, acc, amt) {
+L.payPurchase = function (pu, acc, amt, fee) {
   amt = Math.min(nz(amt), nz(pu.due)); if (acc === DP_ACC) amt = Math.min(amt, Math.max(0, nz((DB.get('suppliers', pu.supId) || {}).dp)));
   if (amt <= 0) throw new Error(acc === DP_ACC ? 'Uang muka supplier ini sudah habis' : 'Jumlah tidak valid');
   var ops = [], pays = (pu.pays || []).concat([{ date: Date.now(), acc: acc, amt: amt }]);
   if (acc === DP_ACC) L.dpLog(ops, pu.supId, -amt, pu.id, pu.no, 'Dipotong untuk ' + pu.no);
   else L.cash(ops, acc, -amt, 'utang', pu.id, pu.no, 'Bayar ' + pu.supName);
+  fee = acc === DP_ACC ? 0 : r2(nz(fee)); if (fee < 0) throw new Error('Biaya transfer tidak valid');
+  if (fee > 0) L.cash(ops, acc, -fee, 'biaya', pu.id, pu.no, 'Biaya transfer bayar ' + pu.supName, { cat: 'Biaya admin & MDR' }); // biaya bank = biaya operasional, bukan utang supplier
   ops.push({ t: 'upd', c: 'purchases', id: pu.id, d: { pays: pays, paid: DB.inc(amt), due: DB.inc(-amt) } });
   ops.push({ t: 'upd', c: 'suppliers', id: pu.supId, d: { due: DB.inc(-amt) } });
-  L.audit(ops, 'Bayar supplier', pu.no, rp(amt));
-  return DB.commit(ops).then(function () { L.afterTx(); return { id: pu.id, amt: amt, acc: acc }; });
+  L.audit(ops, 'Bayar supplier', pu.no, rp(amt) + (fee ? ' + biaya transfer ' + rp(fee) : ''));
+  return DB.commit(ops).then(function () { L.afterTx(); return { id: pu.id, amt: amt, acc: acc, fee: fee }; });
 };
 /* Koreksi harga pembelian yang sudah diterima (supplier mengubah harga setelah barang masuk).
    Mengubah: total & utang nota, modal lot dari nota ini (stok tersisa), modal produk,

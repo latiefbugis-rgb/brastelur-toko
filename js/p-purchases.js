@@ -406,10 +406,10 @@ ACT.puPay = function (el) {
   modal('Bayar ' + p.supName, '<p>' + esc(p.no) + ' · sisa <b>' + rp(p.due) + '</b> · jatuh tempo ' + fdate(p.dueDate) + '</p><div id="ppBank">' + puBankBox(p.supId) + '</div>' + puSoldBox(p, x) +
     '<div class="row" style="margin-bottom:6px"><button class="btn o sm" id="ppAll">Bayar semua ' + rp(p.due) + '</button>' + (x ? '<button class="btn o sm" id="ppSold"' + (x.now ? '' : ' disabled') + '>Bayar sesuai laku ' + rp(x.now) + '</button>' : '') + '</div>' +
     '<div class="fr">' + fld('Jumlah (boleh cicil)', '<input type="number" step="any" id="ppA" value="' + p.due + '">') +
-    fld('Dari akun', '<select id="ppAcc">' + opt(payAccOpts(p.supId), nz((DB.get('suppliers', p.supId) || {}).dp) > 0 ? DP_ACC : accFor('transfer')) + '</select>') + '</div><div class="row end"><button class="btn" id="ppGo">Simpan pembayaran</button></div>');
+    fld('Dari akun', '<select id="ppAcc">' + opt(payAccOpts(p.supId), nz((DB.get('suppliers', p.supId) || {}).dp) > 0 ? DP_ACC : accFor('transfer')) + '</select>') + fld('Biaya transfer antar bank (opsional)', '<input type="number" step="any" id="ppFee" placeholder="misal 6500">') + '</div><p class="mu" style="font-size:12px;margin:-4px 0 8px">Biaya transfer ikut keluar dari akun yang sama dan dicatat sebagai biaya operasional (Biaya admin & MDR), bukan pembayaran utang.</p><div class="row end"><button class="btn" id="ppGo">Simpan pembayaran</button></div>');
   $('ppAll').onclick = function () { $('ppA').value = p.due; };
   if ($('ppSold')) $('ppSold').onclick = function () { $('ppA').value = x.now; };
-  $('ppGo').onclick = function () { try { L.payPurchase(p, $('ppAcc').value, $('ppA').value).then(function (r) { closeModal(); toast('Pembayaran tersimpan'); setTimeout(function () { puReport(p.id, 'bayar', r); }, 80); }); } catch (e) { toast(e.message, true); } };
+  $('ppGo').onclick = function () { try { L.payPurchase(p, $('ppAcc').value, $('ppA').value, $('ppFee').value).then(function (r) { closeModal(); toast('Pembayaran tersimpan'); setTimeout(function () { puReport(p.id, 'bayar', r); }, 80); }); } catch (e) { toast(e.message, true); } };
 };
 ACT.puVoid = function (el) {
   var p = DB.get('purchases', el.dataset.id), e = L.voidPurchaseCheck(p); if (e) return toast(e, true);
