@@ -335,6 +335,14 @@ G('laku-stok', 'Barang', 'Produk paling laku, stok tersedia & batas minimum', 'a
   '<li><b>Tampilkan → Hanya di bawah minimum</b> untuk melihat yang perlu segera dipesan.</li>' +
   '<li><b>📋 Salin</b> / <b>💬 Kirim ke WhatsApp</b>: daftar produk, stok, minimum, dan kekurangannya (tanpa harga & modal).</li></ol>' +
   '<p class="mu">Untuk memesan ke supplier dengan saran jumlah dalam karung/dus, pakai <b>Pembelian → 📋 Rencana pesan</b>.</p>');
+G('laba-bersih', 'Uang', 'Laporan laba bersih harian (dilihat setiap pagi)', 'boss', 'reports',
+  '<p>Buka <b>Laporan → 💰 Laba bersih</b>, atau ketuk kartu <b>Laba bersih kemarin</b> di Dashboard. Setiap pagi, setelah shift malam tutup dan sebelum shift pagi dibuka, kartu itu tampil hijau bertuliskan <b>🌅 Laporan pagi · semua shift sudah tutup</b>.</p>' +
+  '<p>Bawaannya menampilkan <b>Kemarin</b>. Periode bisa diganti (hari ini, 7 hari, bulan ini, rentang tanggal).</p>' +
+  '<ol><li><b>A. Dari penjualan sampai laba bersih</b>: omzet − modal barang terjual = <b>laba kotor</b>, lalu dikurangi biaya operasional (per kategori), komisi, barang rusak/hilang/kedaluwarsa/selisih opname, ditambah/dikurangi <b>selisih uang kasir</b> (kurang/lebih saat tutup laci & terima setoran) dan koreksi saldo, ditambah pemasukan lain = <b>💰 LABA BERSIH</b>.</li>' +
+  '<li><b>B. Diambil untuk keperluan pribadi</b>: uang (dari kas owner, laci, atau rekening) dan barang toko (harga modal). <b>Tidak mengurangi laba bersih</b>. Di bawahnya: laba bersih − ambil pribadi = <b>sisa laba yang tetap di usaha</b>.</li>' +
+  '<li><b>C. Memengaruhi uang, tapi bukan laba</b>: stok, piutang pelanggan, utang supplier, uang muka, pinjaman, dan total uang. Menjelaskan kenapa uang di laci/rekening tidak sama dengan laba.</li>' +
+  '<li><b>D. Laba bersih ditotal</b>: tabel per hari (7 hari terakhir, atau setiap hari dalam periode) dengan baris TOTAL, plus total bulan ini.</li></ol>' +
+  '<p>Tombol <b>📋 Salin ringkasan</b> / <b>💬 Kirim ke WhatsApp</b> untuk mengirim ringkasannya. Kalau masih ada shift terbuka, muncul peringatan bahwa angka bisa berubah. Transaksi setelah jam 00.00 masuk ke hari berikutnya.</p>');
 G('rusak', 'Barang', 'Telur pecah, barang rusak/hilang & stock opname', 'all', 'inventory',
   '<p>📝 <b>Catatan stock opname:</b> setiap produk punya kolom <b>Keterangan</b> untuk alasan selisih (misal: pecah 3, salah hitung kemarin). Catatan umum di bawah tabel berlaku untuk semua. Riwayatnya ada di <b>Persediaan → Riwayat pergerakan</b>, pilih jenis <b>Stock opname</b>: tampil catatan, stok sebelum → sesudah, siapa yang mengisi, dan nilai selisihnya.</p>' +
   '<ul><li><b>Persediaan → Lapor rusak / hilang</b>: pilih barang, jumlah (telur pecah bisa per butir), dan alasannya. Stok berkurang dengan catatan sumbernya.</li>' +

@@ -3,8 +3,9 @@ page('reports', {
   title: 'Laporan', icon: '📊',
   render: function (q) {
     var t = q.tab || 'omzet';
-    var h = tabs('reports', t, [['omzet', 'Omzet'], ['rekap', 'Rekap penjualan'], ['jam', 'Jam ramai'], ['pl', 'Laba rugi'], ['cf', 'Arus kas'], ['produk', 'Produk'], ['stok', 'Persediaan'], ['kanal', 'Kanal & pelanggan'], ['hutang', 'Utang & piutang'], ['biaya', 'Pengeluaran']].concat(isBoss() ? [['selisih', '⚖️ Selisih kasir & stok']] : []).concat([['bulan', '📅 Tutup bulan']]), q);
-    return h + periodBar('reports', q) + ({ omzet: rpOmzet, rekap: rpRekap, jam: rpJam, pl: rpPL, cf: rpCF, produk: rpProd, stok: rpStock, kanal: rpChannel, hutang: rpDebt, biaya: rpExp, selisih: rpSelisih, bulan: rpMonth }[t] || rpOmzet)(q, period(q));
+    var h = tabs('reports', t, [['omzet', 'Omzet'], ['rekap', 'Rekap penjualan'], ['jam', 'Jam ramai'], ['pl', 'Laba rugi'], ['cf', 'Arus kas'], ['produk', 'Produk'], ['stok', 'Persediaan'], ['kanal', 'Kanal & pelanggan'], ['hutang', 'Utang & piutang'], ['biaya', 'Pengeluaran']].concat(canCost() ? [['laba', '💰 Laba bersih']] : []).concat(isBoss() ? [['selisih', '⚖️ Selisih kasir & stok']] : []).concat([['bulan', '📅 Tutup bulan']]), q);
+    if (t === 'laba' && !q.p) q = Object.assign({}, q, { p: 'yesterday' });
+    return h + periodBar('reports', q) + ({ laba: rpLaba, omzet: rpOmzet, rekap: rpRekap, jam: rpJam, pl: rpPL, cf: rpCF, produk: rpProd, stok: rpStock, kanal: rpChannel, hutang: rpDebt, biaya: rpExp, selisih: rpSelisih, bulan: rpMonth }[t] || rpOmzet)(q, period(q));
   }
 });
 function bars(rows, fmt) { // rows: [{l, v, hi}]
