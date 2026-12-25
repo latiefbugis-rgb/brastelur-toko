@@ -295,6 +295,7 @@ G('piutang-lama', 'Kasir', 'Mencatat piutang lama (tanpa mengurangi stok)', 'bos
   '<p class="mu">Catatan: penjualannya ikut terhitung omzet di tanggal lama tersebut (memang terjadi penjualan saat itu).</p>');
 
 G('beli', 'Barang', 'Mencatat pembelian dari supplier', 'boss', 'purchases',
+  '<p>💡 <b>Cari produk dengan mengetik:</b> ketuk kolom Produk lalu ketik sebagian nama (misal <i>tel b</i> untuk Telur B). Berlaku juga untuk semua pilihan panjang lain (supplier, ubah barang, ambil barang pribadi, dll.).</p>' +
   '<ol><li><b>Pembelian → + Pembelian</b>. Pilih supplier (atau <b>+</b> untuk supplier baru).</li>' +
   '<li>Isi barang, jumlah, satuan (misal karung/rak) dan <b>harga per satuan itu</b>. Ongkir & bongkar muat diisi di <b>Biaya tambahan</b> (masuk ke modal).</li>' +
   '<li>Pembayaran: kosong = utang penuh · isi sebagian = cicil · <b>Lunas sekarang</b>. Pilih <b>Dari akun</b> dan <b>Jatuh tempo</b> sisa.</li>' +
