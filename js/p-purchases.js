@@ -517,9 +517,10 @@ ACT.puReprice = function (el) {
 
 ACT.lotSyncGo = function () {
   var lx = L.lotExcess(); if (!lx.length) return toast('Catatan lot sudah sama dengan stok');
-  modal('Samakan sisa kiriman dengan stok', '<p>Sisa kiriman (lot) berikut lebih besar dari stok sekarang. Kelebihannya dianggap <b>sudah laku</b>, dimulai dari kiriman paling lama. Stok, kas, dan laporan penjualan <b>tidak berubah</b>; yang berubah hanya hitungan "sudah laku" per pembelian dan modal rata-rata.</p>' +
-    '<div class="tw"><table><tr><th>Produk</th><th class="num">Sisa kiriman</th><th class="num">Stok sekarang</th><th class="num">Dianggap laku</th></tr>' +
-    lx.map(function (x) { return '<tr><td>' + esc(x.p.name) + '</td><td class="num">' + esc(fmtQty(x.p, x.rem)) + '</td><td class="num">' + esc(fmtQty(x.p, x.p.stock)) + '</td><td class="num"><b>' + esc(fmtQty(x.p, x.ex)) + '</b></td></tr>'; }).join('') + '</table></div>' +
+  modal('Samakan sisa kiriman dengan stok', '<p>Aplikasi mencatat <b>sisa barang per kiriman supplier</b> (untuk menghitung "sudah laku" dan modal). Untuk produk di bawah ini, catatan per kiriman <b>lebih banyak</b> dari stok yang ada sekarang. Biasanya karena sebagian barang terjual atau berkurang sebelum pembeliannya dicatat.</p>' +
+    '<p>Kalau ditekan <b>Perbaiki</b>, kelebihannya dianggap <b>sudah laku</b>, dimulai dari kiriman paling lama. <b>Stok, uang, dan laporan penjualan tidak berubah.</b> Yang berubah hanya angka "Sudah laku / Sesuai laku" di utang supplier dan modal rata-rata.</p>' +
+    '<div class="tw"><table class="stack"><tr><th>Produk</th><th class="num">Catatan per kiriman</th><th class="num">Stok sekarang</th><th class="num">Dianggap sudah laku</th></tr>' +
+    lx.map(function (x) { return '<tr><td class="stH"><b>' + esc(x.p.name) + '</b></td><td class="num" data-l="Catatan per kiriman">' + esc(fmtQty(x.p, x.rem)) + '</td><td class="num" data-l="Stok sekarang">' + esc(fmtQty(x.p, x.p.stock)) + '</td><td class="num" data-l="Dianggap sudah laku"><b>' + esc(fmtQty(x.p, x.ex)) + '</b></td></tr>'; }).join('') + '</table></div>' +
     '<p class="mu" style="font-size:12px">Pastikan stok di aplikasi sudah benar (stock opname) sebelum memperbaiki.</p><div class="row end"><button class="btn o" data-act="closeModal">Nanti</button><button class="btn g" id="lsGo">Perbaiki</button></div>');
   $('lsGo').onclick = function () { this.disabled = true; L.lotSync().then(function (n) { closeModal(); toast(n + ' produk diperbaiki'); render(); }); };
 };
