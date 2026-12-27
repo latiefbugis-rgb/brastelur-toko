@@ -343,6 +343,9 @@ G('laba-harian', 'Uang', 'Laporan laba bersih harian (dilihat setiap pagi)', 'bo
   '<li><b>C. Memengaruhi uang, tapi bukan laba</b>: stok, piutang pelanggan, utang supplier, uang muka, pinjaman, dan total uang. Menjelaskan kenapa uang di laci/rekening tidak sama dengan laba. <b>Koreksi saldo rekening/kas</b> (hasil mencocokkan saldo dengan mutasi) juga tampil di sini dan <b>tidak dihitung laba</b>.</li>' +
   '<li><b>D. Laba bersih ditotal</b>: tabel per hari (7 hari terakhir, atau setiap hari dalam periode) dengan baris TOTAL, plus total bulan ini.</li></ol>' +
   '<p>Tombol <b>📋 Salin ringkasan</b> / <b>💬 Kirim ke WhatsApp</b> untuk mengirim ringkasannya. Kalau masih ada shift terbuka, muncul peringatan bahwa angka bisa berubah. Transaksi setelah jam 00.00 masuk ke hari berikutnya.</p>');
+G('stok-kasir', 'Kasir', 'Jumlah stok di layar kasir (karyawan)', 'all', 'pos',
+  '<p>Di layar <b>Kasir</b>, setiap produk menampilkan <b>jumlah stok</b> di aplikasi (misal <i>Stok: 3 karung 10 kg</i>), atau <b>Habis</b> kalau sudah 0. Karyawan juga melihatnya.</p>' +
+  '<p>Owner bisa memilih karyawan <b>hanya melihat status</b> (Tersedia / Hampir habis / Habis): <b>Pengaturan → Toko → Kasir → Stok di layar kasir untuk karyawan</b>. Pilihan ini berguna saat stock opname supaya karyawan menghitung fisik, bukan menyalin angka aplikasi.</p>');
 G('kartu-stok', 'Barang', 'Stok di aplikasi beda dengan di toko: melacak dengan kartu stok', 'all', 'inventory',
   '<ol><li>Buka <b>Persediaan → Stok</b>, lalu <b>ketuk nama produknya</b> (misal Lahap 25 kg). Atau <b>Persediaan → Riwayat pergerakan</b> → pilih produknya.</li>' +
   '<li>Muncul <b>📇 Kartu stok</b>: stok awal periode, total masuk, total keluar per jenis (penjualan, rusak, kemas ulang, opname, dll.), dan stok di aplikasi sekarang.</li>' +

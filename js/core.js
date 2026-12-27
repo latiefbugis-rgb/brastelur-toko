@@ -226,7 +226,7 @@ var DEFAULT_SETTINGS = { orderTpl: 'Assalamualaikum {nama}, {toko} ingin memesan
   pointPer: 10000, pointValue: 0,
   repeatDays: 30, historyDays: 400, dueWarnDays: 7, expWarnDays: 30,
   sheetsUrl: '', sheetsToken: '', sheetsAuto: false, absensiUrl: '',
-  ownerWa: '', printWidth: '58', qrisFee: 0.3,
+  ownerWa: '', printWidth: '58', qrisFee: 0.3, staffStockQty: true,
   taskTemplates: [{ t: 'Kebersihan toko (lantai, etalase, rak)', photo: true, repeat: 'harian' }, { t: 'Stock opname telur', kind: 'opname' }, { t: 'Stock opname semua barang', kind: 'opname' },
     { t: 'Cek kualitas telur (retak/busuk)', photo: true }, { t: 'Rapikan gudang', photo: true }, { t: 'Buang sampah & bersihkan area depan', repeat: 'harian' }],
   kasbonMax: 0,

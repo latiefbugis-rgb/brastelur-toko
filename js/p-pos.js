@@ -44,10 +44,11 @@ function posCats() {
     return '<button class="btn sm ' + (POS.cat === c ? 'a' : 'o') + '" data-act="posCat" data-c="' + esc(c) + '">' + esc(c || 'Semua') + '</button>';
   }).join('');
 }
-/* Karyawan hanya melihat status stok (Tersedia / Hampir habis / Habis), bukan jumlahnya,
-   supaya hasil stock opname tidak bisa "disesuaikan" dengan angka di aplikasi. Owner & manager tetap melihat angka. */
+/* Jumlah stok tampil untuk semua. Owner bisa memilih karyawan hanya melihat status (Pengaturan → Kasir),
+   misalnya supaya hasil stock opname tidak "disesuaikan" dengan angka di aplikasi. */
+function staffSeesQty() { return isBoss() || S().staffStockQty !== false; }
 function posStockTxt(p, low) {
-  if (isBoss()) return 'Stok: ' + fmtQty(p, p.stock);
+  if (staffSeesQty()) return (nz(p.stock) <= 0 ? 'Habis · ' : 'Stok: ') + fmtQty(p, p.stock);
   return nz(p.stock) <= 0 ? 'Habis' : low ? 'Hampir habis' : 'Tersedia';
 }
 function posGrid() {
@@ -75,7 +76,7 @@ function posCart() {
     var p = prod(l.pid); if (!p) return;
     var it = c.items[i], warn = it && nz(p.stock) < it.base;
     h += '<div class="cl"><div class="r1"><b style="flex:1">' + esc(p.name) + '</b><span class="num">' + rp(it ? it.sub : 0) + '</span><button class="icon" data-act="posDel" data-i="' + i + '" aria-label="Hapus" style="font-size:15px">✕</button></div>' +
-      (warn ? '<div class="mu bad">' + (isBoss() ? 'Stok tersedia hanya ' + esc(fmtQty(p, p.stock)) : 'Stok di catatan tidak cukup') + '</div>' : '') +
+      (warn ? '<div class="mu bad">' + (staffSeesQty() ? 'Stok tersedia hanya ' + esc(fmtQty(p, p.stock)) : 'Stok di catatan tidak cukup') + '</div>' : '') +
       '<div class="r2"><input type="number" step="any" min="0" value="' + l.qty + '" data-ch="posLine" data-i="' + i + '" data-k="qty" aria-label="Jumlah">' +
       '<select data-ch="posLine" data-i="' + i + '" data-k="unit" aria-label="Satuan">' + opt(saleUnits(p).map(function (u) { return u.n; }).concat(saleUnits(p).some(function (u) { return u.n === l.unit; }) ? [] : [l.unit]), l.unit) + '</select>' +
       '<input type="number" step="any" value="' + l.price + '" data-ch="posLine" data-i="' + i + '" data-k="price" aria-label="Harga"' + (canPrice() ? '' : ' readonly title="Hanya owner/admin yang bisa ubah harga"') + '>' +
