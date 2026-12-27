@@ -10,7 +10,7 @@ function lbCalc(pr) {
     if (LB_LOSS[m.type] && (m.type !== 'opname' || m.qty)) { loss[m.type] = nz(loss[m.type]) + (-m.qty * nz(m.cost)); }
     if (m.type === 'prive') { var p = prod(m.pid), v = -m.qty * nz(m.cost); prG += v; prL.push({ t: m.date, l: 'Barang: ' + (p ? p.name + ' ' + fmtQty(p, -m.qty) : m.pid) + (m.note ? ' · ' + m.note : ''), v: v }); }
   });
-  var net = sm.net + korK + korO;
+  var net = sm.net + korK; // koreksi saldo rekening/kas (pencocokan mutasi) TIDAK dihitung laba
   return { sm: sm, loss: loss, korK: korK, korO: korO, korL: korL, net: net, prC: prC, prG: prG, prT: prC + prG, prL: sortBy(prL, function (x) { return x.t; }), left: net - prC - prG };
 }
 function lbFlows(pr) {
@@ -43,7 +43,6 @@ function rpLaba(q, pr) {
     lbRow('− Barang rusak / hilang / selisih stok', -lossT, { hint: lossT ? '' : 'tidak ada' }) +
     Object.keys(x.loss).filter(function (k) { return Math.abs(x.loss[k]) > 0.5; }).map(function (k) { return lbRow(LB_LOSS[k] + (k === 'opname' && x.loss[k] < 0 ? ' (lebih)' : ''), -x.loss[k], { sub: 1 }); }).join('') +
     lbRow('± Selisih uang kasir (kurang / lebih)', x.korK, { sign: 1, color: 1, hint: x.korK ? 'dari tutup laci & penerimaan setoran' : 'semua cocok' }) +
-    (Math.abs(x.korO) > 0.5 ? lbRow('± Koreksi saldo rekening / kas', x.korO, { sign: 1, color: 1, hint: 'pencocokan saldo dengan mutasi' }) : '') +
     (sm.other ? lbRow('+ Pemasukan lain', sm.other, { sign: 1 }) : '') +
     lbRow('= 💰 LABA BERSIH', x.net, { tot: 1 }) + '</table></div></div>';
   // B. pribadi
@@ -59,13 +58,14 @@ function rpLaba(q, pr) {
     (cap.dp ? '<tr><td>💰 Uang muka di supplier</td><td class="num">–</td><td class="num"><b>' + rp(cap.dp) + '</b></td></tr>' : '') +
     (cap.loan ? '<tr><td>🤝 Pinjaman</td><td class="num">–</td><td class="num"><b class="bad">' + rp(cap.loan) + '</b></td></tr>' : '') +
     '<tr><td>💵 Uang (kas, laci, rekening, QRIS)' + (cap.transit ? '<div class="mu" style="font-size:12px">termasuk setoran belum diterima ' + rp(cap.transit) + '</div>' : '') + '</td><td class="num">–</td><td class="num"><b>' + rp(cap.cash + cap.pending) + '</b></td></tr>' +
+    (Math.abs(x.korO) > 0.5 ? '<tr><td>🔧 Koreksi saldo rekening / kas<div class="mu" style="font-size:12px">pencocokan saldo dengan mutasi · <b>tidak dihitung laba</b></div></td><td class="num"><span class="' + (x.korO < 0 ? 'bad' : 'ok') + '">' + (x.korO > 0 ? '+' : '') + rp(x.korO) + '</span></td><td class="num">–</td></tr>' : '') +
     '<tr style="font-weight:700;border-top:2px solid #ccd"><td>Modal bersih berputar</td><td></td><td class="num">' + rp(cap.total) + '</td></tr></table></div></div>';
   // D. total per hari
   var days = [], end = pr.to, start = pr.to - pr.from <= DAY + 1 ? pr.to - 7 * DAY : Math.max(pr.from, pr.to - 62 * DAY);
   for (var t = start; t < end; t += DAY) days.push(t);
   var rows = days.map(function (t) { var y = lbCalc({ from: t, to: t + DAY }); return { t: t, x: y }; }), T = { gp: 0, opex: 0, loss: 0, kor: 0, net: 0, pr: 0 };
   h += '<div class="card"><h3 style="margin-top:0">D. Laba bersih ditotal' + (pr.to - pr.from <= DAY + 1 ? ' (7 hari terakhir)' : '') + '</h3><div class="tw"><table class="stack"><tr><th>Tanggal</th><th class="num">Laba kotor</th><th class="num">Biaya</th><th class="num">Rusak/hilang</th><th class="num">Selisih kas</th><th class="num">Laba bersih</th><th class="num">Ambil pribadi</th></tr>' +
-    rows.map(function (r) { var y = r.x, ls = sum(Object.keys(y.loss), function (k) { return y.loss[k]; }), kr = y.korK + y.korO; T.gp += y.sm.gp; T.opex += y.sm.opex + y.sm.commission; T.loss += ls; T.kor += kr; T.net += y.net; T.pr += y.prT;
+    rows.map(function (r) { var y = r.x, ls = sum(Object.keys(y.loss), function (k) { return y.loss[k]; }), kr = y.korK; T.gp += y.sm.gp; T.opex += y.sm.opex + y.sm.commission; T.loss += ls; T.kor += kr; T.net += y.net; T.pr += y.prT;
       return '<tr><td class="stH">' + fdate(r.t) + '</td><td class="num" data-l="Laba kotor">' + rp(y.sm.gp) + '</td><td class="num" data-l="Biaya">' + rp(-(y.sm.opex + y.sm.commission)) + '</td><td class="num" data-l="Rusak/hilang">' + rp(-ls) + '</td><td class="num" data-l="Selisih kas"><span class="' + (kr < 0 ? 'bad' : kr > 0 ? 'ok' : '') + '">' + rp(kr) + '</span></td><td class="num" data-l="Laba bersih"><b class="' + (y.net < 0 ? 'bad' : '') + '">' + rp(y.net) + '</b></td><td class="num" data-l="Ambil pribadi">' + rp(y.prT) + '</td></tr>'; }).join('') +
     '<tr style="font-weight:700;border-top:2px solid #ccd"><td class="stH">TOTAL</td><td class="num" data-l="Laba kotor">' + rp(T.gp) + '</td><td class="num" data-l="Biaya">' + rp(-T.opex) + '</td><td class="num" data-l="Rusak/hilang">' + rp(-T.loss) + '</td><td class="num" data-l="Selisih kas">' + rp(T.kor) + '</td><td class="num" data-l="Laba bersih">' + rp(T.net) + '</td><td class="num" data-l="Ambil pribadi">' + rp(T.pr) + '</td></tr></table></div>';
   var mo = lbCalc(period({ p: 'month' }));
@@ -79,8 +79,8 @@ function lbText() {
   return '💰 *LABA BERSIH* · ' + (S().storeName || '') + '\n' + per + '\n\n' +
     'Omzet: ' + rp(sm.omzet) + ' (' + sm.count + ' nota)\nModal barang terjual: −' + rp(sm.hpp) + '\n*Laba kotor: ' + rp(sm.gp) + '*\n' +
     'Biaya operasional: −' + rp(sm.opex + sm.commission) + '\n' + Object.keys(sm.expCats).filter(function (k) { return k !== 'Komisi' && sm.expCats[k]; }).map(function (k) { return '   • ' + k + ': ' + rp(sm.expCats[k]) + '\n'; }).join('') +
-    'Rusak/hilang/selisih stok: −' + rp(lossT) + '\nSelisih uang kasir: ' + (x.korK > 0 ? '+' : '') + rp(x.korK) + '\n' + (Math.abs(x.korO) > 0.5 ? 'Koreksi saldo: ' + (x.korO > 0 ? '+' : '') + rp(x.korO) + '\n' : '') + (sm.other ? 'Pemasukan lain: +' + rp(sm.other) + '\n' : '') +
-    '*LABA BERSIH: ' + rp(x.net) + '*\n\n👤 Diambil pribadi: ' + rp(x.prT) + ' (uang ' + rp(x.prC) + ', barang ' + rp(x.prG) + ')\nSisa laba di usaha: ' + rp(x.left) + '\n\n' +
+    'Rusak/hilang/selisih stok: −' + rp(lossT) + '\nSelisih uang kasir: ' + (x.korK > 0 ? '+' : '') + rp(x.korK) + '\n' + '' + (sm.other ? 'Pemasukan lain: +' + rp(sm.other) + '\n' : '') +
+    '*LABA BERSIH: ' + rp(x.net) + '*\n' + (Math.abs(x.korO) > 0.5 ? '(Koreksi saldo rekening ' + (x.korO > 0 ? '+' : '') + rp(x.korO) + ' tidak dihitung laba)\n' : '') + '\n👤 Diambil pribadi: ' + rp(x.prT) + ' (uang ' + rp(x.prC) + ', barang ' + rp(x.prG) + ')\nSisa laba di usaha: ' + rp(x.left) + '\n\n' +
     'Bulan ini: laba bersih ' + rp(mo.net) + ' · ambil pribadi ' + rp(mo.prT) + ' · sisa ' + rp(mo.left);
 }
 ACT.lbCopy = function () { var t = lbText(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('Ringkasan disalin'); }, function () { modal('Salin manual', '<textarea style="width:100%;height:320px">' + esc(t) + '</textarea>'); }); };
@@ -89,5 +89,5 @@ ACT.lbWa = function () { window.open(waShare(lbText()), '_blank'); };
 function lbMorningCard() {
   if (!canCost()) return '';
   var t0 = dayStart(Date.now()), x = lbCalc({ from: t0 - DAY, to: t0 }), open = DB.all('shifts').some(function (s) { return !s.closed && !s.void; }), hot = !open;
-  return '<a href="#/reports?tab=laba&p=yesterday" class="card" style="display:block;text-decoration:none;color:inherit;margin-bottom:14px;' + (hot ? 'border:2px solid #1a7f45;background:#f2fbf5' : '') + '"><div class="row"><div style="flex:1"><div class="mu" style="font-size:13px">' + (hot ? '🌅 Laporan pagi · semua shift sudah tutup' : '📊 Kemarin') + '</div><div style="font-size:15px">Laba bersih kemarin <b style="font-size:20px" class="' + (x.net < 0 ? 'bad' : 'ok') + '">' + rp(x.net) + '</b></div><div class="mu" style="font-size:13px">laba kotor ' + rp(x.sm.gp) + ' · biaya ' + rp(x.sm.opex + x.sm.commission) + ' · rusak ' + rp(sum(Object.keys(x.loss), function (k) { return x.loss[k]; })) + ' · selisih kas ' + rp(x.korK + x.korO) + ' · ambil pribadi ' + rp(x.prT) + '</div></div><span class="btn sm">Lihat rincian →</span></div></a>';
+  return '<a href="#/reports?tab=laba&p=yesterday" class="card" style="display:block;text-decoration:none;color:inherit;margin-bottom:14px;' + (hot ? 'border:2px solid #1a7f45;background:#f2fbf5' : '') + '"><div class="row"><div style="flex:1"><div class="mu" style="font-size:13px">' + (hot ? '🌅 Laporan pagi · semua shift sudah tutup' : '📊 Kemarin') + '</div><div style="font-size:15px">Laba bersih kemarin <b style="font-size:20px" class="' + (x.net < 0 ? 'bad' : 'ok') + '">' + rp(x.net) + '</b></div><div class="mu" style="font-size:13px">laba kotor ' + rp(x.sm.gp) + ' · biaya ' + rp(x.sm.opex + x.sm.commission) + ' · rusak ' + rp(sum(Object.keys(x.loss), function (k) { return x.loss[k]; })) + ' · selisih kas ' + rp(x.korK) + ' · ambil pribadi ' + rp(x.prT) + '</div></div><span class="btn sm">Lihat rincian →</span></div></a>';
 }
