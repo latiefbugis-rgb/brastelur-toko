@@ -784,6 +784,11 @@ L.settle = function (from, to, gross, fee, note) {
   var ops = [], ref = newId();
   L.cash(ops, from, -gross, 'transfer', ref, '', note || ('Cair ke ' + accName(to)));
   L.cash(ops, to, gross, 'transfer', ref, '', note || ('Pencairan ' + accName(from)));
+  // akun dengan pencairan otomatis: tandai transaksi terlama sebagai sudah cair supaya tidak dicairkan lagi oleh jadwal otomatis
+  var fa = DB.get('accounts', from);
+  if (fa && L.qrisAutoAccs().some(function (a) { return a.id === from; })) {
+    var cum = 0; sortBy(L.qrisPending(fa), function (x) { return x.date; }).forEach(function (x) { if (cum + x.amt <= gross + 0.5) { cum += x.amt; ops.push({ t: 'upd', c: 'cash', id: x.id, d: { settled: ref, settledManual: true } }); } });
+  }
   if (fee > 0) L.cash(ops, to, -fee, 'biaya', ref, '', 'Potongan MDR ' + accName(from), { cat: 'Biaya admin & MDR' });
   ops.push({ t: 'upd', c: 'accounts', id: from, d: { lastSettle: Date.now() } });
   L.audit(ops, 'Pencairan dana', accName(from) + ' → ' + accName(to), rp(gross) + (fee ? ' (MDR ' + rp(fee) + ')' : ''));
@@ -832,7 +837,21 @@ L.autoSettle = function () {
     return pr.then(function () {
       var ops = [];
       if (j.mark) { ops.push({ t: 'upd', c: 'accounts', id: j.a.id, d: { autoLast: j.mark } }); return DB.commit(ops); }
-      return L.at(j.e.p, function () {
+      var build = function (rowsLive) { return L.at(j.e.p, function () { var o = []; qsBuild(o, j, rowsLive); return o; }); };
+      if (DB.mode === 'firebase') return DB.fs.runTransaction(function (tx) { // baca ulang di server: transaksi yang sudah dicairkan perangkat lain dilewati
+        return Promise.all(j.rows.map(function (x) { return tx.get(DB.fs.collection('cash').doc(x.id)); })).then(function (sn) {
+          var live = j.rows.filter(function (x, i) { return sn[i].exists && !sn[i].data().settled; });
+          if (!live.length || sum(live, function (x) { return x.amt; }) <= 0.5) return 0;
+          build(live).forEach(function (op) { DB.txApply(tx, op); }); return live.length;
+        });
+      });
+      return DB.commit(build(j.rows));
+    });
+  }, Promise.resolve()).then(function () { if (jobs.some(function (j) { return !j.mark; })) L.afterTx(); return jobs.filter(function (j) { return !j.mark; }).length; });
+};
+function qsBuild(ops, j, rows) {
+  j = Object.assign({}, j, { rows: rows, gross: r2(sum(rows, function (x) { return x.amt; })), fee: r2(sum(rows, function (x) { return x.amt > 0 ? L.qrisFee(j.a, x.amt) : 0; })) });
+  (function () {
         var ref = newId(), tm = new Date(j.e.p), lbl = String(tm.getHours()).padStart(2, '0') + ':' + String(tm.getMinutes()).padStart(2, '0');
         L.cash(ops, j.a.id, -j.gross, 'transfer', ref, '', 'Pencairan otomatis ke ' + accName(j.a.settleTo) + ' (' + (j.a.settleMode === 'realtime' ? 'real-time' : 'jadwal ' + lbl) + ', ' + j.rows.length + ' transaksi)', { auto: true });
         L.cash(ops, j.a.settleTo, j.gross, 'transfer', ref, '', 'Pencairan otomatis ' + accName(j.a.id) + ' (' + j.rows.length + ' transaksi)', { auto: true });
@@ -840,10 +859,44 @@ L.autoSettle = function () {
         j.rows.forEach(function (x) { ops.push({ t: 'upd', c: 'cash', id: x.id, d: { settled: ref } }); });
         ops.push({ t: 'upd', c: 'accounts', id: j.a.id, d: { lastSettle: j.e.p } });
         L.audit(ops, 'Pencairan QRIS otomatis', accName(j.a.id) + ' → ' + accName(j.a.settleTo), rp(j.gross) + (j.fee ? ' (MDR ' + rp(j.fee) + ')' : '') + ' · ' + j.rows.length + ' transaksi');
-        return DB.commit(ops);
-      });
-    });
-  }, Promise.resolve()).then(function () { if (jobs.some(function (j) { return !j.mark; })) L.afterTx(); return jobs.filter(function (j) { return !j.mark; }).length; });
+  })();
+}
+/* Cek pencairan berlebih: saldo akun QRIS seharusnya ≥ jumlah transaksi yang belum cair.
+   Kalau lebih kecil, ada uang yang dicairkan dua kali (perangkat ganda / pencairan manual + otomatis). */
+L.qrisCheck = function (a) {
+  var pend = r2(sum(L.qrisPending(a), function (x) { return x.amt; })), bal = r2(nz(a.balance)), over = r2(pend - bal);
+  var dups = [];
+  DB.all('cash').forEach(function (c) {
+    if (c.acc !== a.id || c.kind !== 'transfer' || !c.auto || c.amt >= 0 || c.dupFixOf) return;
+    var got = r2(sum(DB.all('cash').filter(function (x) { return x.settled === c.ref; }), function (x) { return x.amt; })), ex = r2(-c.amt - got - nz(c.dupFix));
+    if (ex > 0.5) dups.push({ c: c, ex: ex });
+  });
+  return { pend: pend, bal: bal, over: over > 0.5 ? over : 0, dups: dups };
+};
+// perkiraan MDR yang ikut terpotong dobel (sebanding dengan kelebihan pada tiap pencairan)
+L.qrisFeeEst = function (a, amt) {
+  var left = r2(nz(amt)), fb = 0;
+  L.qrisCheck(a).dups.forEach(function (d) { if (left <= 0.5) return; var take = Math.min(left, d.ex); left = r2(left - take); var fe = DB.all('cash').filter(function (x) { return x.ref === d.c.ref && x.kind === 'biaya'; })[0]; if (fe) fb += Math.round(-fe.amt * take / -d.c.amt); });
+  return fb;
+};
+// kembalikan kelebihan pencairan: dari rekening tujuan ke akun QRIS (+ MDR yang ikut terpotong dobel)
+L.qrisFixOver = function (a, amt, note, feeOverride) {
+  if (!isBoss()) throw new Error('Hanya owner/manager');
+  amt = r2(nz(amt)); if (amt <= 0) throw new Error('Jumlah tidak valid');
+  var ops = [], ref = newId(), ck = L.qrisCheck(a), left = amt, feeBack = 0;
+  ck.dups.forEach(function (d) {
+    if (left <= 0.5) return; var take = Math.min(left, d.ex); left = r2(left - take);
+    var gross = -d.c.amt, fe = DB.all('cash').filter(function (x) { return x.ref === d.c.ref && x.kind === 'biaya'; })[0];
+    if (fe) feeBack += Math.round(-fe.amt * take / gross);
+    ops.push({ t: 'upd', c: 'cash', id: d.c.id, d: { dupFix: r2(nz(d.c.dupFix) + take) } });
+  });
+  if (feeOverride != null && feeOverride !== '') feeBack = Math.max(0, Math.round(nz(feeOverride)));
+  var to = a.settleTo;
+  L.cash(ops, a.id, amt, 'transfer', ref, '', note || 'Koreksi pencairan dobel (dikembalikan dari ' + accName(to) + ')', { dupFixOf: true });
+  L.cash(ops, to, -amt, 'transfer', ref, '', note || 'Koreksi pencairan dobel ' + accName(a.id), { dupFixOf: true });
+  if (feeBack > 0) L.cash(ops, to, feeBack, 'biaya', ref, '', 'Koreksi MDR pencairan dobel ' + accName(a.id), { cat: 'Biaya admin & MDR' });
+  L.audit(ops, 'Koreksi pencairan QRIS dobel', accName(a.id), rp(amt) + (feeBack ? ' + MDR ' + rp(feeBack) : ''));
+  return DB.commit(ops).then(L.afterTx);
 };
 var QRIS_RUN = false;
 L.autoSettleTick = function () {

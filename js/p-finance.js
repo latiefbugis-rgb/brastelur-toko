@@ -12,7 +12,7 @@ page('finance', {
 });
 function finSummary(q) {
   var A = accs(), cap = L.capital(), cost = canCost();
-  var h = depOldCard() + '<div class="grid g4" style="margin-bottom:14px">' + A.map(function (a) {
+  var h = depOldCard() + qrisOverCard() + '<div class="grid g4" style="margin-bottom:14px">' + A.map(function (a) {
     return '<div class="stat"><div class="k"><a href="' + link('finance', { tab: 'kas', acc: a.id }) + '" style="color:inherit">' + esc(a.name) + '</a> <span class="tag' + (isPending(a) ? ' warn' : '') + '">' + esc({ laci: 'Laci', kas: 'Kas', bank: 'Bank', ewallet: 'E-wallet', tertunda: 'Belum cair' }[a.type] || a.type) + '</span></div><div class="v ' + (a.balance < 0 ? 'bad' : '') + '">' + rp(a.balance) + '</div>' +
       (a.reconAt ? '<div class="s">dicocokkan ' + fdate(a.reconAt) + '</div>' : '') + (isPending(a) ? '<div class="s">belum masuk rekening' + (a.lastSettle ? ' · cair terakhir ' + fdt(a.lastSettle) : '') + '</div>' + (a.settleTo && (a.settleMode === 'jadwal' || a.settleMode === 'realtime') ? '<div class="s ok">⚡ Otomatis ke ' + esc(accName(a.settleTo)) + (a.settleMode === 'realtime' ? ' (real-time)' : ' · berikutnya ' + fdt(L.qrisNext(a))) + '</div>' : '') : '')
       + (isPending(a) && a.balance > 0 ? '<button class="btn sm" style="margin-top:6px" data-act="accSettle" data-id="' + a.id + '">Catat pencairan</button>' : '') + '<div class="s"><a href="' + link('finance', { tab: 'kas', acc: a.id }) + '">Riwayat →</a></div></div>';
@@ -613,3 +613,26 @@ ACT.shVoid = function (el) {
 };
 
 ACT.qrisPreset = function (el) { var i = document.querySelector('#acF [name=settleSched]'); if (i) i.value = QRIS_PRESET[el.dataset.k]; var m = document.querySelector('#acF [name=settleMode]'); if (m && !m.value) m.value = 'jadwal'; };
+
+// peringatan: pencairan QRIS lebih besar dari dana yang masuk (dobel)
+function qrisOverCard() {
+  if (!isBoss()) return '';
+  return L.qrisAutoAccs().map(function (a) {
+    var ck = L.qrisCheck(a); if (!ck.over) return '';
+    return '<div class="alert bad" style="margin-bottom:12px">⚠️ <b>' + esc(a.name) + '</b>: pencairan ke ' + esc(accName(a.settleTo)) + ' lebih besar <b>' + rp(ck.over) + '</b> dari dana QRIS yang masuk. ' +
+      'Transaksi QRIS yang belum cair ' + rp(ck.pend) + ', tapi saldo ' + esc(a.name) + ' di aplikasi ' + rp(ck.bal) + '. Biasanya karena pencairan tercatat dua kali. ' +
+      '<button class="btn sm" data-act="qrisFix" data-id="' + a.id + '">Periksa & perbaiki</button></div>';
+  }).join('');
+}
+ACT.qrisFix = function (el) {
+  var a = DB.get('accounts', el.dataset.id), ck = L.qrisCheck(a);
+  var h = '<p>Saldo <b>' + esc(a.name) + '</b> di aplikasi seharusnya sama dengan jumlah transaksi QRIS yang <b>belum cair</b>.</p><div class="tw"><table>' +
+    '<tr><td>Transaksi QRIS belum cair</td><td class="num">' + rp(ck.pend) + '</td></tr><tr><td>Saldo ' + esc(a.name) + ' di aplikasi</td><td class="num">' + rp(ck.bal) + '</td></tr>' +
+    '<tr style="font-weight:700"><td>Kelebihan pencairan</td><td class="num bad">' + rp(ck.over) + '</td></tr></table></div>' +
+    (ck.dups.length ? '<p style="margin-bottom:4px"><b>Pencairan otomatis yang tercatat dobel:</b></p><div class="tw"><table class="stack"><tr><th>Waktu</th><th class="num">Dicairkan</th><th class="num">Kelebihan</th></tr>' + ck.dups.map(function (d) { return '<tr><td class="stH">' + fdt(d.c.date) + '</td><td class="num" data-l="Dicairkan">' + rp(-d.c.amt) + '</td><td class="num bad" data-l="Kelebihan">' + rp(d.ex) + '</td></tr>'; }).join('') + '</table></div>' : '<p class="mu">Tidak ditemukan pencairan otomatis dobel. Kemungkinan ada <b>pencairan manual</b> (Cairkan / pindah dana) untuk transaksi yang juga dicairkan otomatis.</p>') +
+    '<div class="alert" style="margin:8px 0">Cocokkan dulu dengan <b>mutasi ' + esc(accName(a.settleTo)) + '</b> / BRImerchant. Kalau benar uang yang masuk lebih kecil dari catatan aplikasi, tekan <b>Perbaiki</b>: ' + rp(ck.over) + ' dikembalikan dari ' + esc(accName(a.settleTo)) + ' ke ' + esc(a.name) + ' (beserta MDR yang ikut terpotong dobel). Transaksi yang belum cair tetap dicairkan sesuai jadwal.</div>' +
+    '<div class="fr">' + fld('Jumlah dikembalikan', '<input type="number" step="any" id="qfA" value="' + ck.over + '">') + fld('MDR yang ikut terpotong dobel (perkiraan, bisa diubah)', '<input type="number" step="any" id="qfF" value="' + L.qrisFeeEst(a, ck.over) + '">') + '</div>' +
+    '<div class="row end"><button class="btn o" data-act="closeModal">Batal</button><button class="btn g" id="qfGo">Perbaiki</button></div>';
+  modal('Periksa pencairan · ' + a.name, h);
+  $('qfGo').onclick = function () { var b = this; b.disabled = true; try { L.qrisFixOver(a, $('qfA').value, '', $('qfF').value).then(function () { closeModal(); toast('Pencairan dobel diperbaiki'); rerender(); }).catch(function (e) { b.disabled = false; toast(e.message, true); }); } catch (e) { b.disabled = false; toast(e.message, true); } };
+};

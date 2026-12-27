@@ -95,6 +95,14 @@ DB.apply = function (op) { // terapkan ke cache memori
   });
   cur.id = op.id; m[op.id] = cur;
 };
+// terapkan op di dalam transaksi Firestore (dipakai untuk pencairan QRIS supaya tidak dobel antar perangkat)
+DB.txApply = function (tx, op) {
+  var FV = firebase.firestore.FieldValue, ref = DB.fs.collection(op.c).doc(op.id);
+  if (op.t === 'del') return tx.delete(ref);
+  var d = {};
+  Object.keys(op.d).forEach(function (k) { var v = op.d[k]; d[k] = v && typeof v === 'object' && '__inc' in v ? FV.increment(v.__inc) : JSON.parse(JSON.stringify(v === undefined ? null : v)); });
+  if (op.t === 'set') tx.set(ref, d); else if (op.t === 'rep') tx.update(ref, d); else tx.set(ref, d, { merge: true });
+};
 DB.commit = function (ops) {
   if (!ops.length) return Promise.resolve();
   if (DB.mode === 'local') {
