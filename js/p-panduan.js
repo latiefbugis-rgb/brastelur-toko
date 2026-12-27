@@ -343,6 +343,17 @@ G('laba-harian', 'Uang', 'Laporan laba bersih harian (dilihat setiap pagi)', 'bo
   '<li><b>C. Memengaruhi uang, tapi bukan laba</b>: stok, piutang pelanggan, utang supplier, uang muka, pinjaman, dan total uang. Menjelaskan kenapa uang di laci/rekening tidak sama dengan laba. <b>Koreksi saldo rekening/kas</b> (hasil mencocokkan saldo dengan mutasi) juga tampil di sini dan <b>tidak dihitung laba</b>.</li>' +
   '<li><b>D. Laba bersih ditotal</b>: tabel per hari (7 hari terakhir, atau setiap hari dalam periode) dengan baris TOTAL, plus total bulan ini.</li></ol>' +
   '<p>Tombol <b>📋 Salin ringkasan</b> / <b>💬 Kirim ke WhatsApp</b> untuk mengirim ringkasannya. Kalau masih ada shift terbuka, muncul peringatan bahwa angka bisa berubah. Transaksi setelah jam 00.00 masuk ke hari berikutnya.</p>');
+G('kartu-stok', 'Barang', 'Stok di aplikasi beda dengan di toko: melacak dengan kartu stok', 'all', 'inventory',
+  '<ol><li>Buka <b>Persediaan → Stok</b>, lalu <b>ketuk nama produknya</b> (misal Lahap 25 kg). Atau <b>Persediaan → Riwayat pergerakan</b> → pilih produknya.</li>' +
+  '<li>Muncul <b>📇 Kartu stok</b>: stok awal periode, total masuk, total keluar per jenis (penjualan, rusak, kemas ulang, opname, dll.), dan stok di aplikasi sekarang.</li>' +
+  '<li>Di tabel, kolom <b>Sisa stok</b> menunjukkan stok setelah setiap transaksi. Pilih periode <b>Semua waktu</b> kalau perlu dari awal.</li>' +
+  '<li>Cari <b>kapan terakhir angkanya masih cocok</b> dengan kondisi di toko (misal saat kiriman terakhir datang). Periksa transaksi sesudahnya.</li></ol>' +
+  '<p><b>Penyebab yang paling sering</b> (stok di aplikasi lebih banyak dari di toko):</p><ul>' +
+  '<li><b>Dijual dengan produk/ukuran lain</b>: misal Lahap 25 kg terjual tapi kasir memilih Lahap 5 kg atau merk lain. Cek kartu stok produk yang mirip: biasanya produk itu jadi <b>minus</b>.</li>' +
+  '<li><b>Satuan salah</b>: terjual 1 karung tapi tercatat 1 kg / 1 liter.</li>' +
+  '<li><b>Kemas ulang</b> (karung dipecah jadi kemasan kecil) atau barang rusak/diambil yang tidak dicatat.</li>' +
+  '<li><b>Pembelian tercatat dobel</b> atau jumlahnya salah (cek baris <b>Pembelian</b> di kartu stok).</li></ul>' +
+  '<p>Setelah ketemu: perbaiki notanya (Kasir → Riwayat → ✏️ Ubah barang) atau pembeliannya (✏️ Ubah barang & jumlah). Kalau penyebabnya tidak ketemu, samakan dengan <b>Stock opname</b> dan isi keterangan.</p>');
 G('rusak', 'Barang', 'Telur pecah, barang rusak/hilang & stock opname', 'all', 'inventory',
   '<p>📝 <b>Catatan stock opname:</b> setiap produk punya kolom <b>Keterangan</b> untuk alasan selisih (misal: pecah 3, salah hitung kemarin). Catatan umum di bawah tabel berlaku untuk semua. Riwayatnya ada di <b>Persediaan → Riwayat pergerakan</b>, pilih jenis <b>Stock opname</b>: tampil catatan, stok sebelum → sesudah, siapa yang mengisi, dan nilai selisihnya.</p>' +
   '<ul><li><b>Persediaan → Lapor rusak / hilang</b>: pilih barang, jumlah (telur pecah bisa per butir), dan alasannya. Stok berkurang dengan catatan sumbernya.</li>' +

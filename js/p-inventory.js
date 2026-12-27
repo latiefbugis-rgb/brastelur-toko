@@ -19,7 +19,7 @@ function invStock(q) {
   var sm = stockBySup();
   list.forEach(function (p) {
     var st = nz(p.stock), mn = minStockOf(p);
-    h += '<tr><td><b>' + esc(p.name) + '</b><div class="mu">' + esc(p.sku || '') + '</div>' + supLine(p, sm) + '</td><td>' + esc(p.location || '-') + '</td><td class="num"><b>' + esc(fmtQty(p, st)) + '</b>' + (unitsOf(p).length > 1 ? '<div class="mu">' + num(st) + ' ' + esc(baseUnit(p)) + '</div>' : '') + '</td>' +
+    h += '<tr><td><a href="' + link('inventory', { tab: 'moves', pid: p.id, p: '30d' }) + '" title="Kartu stok"><b>' + esc(p.name) + '</b></a><div class="mu">' + esc(p.sku || '') + '</div>' + supLine(p, sm) + '</td><td>' + esc(p.location || '-') + '</td><td class="num"><b>' + esc(fmtQty(p, st)) + '</b>' + (unitsOf(p).length > 1 ? '<div class="mu">' + num(st) + ' ' + esc(baseUnit(p)) + '</div>' : '') + '</td>' +
       '<td class="num">' + (mn ? esc(fmtQty(p, mn)) + (minIsAuto(p) ? '<div class="mu">otomatis</div>' : '') : '-') + '</td>' + (cost ? '<td class="num">' + rp(p.cost) + '</td><td class="num">' + rp(Math.max(0, st) * nz(p.cost)) + '</td>' : '') +
       '<td>' + (st <= 0 ? '<span class="tag bad">Habis</span>' : mn && st <= mn ? '<span class="tag warn">Hampir habis</span>' : '<span class="tag ok">Aman</span>') + '</td>' +
       '<td class="row" style="flex-wrap:nowrap">' + (cost ? '<button class="btn o sm" data-act="invLots" data-id="' + p.id + '">Lot</button>' : '') + '<a class="btn o sm" href="' + link('inventory', { tab: 'moves', pid: p.id }) + '">Riwayat</a><button class="btn o sm" data-act="invAdj" data-id="' + p.id + '">±</button></td></tr>';
@@ -79,12 +79,26 @@ function invMoves(q) {
   var ps = sortBy(DB.all('products'), function (p) { return p.name; });
   var h = periodBar('inventory', Object.assign({ p: '30d' }, q)) + '<div class="card row"><select data-ch="invMF" data-k="pid" style="width:auto">' + opt(ps.map(function (p) { return { v: p.id, l: p.name }; }), q.pid, 'Semua produk') + '</select>' +
     '<select data-ch="invMF" data-k="type" style="width:auto">' + opt(Object.keys(MOVE_TYPES).map(function (k) { return { v: k, l: MOVE_TYPES[k] }; }), q.type, 'Semua jenis') + '</select></div>';
-  h += '<div class="card flat"><div class="tw"><table><tr><th>Waktu</th><th>Produk</th><th>Jenis (sumber)</th><th>Referensi</th><th class="num">Masuk / keluar</th>' + (cost ? '<th class="num">Nilai</th>' : '') + '<th>Oleh</th></tr>';
+  // kartu stok: satu produk dipilih → sisa stok setelah setiap pergerakan (dihitung mundur dari stok sekarang)
+  var p1 = q.pid ? prod(q.pid) : null, after = {};
+  if (p1) {
+    var all = sortBy(DB.all('moves').filter(function (m) { return m.pid === p1.id; }), function (m) { return m.date; }, true), run = nz(p1.stock);
+    all.forEach(function (m) { after[m.id] = run; run -= nz(m.qty); });
+    var inn = 0, byT = {}; list.forEach(function (m) { if (m.qty > 0) inn += m.qty; else byT[m.type] = nz(byT[m.type]) - m.qty; });
+    var first = list.length ? list[list.length - 1] : null;
+    h += '<div class="card"><h3 style="margin-top:0">📇 Kartu stok · ' + esc(p1.name) + '</h3><div class="grid g4">' +
+      '<div class="stat"><div class="k">Stok awal periode</div><div class="v">' + esc(fmtQty(p1, first ? after[first.id] - nz(first.qty) : p1.stock)) + '</div></div>' +
+      '<div class="stat"><div class="k">Masuk</div><div class="v ok">+' + esc(fmtQty(p1, inn)) + '</div></div>' +
+      '<div class="stat"><div class="k">Keluar</div><div class="v bad">−' + esc(fmtQty(p1, sum(Object.keys(byT), function (k) { return byT[k]; }))) + '</div><div class="s">' + Object.keys(byT).map(function (k) { return esc(MOVE_TYPES[k] || k) + ' ' + esc(fmtQty(p1, byT[k])); }).join(' · ') + '</div></div>' +
+      '<div class="stat"><div class="k">Stok di aplikasi sekarang</div><div class="v">' + esc(fmtQty(p1, p1.stock)) + '</div></div></div>' +
+      '<p class="mu" style="font-size:13px;margin:8px 0 0">Kolom <b>Sisa stok</b> = stok setelah transaksi itu. Cari baris terakhir saat sisa stok di aplikasi masih sama dengan kondisi di toko; selisihnya muncul sesudah baris itu (misal penjualan dicatat ke produk/ukuran lain, satuan salah, atau barang keluar tanpa dicatat). Pilih <b>Semua waktu</b> untuk melihat dari awal.</p></div>';
+  }
+  h += '<div class="card flat"><div class="tw"><table><tr><th>Waktu</th><th>Produk</th><th>Jenis (sumber)</th><th>Referensi</th><th class="num">Masuk / keluar</th>' + (p1 ? '<th class="num">Sisa stok</th>' : '') + (cost ? '<th class="num">Nilai</th>' : '') + '<th>Oleh</th></tr>';
   list.slice(0, 500).forEach(function (m) {
     var p = prod(m.pid);
     h += '<tr><td>' + fdt(m.date) + '</td><td>' + esc(p ? p.name : m.pid) + '</td><td>' + esc(MOVE_TYPES[m.type] || m.type) + (m.note ? '<div class="mu">' + esc(m.note) + '</div>' : '') + (m.photo ? ' <a href="#" data-act="movePhoto" data-id="' + m.id + '">📷 foto</a>' : (/rusak|kedaluwarsa/.test(m.type) ? ' <span class="mu" style="font-size:11px">tanpa foto</span>' : '')) + '</td>' +
       '<td>' + (m.type.indexOf('jual') >= 0 && m.ref && DB.get('sales', m.ref) ? '<a href="#" data-act="saleView" data-id="' + m.ref + '">' + esc(m.refNo) + '</a>' : esc(m.refNo || '')) + '</td>' +
-      '<td class="num ' + (m.qty < 0 ? 'bad' : 'ok') + '">' + (m.qty > 0 ? '+' : '') + esc(fmtQty(p, m.qty)) + '</td>' + (cost ? '<td class="num">' + rp(m.qty * m.cost) + '</td>' : '') + '<td class="mu">' + esc((m.by || '').split('@')[0]) + '</td></tr>';
+      '<td class="num ' + (m.qty < 0 ? 'bad' : 'ok') + '">' + (m.qty > 0 ? '+' : '') + esc(fmtQty(p, m.qty)) + '</td>' + (p1 ? '<td class="num"><b' + (after[m.id] < -1e-9 ? ' class="bad"' : '') + '>' + esc(fmtQty(p, after[m.id])) + '</b></td>' : '') + (cost ? '<td class="num">' + rp(m.qty * m.cost) + '</td>' : '') + '<td class="mu">' + esc((m.by || '').split('@')[0]) + '</td></tr>';
   });
   return h + '</table>' + (list.length ? '' : empty('Tidak ada pergerakan')) + '</div></div>' + (list.length > 500 ? '<div class="mu">Menampilkan 500 terbaru.</div>' : '');
 }
