@@ -335,7 +335,7 @@ G('laku-stok', 'Barang', 'Produk paling laku, stok tersedia & batas minimum', 'a
   '<li><b>Tampilkan → Hanya di bawah minimum</b> untuk melihat yang perlu segera dipesan.</li>' +
   '<li><b>📋 Salin</b> / <b>💬 Kirim ke WhatsApp</b>: daftar produk, stok, minimum, dan kekurangannya (tanpa harga & modal).</li></ol>' +
   '<p class="mu">Untuk memesan ke supplier dengan saran jumlah dalam karung/dus, pakai <b>Pembelian → 📋 Rencana pesan</b>.</p>');
-G('laba-bersih', 'Uang', 'Laporan laba bersih harian (dilihat setiap pagi)', 'boss', 'reports',
+G('laba-harian', 'Uang', 'Laporan laba bersih harian (dilihat setiap pagi)', 'boss', 'reports',
   '<p>Buka <b>Laporan → 💰 Laba bersih</b>, atau ketuk kartu <b>Laba bersih kemarin</b> di Dashboard. Setiap pagi, setelah shift malam tutup dan sebelum shift pagi dibuka, kartu itu tampil hijau bertuliskan <b>🌅 Laporan pagi · semua shift sudah tutup</b>.</p>' +
   '<p>Bawaannya menampilkan <b>Kemarin</b>. Periode bisa diganti (hari ini, 7 hari, bulan ini, rentang tanggal).</p>' +
   '<ol><li><b>A. Dari penjualan sampai laba bersih</b>: omzet − modal barang terjual = <b>laba kotor</b>, lalu dikurangi biaya operasional (per kategori), komisi, barang rusak/hilang/kedaluwarsa/selisih opname, ditambah/dikurangi <b>selisih uang kasir</b> (kurang/lebih saat tutup laci & terima setoran) dan koreksi saldo, ditambah pemasukan lain = <b>💰 LABA BERSIH</b>.</li>' +
@@ -462,6 +462,11 @@ G('rekap-ukuran', 'Laporan', 'Rekap penjualan per merk × ukuran (rentang tangga
   '<li>Setiap sel berisi jumlah terjual dalam ukuran itu dan omzetnya (sudah dikurangi retur). Kolom terakhir = total omzet produk itu.</li>' +
   '<li>Saring per <b>supplier</b> atau <b>kategori</b> kalau perlu. Tekan <b>📋 Salin</b> atau <b>💬 WhatsApp</b> untuk membagikan.</li></ol>'
 );
+G('riwayat-produk', 'Laporan', 'Riwayat transaksi satu produk beserta modal & labanya', 'boss', 'reports',
+  '<ol><li>Buka <b>Laporan → Produk</b> dan pilih periodenya (hari ini, 7 hari, bulan ini, rentang tanggal).</li>' +
+  '<li><b>Ketuk nama produk</b>. Muncul <b>Riwayat transaksi</b>: total terjual, omzet, modal (HPP), laba kotor & margin, lalu daftar per nota: tanggal, no. nota & pelanggan, jumlah, harga jual, omzet, <b>modal</b> (termasuk modal per satuan) dan <b>laba</b>. Retur ditandai merah.</li>' +
+  '<li>Ketuk <b>no. nota</b> untuk membuka notanya. Kalau modalnya salah, tekan <b>✏️ Perbaiki modal</b>.</li></ol>' +
+  '<p class="mu">Karyawan bisa melihat jumlah & omzet, tetapi kolom modal dan laba hanya untuk owner/manager.</p>');
 G('perbaiki-modal', 'Laporan', 'Memperbaiki modal (HPP) penjualan yang sudah lewat', 'boss', 'reports',
   '<p>Kalau laba suatu hari terlihat salah karena <b>modal produk tercatat salah</b> (misal data lama diimpor dengan modal keliru), modalnya bisa diperbaiki tanpa membatalkan nota.</p>' +
   '<ol><li>Buka <b>Laporan → Rekap penjualan</b>, pilih periode yang mencakup tanggalnya (misal 7 hari terakhir atau pilih tanggal).</li>' +

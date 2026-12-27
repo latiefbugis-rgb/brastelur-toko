@@ -82,7 +82,7 @@ function rpProd(q, pr) {
   h += '<div class="card flat"><div class="tw"><table><tr><th>#</th><th>Produk</th><th class="num">Terjual</th><th class="num">Transaksi</th><th class="num">Omzet</th>' + (cost ? '<th class="num">HPP</th><th class="num">Laba</th><th class="num">Margin</th>' : '') + '</tr>';
   list.forEach(function (x, i) {
     var p = prod(x.pid);
-    h += '<tr><td>' + (i + 1) + '</td><td><b>' + esc(x.name) + '</b>' + (cost && isBoss() && p ? '<div><a href="#" data-act="rkFixCost" data-pid="' + x.pid + '" style="font-size:12px;white-space:nowrap">✏️ perbaiki modal</a></div>' : '') + '</td><td class="num">' + esc(fmtQty(p, x.qty)) + '</td><td class="num">' + x.tx + '</td><td class="num">' + rp(x.omzet) + '</td>' + (cost ? '<td class="num">' + rp(x.hpp) + '</td><td class="num">' + rp(x.profit) + '</td><td class="num ' + (x.margin < 0.05 ? 'bad' : '') + '">' + pct(x.margin) + '</td>' : '') + '</tr>';
+    h += '<tr><td>' + (i + 1) + '</td><td><a href="#" data-act="prodHist" data-pid="' + x.pid + '"><b>' + esc(x.name) + '</b></a>' + (cost && isBoss() && p ? '<div><a href="#" data-act="rkFixCost" data-pid="' + x.pid + '" style="font-size:12px;white-space:nowrap">✏️ perbaiki modal</a></div>' : '') + '</td><td class="num">' + esc(fmtQty(p, x.qty)) + '</td><td class="num">' + x.tx + '</td><td class="num">' + rp(x.omzet) + '</td>' + (cost ? '<td class="num">' + rp(x.hpp) + '</td><td class="num">' + rp(x.profit) + '</td><td class="num ' + (x.margin < 0.05 ? 'bad' : '') + '">' + pct(x.margin) + '</td>' : '') + '</tr>';
   });
   h += '</table>' + (list.length ? '' : empty('Belum ada penjualan')) + '</div></div>';
   // lambat / belum laku
@@ -155,3 +155,34 @@ function rpExp(q, pr) {
   h += '<div class="card flat"><div class="tw"><table><tr><th>Tanggal</th><th>Kategori</th><th>Keterangan</th><th>Akun</th><th class="num">Jumlah</th></tr>' + list.map(function (c) { return '<tr><td>' + fdate(c.date) + '</td><td>' + esc(c.cat || '-') + '</td><td>' + esc(c.note || '') + '</td><td>' + esc(accName(c.acc)) + '</td><td class="num">' + rp(-c.amt) + '</td></tr>'; }).join('') + '</table>' + (list.length ? '' : empty('Tidak ada pengeluaran')) + '</div></div>';
   return h;
 }
+
+/* riwayat transaksi satu produk dalam periode: per nota, dengan modal & laba */
+ACT.prodHist = function (el) {
+  var pid = el.dataset.pid, p = prod(pid), pr = period(CUR.q), cost = canCost(), rows = [];
+  DB.all('sales').forEach(function (s) {
+    if (s.status === 'batal' || !inPeriod(s.date, pr)) return;
+    var ratio = s.subtotal ? (s.total - s.tax) / s.subtotal : 1;
+    (s.items || []).forEach(function (it) { if (it.pid === pid) rows.push({ t: s.date, s: s, it: it, qty: nz(it.base), omzet: nz(it.sub) * ratio, hpp: nz(it.cost) }); });
+  });
+  DB.all('returns').forEach(function (r) {
+    if (!r.saleId || !inPeriod(r.date, pr)) return;
+    (r.items || []).forEach(function (it) { if (it.pid === pid) rows.push({ t: r.date, ret: r, it: it, qty: -nz(it.base), omzet: -nz(it.value), hpp: r.restock ? -nz(it.cost) : 0 }); });
+  });
+  rows = sortBy(rows, function (x) { return -x.t; });
+  var T = { qty: 0, omzet: 0, hpp: 0 }; rows.forEach(function (x) { T.qty += x.qty; T.omzet += x.omzet; T.hpp += x.hpp; });
+  var h = '<p class="mu">' + fdate(pr.from) + ' – ' + fdate(pr.to - 1) + ' · ' + rows.length + ' baris. Ketuk no. nota untuk membuka notanya.</p>' +
+    '<div class="grid g4" style="margin-bottom:10px"><div class="stat"><div class="k">Terjual</div><div class="v">' + esc(fmtQty(p, T.qty)) + '</div></div><div class="stat"><div class="k">Omzet</div><div class="v">' + rp(T.omzet) + '</div></div>' +
+    (cost ? '<div class="stat"><div class="k">Modal (HPP)</div><div class="v">' + rp(T.hpp) + '</div></div><div class="stat"><div class="k">Laba kotor</div><div class="v ' + (T.omzet - T.hpp < 0 ? 'bad' : 'ok') + '">' + rp(T.omzet - T.hpp) + '</div><div class="s">margin ' + pct(T.omzet ? (T.omzet - T.hpp) / T.omzet : 0) + '</div></div>' : '') + '</div>' +
+    (rows.length ? '<div class="tw"><table class="stack"><tr><th>Tanggal</th><th>Nota</th><th class="num">Jumlah</th><th class="num">Harga jual</th><th class="num">Omzet</th>' + (cost ? '<th class="num">Modal</th><th class="num">Laba</th>' : '') + '</tr>' +
+      rows.map(function (x) {
+        var it = x.it, s = x.s, lb = x.omzet - x.hpp, perU = x.qty ? x.hpp / Math.abs(x.qty) * (nz(it.f) || (nz(it.qty) ? nz(it.base) / nz(it.qty) : 1)) : 0;
+        return '<tr' + (x.ret ? ' style="background:rgba(200,40,40,.05)"' : '') + '><td class="stH">' + fdt(x.t) + '</td>' +
+          '<td data-l="Nota">' + (s ? '<a href="#" data-act="saleView" data-id="' + s.id + '">' + esc(s.no) + '</a>' + (s.custName ? '<div class="mu" style="font-size:12px">' + esc(s.custName) + '</div>' : '') + (s.hist ? ' <span class="mu" style="font-size:12px">(data lama)</span>' : '') : '↩️ Retur ' + esc(x.ret.no || '')) + '</td>' +
+          '<td class="num" data-l="Jumlah">' + esc(num(it.qty) + ' ' + (it.unit || '')) + '</td>' +
+          '<td class="num" data-l="Harga jual">' + (s ? rp(it.price) + '<div class="mu" style="font-size:12px">/' + esc(it.unit || '') + '</div>' : '–') + '</td>' +
+          '<td class="num" data-l="Omzet">' + rp(x.omzet) + '</td>' +
+          (cost ? '<td class="num" data-l="Modal">' + rp(x.hpp) + (s && perU ? '<div class="mu" style="font-size:12px">' + rp(perU) + '/' + esc(it.unit || '') + '</div>' : '') + '</td><td class="num" data-l="Laba"><b class="' + (lb < 0 ? 'bad' : '') + '">' + rp(lb) + '</b></td>' : '') + '</tr>';
+      }).join('') + '</table></div>' : empty('Tidak ada transaksi di periode ini')) +
+    (cost && isBoss() ? '<div class="row end" style="margin-top:8px"><button class="btn o" data-act="rkFixCost" data-pid="' + pid + '">✏️ Perbaiki modal</button></div>' : '');
+  modal('Riwayat transaksi · ' + (p ? p.name : pid), h, true);
+};
