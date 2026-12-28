@@ -66,35 +66,106 @@ L.loanVoid = function (l) {
   return DB.commit(ops).then(L.afterTx);
 };
 
+// pinjaman dikelompokkan per orang (nama sama = satu orang); transaksi tetap tersimpan per pinjaman
+function loanKey(n) { return String(n || '').trim().toLowerCase().replace(/\s+/g, ' '); }
+L.loanGroups = function () {
+  var m = {}, out = [];
+  sortBy(L.loans(true), function (l) { return l.date; }).forEach(function (l) {
+    var k = loanKey(l.lender); if (!k) return;
+    var g = m[k]; if (!g) { g = m[k] = { key: k, name: l.lender.trim(), wa: '', loans: [], amt: 0, paid: 0, rest: 0, due: 0, first: l.date, last: 0 }; out.push(g); }
+    g.loans.push(l); g.amt = r2(g.amt + nz(l.loanAmt)); g.paid = r2(g.paid + l.paid); g.rest = r2(g.rest + Math.max(0, l.rest)); g.last = Math.max(g.last, l.date);
+    if (l.wa) g.wa = l.wa;
+    if (l.rest > 0.5 && l.dueDate && (!g.due || l.dueDate < g.due)) g.due = l.dueDate;
+  });
+  return out;
+};
+// bayar ke satu orang: dialokasikan ke pinjaman terlama dulu
+L.loanPayPerson = function (key, d) {
+  var g = L.loanGroups().filter(function (x) { return x.key === key; })[0]; if (!g) throw new Error('Pemberi pinjaman tidak ditemukan');
+  var amt = r2(nz(d.amt)), fee = r2(nz(d.fee));
+  if (amt <= 0 && fee <= 0) throw new Error('Isi jumlah yang dibayar');
+  if (amt > g.rest + 0.5) throw new Error('Melebihi sisa pinjaman (' + rp(g.rest) + ')');
+  if (!d.acc) throw new Error('Pilih akun asal uang');
+  var ops = [], left = amt, grp = newId();
+  g.loans.filter(function (l) { return l.rest > 0.5; }).forEach(function (l) {
+    if (left <= 0.5) return; var k = r2(Math.min(left, l.rest)); left = r2(left - k);
+    L.cash(ops, d.acc, -k, 'bayar_pinjam', l.id, '', d.note || ('Bayar pinjaman ' + g.name), { loanId: l.id, lender: l.lender, payGrp: grp });
+  });
+  if (fee > 0) L.cash(ops, d.acc, -fee, 'biaya', g.loans[g.loans.length - 1].id, '', 'Bunga/biaya pinjaman ' + g.name, { cat: 'Bunga / biaya pinjaman' });
+  L.audit(ops, 'Bayar pinjaman', g.name, rp(amt) + (fee ? ' + bunga ' + rp(fee) : '') + ' dari ' + accName(d.acc) + ' · sisa ' + rp(g.rest - amt));
+  return DB.commit(ops).then(L.afterTx);
+};
 function finLoans(q) {
-  var all = L.loans(true), open = all.filter(function (l) { return l.rest > 0.5; }), now = Date.now(), s = S();
-  var tot = sum(open, function (l) { return l.rest; });
-  var h = '<div class="card"><p class="mu">Catat di sini kalau toko <b>meminjam uang</b> dari orang lain (keluarga, teman, investor, koperasi). Uang pinjaman <b>bukan omzet dan bukan laba</b>, dan cicilan pokoknya <b>bukan biaya</b>. Hanya bunga/biaya tambahan yang dicatat sebagai pengeluaran.</p>' +
+  var groups = L.loanGroups(), open = groups.filter(function (g) { return g.rest > 0.5; }), now = Date.now(), s = S();
+  var tot = sum(open, function (g) { return g.rest; });
+  var h = '<div class="card"><p class="mu">Catat di sini kalau toko <b>meminjam uang</b> dari orang lain (keluarga, teman, investor, koperasi). Uang pinjaman <b>bukan omzet dan bukan laba</b>, dan cicilan pokoknya <b>bukan biaya</b>. Hanya bunga/biaya tambahan yang dicatat sebagai pengeluaran. Pinjaman dari orang yang sama digabung jadi satu baris; rinciannya ada di <b>Riwayat</b>.</p>' +
     '<div class="row" style="flex-wrap:wrap"><button class="btn" data-act="loanNew">+ Terima pinjaman</button><button class="btn o" data-act="loanNew" data-old="1">+ Pinjaman lama</button></div></div>';
-  h += '<div class="grid g3" style="margin-bottom:14px"><div class="stat"><div class="k">Sisa pinjaman</div><div class="v ' + (tot ? 'bad' : '') + '">' + rp(tot) + '</div><div class="s">' + open.length + ' pinjaman berjalan</div></div>' +
-    '<div class="stat"><div class="k">Jatuh tempo ≤ ' + s.dueWarnDays + ' hari</div><div class="v">' + rp(sum(open.filter(function (l) { return l.dueDate && l.dueDate <= now + s.dueWarnDays * DAY; }), function (l) { return l.rest; })) + '</div></div>' +
-    '<div class="stat"><div class="k">Sudah dibayar (semua)</div><div class="v">' + rp(sum(all, function (l) { return l.paid; })) + '</div></div></div>';
-  function row(l) {
-    var late = l.rest > 0.5 && l.dueDate && l.dueDate < dayStart(now), p = l.loanAmt ? Math.min(1, l.paid / l.loanAmt) : 0;
-    var msg = 'Assalamu\'alaikum ' + l.lender + ', saya dari ' + (s.storeName || 'toko') + '. Pinjaman ' + rp(l.loanAmt) + ': sudah dibayar ' + rp(l.paid) + ', sisa ' + rp(l.rest) + '.';
-    return '<tr><td><b>' + esc(l.lender) + '</b>' + (l.old ? ' <span class="tag">lama</span>' : '') + '<div class="mu">' + fdate(l.date) + (l.acc ? ' → ' + esc(accName(l.acc)) : '') + (l.note ? ' · ' + esc(l.note) : '') + '</div></td>' +
-      '<td class="num">' + rp(l.loanAmt) + '</td><td class="num">' + rp(l.paid) + '<div class="bar" style="height:4px;background:var(--line);border-radius:3px;margin-top:4px"><div style="width:' + Math.round(p * 100) + '%;height:4px;background:var(--brand);border-radius:3px"></div></div></td>' +
-      '<td class="num ' + (l.rest > 0.5 ? 'bad' : 'ok') + '">' + (l.rest > 0.5 ? rp(l.rest) : 'Lunas ✓') + '</td>' +
-      '<td>' + (l.due ? '<span class="' + (late ? 'bad' : '') + '">' + fdate(l.dueDate) + (late ? ' (lewat)' : '') + '</span>' : '-') + '</td>' +
-      '<td class="row" style="flex-wrap:wrap;gap:4px">' + (l.rest > 0.5 ? '<button class="btn sm" data-act="loanPay" data-id="' + l.id + '">Bayar</button>' : '') +
-      '<button class="btn sm o" data-act="loanHist" data-id="' + l.id + '">Riwayat</button><button class="btn sm o" data-act="loanNew" data-from="' + l.id + '">+ Pinjam lagi</button>' +
-      (l.wa ? '<a class="btn sm o" target="_blank" href="' + waLink(l.wa, msg) + '">WA</a>' : '') + '</td></tr>';
+  h += '<div class="grid g3" style="margin-bottom:14px"><div class="stat"><div class="k">Sisa pinjaman</div><div class="v ' + (tot ? 'bad' : '') + '">' + rp(tot) + '</div><div class="s">' + open.length + ' orang · ' + sum(open, function (g) { return g.loans.filter(function (l) { return l.rest > 0.5; }).length; }) + ' pinjaman berjalan</div></div>' +
+    '<div class="stat"><div class="k">Jatuh tempo ≤ ' + s.dueWarnDays + ' hari</div><div class="v">' + rp(sum(L.loans().filter(function (l) { return l.dueDate && l.dueDate <= now + s.dueWarnDays * DAY; }), function (l) { return l.rest; })) + '</div></div>' +
+    '<div class="stat"><div class="k">Sudah dibayar (semua)</div><div class="v">' + rp(sum(groups, function (g) { return g.paid; })) + '</div></div></div>';
+  function row(g) {
+    var late = g.rest > 0.5 && g.due && g.due < dayStart(now), p = g.amt ? Math.min(1, g.paid / g.amt) : 0, n = g.loans.length;
+    var msg = 'Assalamu\'alaikum ' + g.name + ', saya dari ' + (s.storeName || 'toko') + '. Total pinjaman ' + rp(g.amt) + ': sudah dibayar ' + rp(g.paid) + ', sisa ' + rp(g.rest) + '.';
+    return '<tr><td class="stH"><b>' + esc(g.name) + '</b><div class="mu">' + (n > 1 ? n + ' kali pinjam · ' + fdate(g.first) + ' – ' + fdate(g.last) : fdate(g.first) + (g.loans[0].old ? ' · lama' : '') + (g.loans[0].acc ? ' → ' + esc(accName(g.loans[0].acc)) : '')) + '</div></td>' +
+      '<td class="num" data-l="Pinjaman">' + rp(g.amt) + '</td><td class="num" data-l="Dibayar">' + rp(g.paid) + '<div class="bar" style="height:4px;background:var(--line);border-radius:3px;margin-top:4px"><div style="width:' + Math.round(p * 100) + '%;height:4px;background:var(--brand);border-radius:3px"></div></div></td>' +
+      '<td class="num ' + (g.rest > 0.5 ? 'bad' : 'ok') + '" data-l="Sisa">' + (g.rest > 0.5 ? rp(g.rest) : 'Lunas ✓') + '</td>' +
+      '<td data-l="Jatuh tempo">' + (g.due ? '<span class="' + (late ? 'bad' : '') + '">' + fdate(g.due) + (late ? ' (lewat)' : '') + '</span>' : '-') + '</td>' +
+      '<td class="row" style="flex-wrap:wrap;gap:4px">' + (g.rest > 0.5 ? '<button class="btn sm" data-act="loanPayP" data-k="' + esc(g.key) + '">Bayar</button>' : '') +
+      '<button class="btn sm o" data-act="loanHistP" data-k="' + esc(g.key) + '">Riwayat</button><button class="btn sm o" data-act="loanNew" data-from="' + g.loans[n - 1].id + '">+ Pinjam lagi</button>' +
+      (g.wa ? '<a class="btn sm o" target="_blank" href="' + waLink(g.wa, msg) + '">WA</a>' : '') + '</td></tr>';
   }
-  h += '<div class="card flat"><h3>Pinjaman berjalan</h3>' + (open.length ? '<div class="tw"><table><tr><th>Pemberi pinjaman</th><th class="num">Pinjaman</th><th class="num">Dibayar</th><th class="num">Sisa</th><th>Jatuh tempo</th><th></th></tr>' + sortBy(open, function (l) { return l.dueDate || 9e15; }).map(row).join('') + '</table></div>' : '<p class="mu">Tidak ada pinjaman berjalan.</p>') + '</div>';
-  var done = all.filter(function (l) { return l.rest <= 0.5; });
-  if (done.length) h += '<div class="card flat"><h3>Sudah lunas</h3><div class="tw"><table><tr><th>Pemberi pinjaman</th><th class="num">Pinjaman</th><th class="num">Dibayar</th><th class="num">Sisa</th><th>Jatuh tempo</th><th></th></tr>' + sortBy(done, function (l) { return l.date; }, true).map(row).join('') + '</table></div></div>';
+  var th = '<tr><th>Pemberi pinjaman</th><th class="num">Pinjaman</th><th class="num">Dibayar</th><th class="num">Sisa</th><th>Jatuh tempo</th><th></th></tr>';
+  h += '<div class="card flat"><h3>Pinjaman berjalan</h3>' + (open.length ? '<div class="tw"><table class="stack">' + th + sortBy(open, function (g) { return g.due || 9e15; }).map(row).join('') + '</table></div>' : '<p class="mu">Tidak ada pinjaman berjalan.</p>') + '</div>';
+  var done = groups.filter(function (g) { return g.rest <= 0.5; });
+  if (done.length) h += '<div class="card flat"><h3>Sudah lunas</h3><div class="tw"><table class="stack">' + th + sortBy(done, function (g) { return g.last; }, true).map(row).join('') + '</table></div></div>';
   return h;
 }
+ACT.loanPayP = function (el) {
+  var g = L.loanGroups().filter(function (x) { return x.key === el.dataset.k; })[0]; if (!g) return;
+  var openL = g.loans.filter(function (l) { return l.rest > 0.5; });
+  if (openL.length === 1) return ACT.loanPay({ dataset: { id: openL[0].id } });
+  var al = accs().map(function (a) { return { v: a.id, l: a.name + ' (' + rp(a.balance) + ')' }; });
+  modal('Bayar pinjaman: ' + esc(g.name), '<p>Total sisa: <b>' + rp(g.rest) + '</b> dari ' + openL.length + ' pinjaman. Pembayaran dipakai untuk melunasi <b>pinjaman terlama dulu</b>.</p><div class="fr">' + fld('Bayar pokok (Rp)', '<input type="number" step="500" id="lpA" value="' + g.rest + '">') + fld('Dibayar dari', '<select id="lpAcc">' + opt(al, accFor('transfer')) + '</select>') + '</div>' +
+    '<div class="fr">' + fld('Bunga / biaya tambahan (opsional)', '<input type="number" step="500" id="lpF" placeholder="0">') + fld('Keterangan', '<input id="lpN" placeholder="misal: cicilan ke-2">') + '</div>' +
+    '<div class="row end"><button class="btn" id="lpGo">Simpan pembayaran</button></div>');
+  $('lpGo').onclick = function () {
+    try {
+      var a = r2(nz($('lpA').value)), rest = r2(g.rest - a), acc = $('lpAcc').value;
+      L.loanPayPerson(g.key, { amt: a, fee: $('lpF').value, acc: acc, note: $('lpN').value.trim() }).then(function () {
+        closeModal(); toast('Pembayaran dicatat');
+        if (g.wa) modal('Kabari ' + esc(g.name) + '?', '<p>Kirim bukti pembayaran lewat WhatsApp.</p><div class="row end"><a class="btn" target="_blank" href="' + waLink(g.wa, 'Assalamu\'alaikum ' + g.name + ', sudah kami bayar cicilan pinjaman ' + rp(a) + ' (' + accName(acc) + ') pada ' + fdate(Date.now()) + '. ' + (rest > 0.5 ? 'Sisa pinjaman: ' + rp(rest) + '.' : 'Pinjaman sudah LUNAS. Terima kasih.')) + '">Kirim WA</a></div>');
+      });
+    } catch (e) { toast(e.message, true); }
+  };
+};
+// riwayat gabungan satu orang: semua pinjaman & pembayaran berurutan, dengan saldo berjalan
+ACT.loanHistP = function (el) {
+  var g = L.loanGroups().filter(function (x) { return x.key === el.dataset.k; })[0]; if (!g) return;
+  var ev = [], boss = isBoss();
+  g.loans.forEach(function (l, i) {
+    ev.push({ d: l.date, t: 'in', l: l, n: i + 1 });
+    l.pays.forEach(function (p) { ev.push({ d: p.date, t: 'out', p: p, l: l, n: i + 1 }); });
+  });
+  ev = sortBy(ev, function (e) { return e.d + (e.t === 'out' ? 1 : 0); });
+  var bal = 0, multi = g.loans.length > 1;
+  var h = '<div class="grid g3" style="margin-bottom:10px"><div class="stat"><div class="k">Total pinjaman</div><div class="v">' + rp(g.amt) + '</div><div class="s">' + g.loans.length + ' kali</div></div><div class="stat"><div class="k">Dibayar</div><div class="v">' + rp(g.paid) + '</div></div><div class="stat"><div class="k">Sisa</div><div class="v ' + (g.rest > 0.5 ? 'bad' : 'ok') + '">' + rp(g.rest) + '</div></div></div>' +
+    '<div class="tw"><table class="stack"><tr><th>Tanggal</th><th>Keterangan</th><th>Akun</th><th class="num">Jumlah</th><th class="num">Sisa</th></tr>' +
+    ev.map(function (e) {
+      if (e.t === 'in') { bal = r2(bal + nz(e.l.loanAmt)); return '<tr><td class="stH">' + fdate(e.d) + '</td><td data-l="Keterangan"><b>Pinjam' + (multi ? ' #' + e.n : '') + '</b>' + (e.l.old ? ' (lama)' : '') + (e.l.note ? ' · ' + esc(e.l.note) : '') + (e.l.due ? '<div class="mu">jatuh tempo ' + fdate(e.l.dueDate) + '</div>' : '') + (boss ? ' <button class="icon" title="Batalkan pinjaman ini (salah input)" data-act="loanVoidOne" data-id="' + e.l.id + '">✕</button>' : '') + '</td><td data-l="Akun">' + esc(e.l.acc ? accName(e.l.acc) : '-') + '</td><td class="num ok" data-l="Jumlah">+' + rp(e.l.loanAmt) + '</td><td class="num" data-l="Sisa">' + rp(bal) + '</td></tr>'; }
+      bal = r2(bal + e.p.amt); return '<tr><td class="stH">' + fdate(e.d) + '</td><td data-l="Keterangan">' + esc(e.p.note || 'Bayar') + (multi ? ' <span class="mu">(pinjaman #' + e.n + ')</span>' : '') + (boss && !e.p.old ? ' <button class="icon" title="Batalkan pembayaran ini" data-act="loanPayVoid" data-id="' + e.p.id + '">✕</button>' : '') + '</td><td data-l="Akun">' + esc(e.p.acc ? accName(e.p.acc) : '-') + '</td><td class="num bad" data-l="Jumlah">' + rp(e.p.amt) + '</td><td class="num" data-l="Sisa">' + rp(bal) + '</td></tr>';
+    }).join('') + '</table></div>' + (boss ? '<p class="mu" style="font-size:12px">✕ di baris <b>Pinjam</b> = batalkan pinjaman itu (salah input). ✕ di baris pembayaran = batalkan pembayaran itu.</p>' : '');
+  modal('Pinjaman: ' + esc(g.name), h);
+};
+ACT.loanVoidOne = function (el) {
+  var l = L.loans(true).filter(function (x) { return x.id === el.dataset.id; })[0]; if (!l) return;
+  var np = l.pays.filter(function (p) { return !p.old; });
+  confirmBox('Hapus catatan pinjaman ' + l.lender + ' ' + rp(l.loanAmt) + ' (' + fdate(l.date) + ')?' + (l.acc ? ' Saldo ' + accName(l.acc) + ' dikurangi kembali.' : '') + (np.length ? ' ' + np.length + ' pembayaran (' + rp(-sum(np, function (p) { return p.amt; })) + ') juga dibatalkan dan uangnya kembali ke akun asalnya.' : ''), 'Batalkan', function () { try { L.loanVoid(l).then(function () { closeModal(); toast('Pinjaman dibatalkan'); }); } catch (e) { toast(e.message, true); } });
+};
 // daftar pemberi pinjaman yang pernah dicatat (digabung per nama)
 function loanLenders() {
   var m = {}, out = [];
   L.loans(true).forEach(function (l) {
-    var k = String(l.lender || '').trim().toLowerCase(); if (!k) return;
+    var k = loanKey(l.lender); if (!k) return;
     var x = m[k]; if (!x) { x = m[k] = { key: k, name: l.lender.trim(), wa: '', n: 0, amt: 0, rest: 0, last: 0 }; out.push(x); }
     x.n++; x.amt += nz(l.loanAmt); x.rest += Math.max(0, nz(l.rest)); if (l.wa && l.date >= x.last) { x.wa = l.wa; } x.last = Math.max(x.last, nz(l.date));
   });
@@ -103,7 +174,7 @@ function loanLenders() {
 ACT.loanNew = function (el) {
   var old = !!el.dataset.old, al = accs().map(function (a) { return { v: a.id, l: a.name + ' (' + rp(a.balance) + ')' }; });
   var lend = loanLenders(), src = el.dataset.from ? (L.loans(true).filter(function (l) { return l.id === el.dataset.from; })[0] || null) : null;
-  var h = (lend.length ? fld('Pemberi pinjaman yang sudah terdata', '<select id="lnPick">' + opt([{ v: '', l: '— orang baru / ketik sendiri —' }].concat(lend.map(function (x, i) { return { v: String(i), l: x.name + (x.rest > 0.5 ? ' · sisa ' + rp(x.rest) : ' · lunas') }; })), src ? String(lend.map(function (x) { return x.key; }).indexOf(src.lender.trim().toLowerCase())) : '') + '</select>') : '') +
+  var h = (lend.length ? fld('Pemberi pinjaman yang sudah terdata', '<select id="lnPick">' + opt([{ v: '', l: '— orang baru / ketik sendiri —' }].concat(lend.map(function (x, i) { return { v: String(i), l: x.name + (x.rest > 0.5 ? ' · sisa ' + rp(x.rest) : ' · lunas') }; })), src ? String(lend.map(function (x) { return x.key; }).indexOf(loanKey(src.lender))) : '') + '</select>') : '') +
     '<div class="fr">' + fld('Nama pemberi pinjaman', '<input id="lnL" placeholder="misal: Pak Ahmad" value="' + esc(src ? src.lender : '') + '">') + fld('No. WhatsApp (opsional)', '<input id="lnW" inputmode="tel" placeholder="08…" value="' + esc(src ? src.wa || '' : '') + '">') + '</div><div id="lnInfo" class="mu" style="margin:-4px 0 8px"></div>' +
     '<div class="fr">' + fld('Jumlah pinjaman (Rp)', '<input type="number" step="500" id="lnA">') +
     (old ? fld('Tanggal pinjam', '<input type="date" id="lnD" value="' + dk(Date.now()) + '">') : fld('Uang masuk ke', '<select id="lnAcc">' + opt(al, accFor('transfer')) + '</select>')) + '</div>' +
@@ -112,7 +183,7 @@ ACT.loanNew = function (el) {
     (old ? '<p class="mu">Untuk pinjaman yang <b>uangnya sudah terpakai / sudah termasuk saldo awal</b>. Saldo akun sekarang <b>tidak berubah</b>; yang dicatat hanya sisa utangnya.</p>'
       : '<p class="mu">Saldo akun yang dipilih bertambah. Tidak dihitung sebagai omzet atau laba.</p>');
   modal(old ? 'Catat pinjaman lama' : src ? 'Pinjam lagi dari ' + esc(src.lender) : 'Terima pinjaman', h + '<div class="row end"><button class="btn" id="lnGo">Simpan</button></div>');
-  var info = function (x) { $('lnInfo').innerHTML = x ? 'Pinjaman sebelumnya dari ' + esc(x.name) + ': ' + x.n + '× · total ' + rp(x.amt) + ' · sisa <b>' + rp(x.rest) + '</b>. Pinjaman baru dicatat terpisah (punya cicilan & jatuh tempo sendiri).' : ''; };
+  var info = function (x) { $('lnInfo').innerHTML = x ? 'Pinjaman sebelumnya dari ' + esc(x.name) + ': ' + x.n + '× · total ' + rp(x.amt) + ' · sisa <b>' + rp(x.rest) + '</b>. Pinjaman baru digabung di baris orang yang sama; rinciannya tetap tercatat di Riwayat.' : ''; };
   if ($('lnPick')) { $('lnPick').onchange = function () { var x = lend[+this.value]; if (this.value === '') { $('lnL').value = ''; $('lnW').value = ''; info(null); return; } $('lnL').value = x.name; $('lnW').value = x.wa || ''; info(x); }; if ($('lnPick').value !== '') info(lend[+$('lnPick').value]); }
   $('lnGo').onclick = function () {
     try {
