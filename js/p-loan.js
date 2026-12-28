@@ -48,6 +48,11 @@ L.loanPayVoid = function (p) {
   if (!isBoss()) throw new Error('Hanya owner/manager');
   if (!p || p.void || p.old) throw new Error('Pembayaran ini tidak bisa dibatalkan');
   var ops = [];
+  if (p.linked) { // dulu catatan pengeluaran yang dijadikan bayar pinjaman: kembalikan ke jenis semula, uang tidak bergerak
+    L.loanUnlinkOps(ops, p);
+    L.audit(ops, 'Lepas pembayaran pinjaman', p.lender || '', rp(-(p.linked.amt != null ? p.linked.amt : p.amt)) + ' dikembalikan jadi ' + (CASH_KINDS[p.linked.kind] || p.linked.kind));
+    return DB.commit(ops).then(L.afterTx);
+  }
   if (p.acc) L.cash(ops, p.acc, -p.amt, 'bayar_pinjam', p.id, '', 'Batal: ' + (p.note || 'bayar pinjaman ' + (p.lender || '')), { voidOf: p.id });
   ops.push({ t: 'upd', c: 'cash', id: p.id, d: { void: true, loanId: '' } });
   L.audit(ops, 'Batal bayar pinjaman', p.lender || '', rp(-p.amt));
@@ -57,11 +62,12 @@ L.loanVoid = function (l) {
   if (!isBoss()) throw new Error('Hanya owner/manager');
   var ops = [];
   // pembayaran yang sudah dicatat ikut dibatalkan (uang kembali ke akunnya), termasuk bunga/biaya pinjaman ini
-  l.pays.forEach(function (p) { if (!p.old && p.acc) L.cash(ops, p.acc, -p.amt, 'bayar_pinjam', p.id, '', 'Batal: bayar pinjaman ' + l.lender, { voidOf: p.id }); });
+  l.pays.forEach(function (p) { if (p.linked) return; if (!p.old && p.acc) L.cash(ops, p.acc, -p.amt, 'bayar_pinjam', p.id, '', 'Batal: bayar pinjaman ' + l.lender, { voidOf: p.id }); });
   DB.all('cash').filter(function (c) { return c.ref === l.id && c.kind === 'biaya' && !c.void; }).forEach(function (c) { L.cash(ops, c.acc, -c.amt, 'biaya', l.id, '', 'Batal: ' + c.note, { cat: c.cat, voidOf: c.id }); ops.push({ t: 'upd', c: 'cash', id: c.id, d: { void: true } }); });
   if (l.acc && l.amt) L.cash(ops, l.acc, -l.amt, 'pinjam', l.id, '', 'Batal: pinjaman ' + l.lender, { voidOf: l.id });
   ops.push({ t: 'upd', c: 'cash', id: l.id, d: { void: true } });
-  l.pays.forEach(function (p) { ops.push({ t: 'upd', c: 'cash', id: p.id, d: { void: true, loanId: '' } }); });
+  var unl = {};
+  l.pays.forEach(function (p) { if (p.linked) { var k = p.linked.id || p.id; if (!unl[k]) { unl[k] = 1; L.loanUnlinkOps(ops, p); } } else ops.push({ t: 'upd', c: 'cash', id: p.id, d: { void: true, loanId: '' } }); });
   L.audit(ops, 'Batal pinjaman', l.lender, rp(l.loanAmt));
   return DB.commit(ops).then(L.afterTx);
 };
@@ -110,7 +116,7 @@ function finLoans(q) {
       '<td class="num" data-l="Pinjaman">' + rp(g.amt) + '</td><td class="num" data-l="Dibayar">' + rp(g.paid) + '<div class="bar" style="height:4px;background:var(--line);border-radius:3px;margin-top:4px"><div style="width:' + Math.round(p * 100) + '%;height:4px;background:var(--brand);border-radius:3px"></div></div></td>' +
       '<td class="num ' + (g.rest > 0.5 ? 'bad' : 'ok') + '" data-l="Sisa">' + (g.rest > 0.5 ? rp(g.rest) : 'Lunas ✓') + '</td>' +
       '<td data-l="Jatuh tempo">' + (g.due ? '<span class="' + (late ? 'bad' : '') + '">' + fdate(g.due) + (late ? ' (lewat)' : '') + '</span>' : '-') + '</td>' +
-      '<td class="row" style="flex-wrap:wrap;gap:4px">' + (g.rest > 0.5 ? '<button class="btn sm" data-act="loanPayP" data-k="' + esc(g.key) + '">Bayar</button>' : '') +
+      '<td class="row" style="flex-wrap:wrap;gap:4px">' + (g.rest > 0.5 ? '<button class="btn sm" data-act="loanPayP" data-k="' + esc(g.key) + '">Bayar</button>' + (isBoss() ? '<button class="btn sm o" data-act="loanLink" data-k="' + esc(g.key) + '" title="Uangnya sudah keluar & sudah tercatat sebagai pengeluaran">Sudah dibayar dari catatan lain</button>' : '') : '') +
       '<button class="btn sm o" data-act="loanHistP" data-k="' + esc(g.key) + '">Riwayat</button><button class="btn sm o" data-act="loanNew" data-from="' + g.loans[n - 1].id + '">+ Pinjam lagi</button>' +
       (g.wa ? '<a class="btn sm o" target="_blank" href="' + waLink(g.wa, msg) + '">WA</a>' : '') + (isBoss() ? '<button class="btn sm o bad" data-act="loanDelP" data-k="' + esc(g.key) + '" title="Hapus semua catatan pinjaman orang ini">🗑 Hapus</button>' : '') + '</td></tr>';
   }
@@ -127,6 +133,7 @@ ACT.loanPayP = function (el) {
   var al = accs().map(function (a) { return { v: a.id, l: a.name + ' (' + rp(a.balance) + ')' }; });
   modal('Bayar pinjaman: ' + esc(g.name), '<p>Total sisa: <b>' + rp(g.rest) + '</b> dari ' + openL.length + ' pinjaman. Pembayaran dipakai untuk melunasi <b>pinjaman terlama dulu</b>.</p><div class="fr">' + fld('Bayar pokok (Rp)', '<input type="number" step="500" id="lpA" value="' + g.rest + '">') + fld('Dibayar dari', '<select id="lpAcc">' + opt(al, accFor('transfer')) + '</select>') + '</div>' +
     '<div class="fr">' + fld('Bunga / biaya tambahan (opsional)', '<input type="number" step="500" id="lpF" placeholder="0">') + fld('Keterangan', '<input id="lpN" placeholder="misal: cicilan ke-2">') + '</div>' +
+'<p class="mu" style="font-size:13px">💡 Uangnya <b>sudah keluar dan sudah tercatat</b> (misalnya karyawan mencatat pengeluaran pribadi owner dari laci untuk bayar utang ini)? Jangan bayar di sini, nanti dobel. Pakai <a href="javascript:void 0" data-act="loanLink" data-k="' + esc(loanKey(l.lender)) + '">Sudah dibayar dari catatan lain</a>.</p>' +
     '<div class="row end"><button class="btn" id="lpGo">Simpan pembayaran</button></div>');
   $('lpGo').onclick = function () {
     try {
@@ -198,6 +205,7 @@ ACT.loanPay = function (el) {
   modal('Bayar pinjaman: ' + esc(l.lender), '<p>Sisa pinjaman: <b>' + rp(l.rest) + '</b></p><div class="fr">' + fld('Bayar pokok (Rp)', '<input type="number" step="500" id="lpA" value="' + l.rest + '">') + fld('Dibayar dari', '<select id="lpAcc">' + opt(al, accFor('transfer')) + '</select>') + '</div>' +
     '<div class="fr">' + fld('Bunga / biaya tambahan (opsional)', '<input type="number" step="500" id="lpF" placeholder="0">') + fld('Keterangan', '<input id="lpN" placeholder="misal: cicilan ke-2">') + '</div>' +
     '<p class="mu">Pokok mengurangi sisa pinjaman (bukan biaya). Bunga/biaya tambahan dicatat sebagai <b>pengeluaran operasional</b>.</p>' +
+'<p class="mu" style="font-size:13px">💡 Uangnya <b>sudah keluar dan sudah tercatat</b> (misalnya karyawan mencatat pengeluaran pribadi owner dari laci untuk bayar utang ini)? Jangan bayar di sini, nanti dobel. Pakai <a href="javascript:void 0" data-act="loanLink" data-k="' + esc(g.key) + '">Sudah dibayar dari catatan lain</a>.</p>' +
     '<div class="row end"><button class="btn" id="lpGo">Simpan pembayaran</button></div>');
   $('lpGo').onclick = function () {
     try {
@@ -229,7 +237,7 @@ ACT.loanDelP = function (el) {
   var inAcc = {}, outAcc = {};
   g.loans.forEach(function (l) {
     if (l.acc && l.amt) inAcc[l.acc] = nz(inAcc[l.acc]) + l.amt;
-    l.pays.forEach(function (p) { if (!p.old && p.acc) outAcc[p.acc] = nz(outAcc[p.acc]) - p.amt; });
+    l.pays.forEach(function (p) { if (!p.old && !p.linked && p.acc) outAcc[p.acc] = nz(outAcc[p.acc]) - p.amt; });
   });
   var eff = Object.keys(inAcc).map(function (a) { return accName(a) + ' berkurang ' + rp(inAcc[a]); }).concat(Object.keys(outAcc).map(function (a) { return accName(a) + ' bertambah ' + rp(outAcc[a]) + ' (cicilan dikembalikan)'; }));
   modal('Hapus pinjaman ' + esc(g.name) + '?', '<p>Semua catatan pinjaman dari <b>' + esc(g.name) + '</b> akan dihapus: <b>' + g.loans.length + ' pinjaman</b> (total ' + rp(g.amt) + ') beserta pembayarannya (' + rp(g.paid) + ').</p>' +
@@ -241,4 +249,52 @@ ACT.loanDelP = function (el) {
     g.loans.reduce(function (pr, l) { return pr.then(function () { var cur = L.loans(true).filter(function (x) { return x.id === l.id; })[0]; return cur ? L.loanVoid(cur) : 0; }); }, Promise.resolve())
       .then(function () { closeModal(); toast('Pinjaman ' + g.name + ' dihapus'); rerender(); }).catch(function (e) { b.disabled = false; toast(e.message, true); });
   };
+};
+
+/* Uang sudah keluar (mis. karyawan mencatat "pengeluaran pribadi owner" dari laci untuk bayar utang),
+   tapi belum dicatat sebagai bayar pinjaman. Catatan itu DIUBAH jadi bayar pinjaman: saldo akun tidak berubah lagi (tidak dobel),
+   dan tidak lagi dihitung sebagai prive/biaya. */
+L.loanLinkCands = function () {
+  var used = {};
+  return sortBy(DB.all('cash').filter(function (c) { return (c.kind === 'prive' || c.kind === 'biaya') && c.amt < 0 && !c.void && !c.voidOf && !c.reversal; }), function (c) { return c.date; }, true).slice(0, 300);
+};
+L.loanLink = function (key, cashId) {
+  if (!isBoss()) throw new Error('Hanya owner/manager');
+  var g = L.loanGroups().filter(function (x) { return x.key === key; })[0], c = DB.get('cash', cashId);
+  if (!g || !c) throw new Error('Data tidak ditemukan');
+  var amt = r2(-c.amt); if (amt > g.rest + 0.5) throw new Error('Pengeluaran ' + rp(amt) + ' lebih besar dari sisa pinjaman ' + rp(g.rest));
+  var ops = [], left = amt, first = true, linked = { id: c.id, amt: c.amt, kind: c.kind, note: c.note || '', cat: c.cat || '' };
+  g.loans.filter(function (l) { return l.rest > 0.5; }).forEach(function (l) {
+    if (left <= 0.5) return; var k = r2(Math.min(left, l.rest)); left = r2(left - k);
+    var d = { kind: 'bayar_pinjam', amt: -k, loanId: l.id, lender: l.lender, note: 'Bayar pinjaman ' + g.name + ' (dari catatan: ' + (c.note || CASH_KINDS[c.kind]) + ')', cat: '', linked: linked };
+    if (first) { ops.push({ t: 'upd', c: 'cash', id: c.id, d: d }); first = false; }
+    // potongan untuk pinjaman berikutnya: dokumen baru TANPA mengubah saldo (uangnya sudah keluar di catatan asal)
+    else ops.push({ t: 'set', c: 'cash', id: newId(), d: Object.assign({ date: c.date, acc: c.acc, ref: c.ref || '', refNo: c.refNo || '', by: c.by || '', branch: c.branch || branch(), shift: c.shift || '' }, d) });
+  });
+  L.audit(ops, 'Jadikan bayar pinjaman', g.name, rp(amt) + ' dari catatan ' + (CASH_KINDS[c.kind] || c.kind) + ' ' + fdate(c.date) + ' (' + accName(c.acc) + ') · saldo akun tidak berubah');
+  return DB.commit(ops).then(L.afterTx);
+};
+ACT.loanLink = function (el) {
+  var g = L.loanGroups().filter(function (x) { return x.key === el.dataset.k; })[0]; if (!g) return;
+  var cands = L.loanLinkCands(), nm = g.name.toLowerCase();
+  cands = sortBy(cands, function (c) { return (String(c.note || '').toLowerCase().indexOf(nm) >= 0 || /utang|hutang|pinjam/i.test(c.note || '') ? 0 : 1); });
+  modal('Pakai catatan yang sudah ada · ' + esc(g.name), '<p>Untuk uang yang <b>sudah keluar</b> dan sudah tercatat, misalnya karyawan mengambil dari laci sebagai <b>pengeluaran pribadi owner</b> untuk membayar utang ini. Catatan itu <b>diubah</b> jadi bayar pinjaman, jadi saldo laci/rekening <b>tidak berkurang lagi</b> (tidak dobel), dan tidak lagi dihitung sebagai pengeluaran pribadi.</p>' +
+    '<p>Sisa pinjaman ' + esc(g.name) + ': <b>' + rp(g.rest) + '</b></p>' +
+    (cands.length ? '<div class="tw" style="max-height:50vh;overflow:auto"><table class="stack"><tr><th>Tanggal</th><th>Catatan</th><th>Akun</th><th class="num">Jumlah</th><th></th></tr>' + cands.map(function (c) { return '<tr><td class="stH">' + fdt(c.date) + '</td><td data-l="Catatan">' + esc(CASH_KINDS[c.kind] || c.kind) + (c.cat ? ' · ' + esc(c.cat) : '') + '<div class="mu">' + esc(c.note || '') + '</div></td><td data-l="Akun">' + esc(accName(c.acc)) + '</td><td class="num bad" data-l="Jumlah">' + rp(-c.amt) + '</td><td><button class="btn sm" data-act="loanLinkGo" data-k="' + esc(g.key) + '" data-id="' + c.id + '"' + (-c.amt > g.rest + 0.5 ? ' disabled title="Lebih besar dari sisa pinjaman"' : '') + '>Pilih</button></td></tr>'; }).join('') + '</table></div>' : '<p class="mu">Belum ada catatan pengeluaran pribadi / operasional.</p>'));
+};
+ACT.loanLinkGo = function (el) {
+  var c = DB.get('cash', el.dataset.id), g = L.loanGroups().filter(function (x) { return x.key === el.dataset.k; })[0];
+  confirmBox('Jadikan ' + rp(-c.amt) + ' (' + (CASH_KINDS[c.kind] || c.kind) + ', ' + fdate(c.date) + ', ' + accName(c.acc) + ') sebagai pembayaran pinjaman ' + g.name + '? Saldo ' + accName(c.acc) + ' tidak berubah.', 'Ya, jadikan bayar pinjaman', function () {
+    try { L.loanLink(g.key, c.id).then(function () { closeModal(); toast('Tercatat sebagai bayar pinjaman'); rerender(); }); } catch (e) { toast(e.message, true); }
+  });
+};
+
+// kembalikan satu catatan pengeluaran yang pernah dijadikan bayar pinjaman (semua potongannya digabung lagi)
+L.loanUnlinkOps = function (ops, p) {
+  var lk = p.linked, parts = DB.all('cash').filter(function (c) { return c.linked && (c.linked.id ? c.linked.id === lk.id : c.id === p.id); });
+  if (!lk.id) parts = [p];
+  var orig = lk.id && DB.get('cash', lk.id) ? lk.id : p.id, tot = lk.amt != null ? lk.amt : sum(parts, function (c) { return c.amt; });
+  parts.forEach(function (c) { if (c.id !== orig) ops.push({ t: 'del', c: 'cash', id: c.id }); });
+  ops.push({ t: 'upd', c: 'cash', id: orig, d: { kind: lk.kind, amt: tot, note: lk.note || '', cat: lk.cat || '', loanId: '', lender: '', linked: null } });
+  return parts;
 };
