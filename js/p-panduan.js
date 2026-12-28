@@ -816,10 +816,11 @@ G('ambil-laba', 'Uang', 'Mengambil laba bersih harian dari kas', 'boss', 'financ
 G('pinjaman-hapus', 'Uang', 'Menghapus pinjaman atau cicilan yang salah input', 'boss', 'finance',
   '<h4>Salah satu cicilan saja</h4><ol><li>Buka <b>Keuangan → Pinjaman</b>, tekan <b>Riwayat</b> pada pinjaman itu.</li><li>Tekan <b>✕</b> di baris pembayaran yang salah, lalu <b>Batalkan</b>.</li></ol>' +
   '<p>Uangnya kembali ke akun asal dan sisa pinjaman naik lagi. Setelah itu catat ulang pembayaran yang benar lewat <b>Bayar</b>.</p>' +
-  '<h4>Seluruh pinjaman</h4><ol><li>Buka <b>Riwayat</b> pinjaman itu, tekan <b>Batalkan pinjaman ini (salah input)</b>.</li><li>Baca keterangannya, lalu <b>Batalkan</b>.</li></ol>' +
+  '<h4>Seluruh pinjaman</h4><ol><li>Buka <b>Riwayat</b> orang itu, tekan <b>✕</b> di baris <b>Pinjam</b> yang salah.</li><li>Baca keterangannya, lalu <b>Batalkan</b>.</li></ol>' +
   '<p>Uang pinjaman yang dulu masuk dikurangi kembali dari akunnya. Semua cicilan yang sudah dicatat (beserta bunganya) ikut dibatalkan dan uangnya kembali ke akun asal. Pinjaman hilang dari daftar. Semuanya tercatat di riwayat akun dan log aktivitas.</p>' +
   '<p class="mu">Hanya owner/manager. Kalau yang salah hanya jumlah atau nama, batalkan lalu catat ulang dengan <b>+ Terima pinjaman</b> (atau <b>+ Pinjaman lama</b> kalau uangnya masuk sebelum memakai aplikasi).</p>');
 G('pinjaman', 'Uang', 'Pinjaman toko & cicilannya', 'boss', 'finance',
+  '<p>👥 <b>Pinjaman dari orang yang sama digabung jadi satu baris</b> (total pinjaman, dibayar, sisa, jatuh tempo terdekat). <b>Riwayat</b> menampilkan setiap pinjaman (#1, #2, …) dan setiap pembayaran berurutan dengan sisa berjalan. <b>Bayar</b> otomatis melunasi pinjaman terlama dulu. Salah input: di Riwayat tekan ✕ pada baris pinjaman atau pembayaran yang salah.</p>' +
   '<p>🔁 <b>Pinjam lagi dari orang yang sama:</b> tekan <b>+ Pinjam lagi</b> di baris pemberi pinjaman, atau tekan <b>+ Terima pinjaman</b> lalu pilih nama di <b>Pemberi pinjaman yang sudah terdata</b>. Nama & nomor WA terisi otomatis, dan tampil total pinjaman sebelumnya dari orang itu. Pinjaman baru dicatat terpisah dengan cicilan dan jatuh tempo sendiri.</p>' +
   '<ul><li><b>Keuangan → Pinjaman → + Terima pinjaman</b>: nama, WA, jumlah, akun tujuan, jatuh tempo. Bukan omzet.</li>' +
   '<li><b>Bayar</b>: pokok mengurangi sisa pinjaman (bukan biaya); bunga diisi terpisah dan menjadi biaya.</li>' +
