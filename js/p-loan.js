@@ -133,7 +133,7 @@ ACT.loanPayP = function (el) {
   var al = accs().map(function (a) { return { v: a.id, l: a.name + ' (' + rp(a.balance) + ')' }; });
   modal('Bayar pinjaman: ' + esc(g.name), '<p>Total sisa: <b>' + rp(g.rest) + '</b> dari ' + openL.length + ' pinjaman. Pembayaran dipakai untuk melunasi <b>pinjaman terlama dulu</b>.</p><div class="fr">' + fld('Bayar pokok (Rp)', '<input type="number" step="500" id="lpA" value="' + g.rest + '">') + fld('Dibayar dari', '<select id="lpAcc">' + opt(al, accFor('transfer')) + '</select>') + '</div>' +
     '<div class="fr">' + fld('Bunga / biaya tambahan (opsional)', '<input type="number" step="500" id="lpF" placeholder="0">') + fld('Keterangan', '<input id="lpN" placeholder="misal: cicilan ke-2">') + '</div>' +
-'<p class="mu" style="font-size:13px">💡 Uangnya <b>sudah keluar dan sudah tercatat</b> (misalnya karyawan mencatat pengeluaran pribadi owner dari laci untuk bayar utang ini)? Jangan bayar di sini, nanti dobel. Pakai <a href="javascript:void 0" data-act="loanLink" data-k="' + esc(loanKey(l.lender)) + '">Sudah dibayar dari catatan lain</a>.</p>' +
+'<p class="mu" style="font-size:13px">💡 Uangnya <b>sudah keluar dan sudah tercatat</b> (misalnya karyawan mencatat pengeluaran pribadi owner dari laci untuk bayar utang ini)? Jangan bayar di sini, nanti dobel. Pakai <a href="javascript:void 0" data-act="loanLink" data-k="' + esc(g.key) + '">Sudah dibayar dari catatan lain</a>.</p>' +
     '<div class="row end"><button class="btn" id="lpGo">Simpan pembayaran</button></div>');
   $('lpGo').onclick = function () {
     try {
@@ -205,7 +205,7 @@ ACT.loanPay = function (el) {
   modal('Bayar pinjaman: ' + esc(l.lender), '<p>Sisa pinjaman: <b>' + rp(l.rest) + '</b></p><div class="fr">' + fld('Bayar pokok (Rp)', '<input type="number" step="500" id="lpA" value="' + l.rest + '">') + fld('Dibayar dari', '<select id="lpAcc">' + opt(al, accFor('transfer')) + '</select>') + '</div>' +
     '<div class="fr">' + fld('Bunga / biaya tambahan (opsional)', '<input type="number" step="500" id="lpF" placeholder="0">') + fld('Keterangan', '<input id="lpN" placeholder="misal: cicilan ke-2">') + '</div>' +
     '<p class="mu">Pokok mengurangi sisa pinjaman (bukan biaya). Bunga/biaya tambahan dicatat sebagai <b>pengeluaran operasional</b>.</p>' +
-'<p class="mu" style="font-size:13px">💡 Uangnya <b>sudah keluar dan sudah tercatat</b> (misalnya karyawan mencatat pengeluaran pribadi owner dari laci untuk bayar utang ini)? Jangan bayar di sini, nanti dobel. Pakai <a href="javascript:void 0" data-act="loanLink" data-k="' + esc(g.key) + '">Sudah dibayar dari catatan lain</a>.</p>' +
+'<p class="mu" style="font-size:13px">💡 Uangnya <b>sudah keluar dan sudah tercatat</b> (misalnya karyawan mencatat pengeluaran pribadi owner dari laci untuk bayar utang ini)? Jangan bayar di sini, nanti dobel. Pakai <a href="javascript:void 0" data-act="loanLink" data-k="' + esc(loanKey(l.lender)) + '">Sudah dibayar dari catatan lain</a>.</p>' +
     '<div class="row end"><button class="btn" id="lpGo">Simpan pembayaran</button></div>');
   $('lpGo').onclick = function () {
     try {
