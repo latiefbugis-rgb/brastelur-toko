@@ -184,16 +184,19 @@ function findByCode(code) {
 /* ---------- akun kas / rekening ---------- */
 function accs() { return sortBy(DB.all('accounts').filter(function (a) { return a.active !== false; }), function (a) { return a.order || a.name; }); }
 var DP_ACC = '__dp'; // "akun" khusus: potong dari uang muka (pre-order) supplier
-function accName(id) { if (id === DP_ACC) return 'Uang muka supplier'; var a = DB.get('accounts', id); return a ? a.name : '-'; }
+var CD_ACC = '__cdep'; // "akun" khusus: dibayar dari titipan (deposit) pelanggan — uangnya sudah diterima sebelumnya
+function accName(id) { if (id === DP_ACC) return 'Uang muka supplier'; if (id === CD_ACC) return 'Titipan pelanggan'; var a = DB.get('accounts', id); return a ? a.name : '-'; }
 var PAY_ACC_TYPES = { tunai: ['laci', 'kas'], transfer: ['bank', 'ewallet'], qris: ['tertunda', 'ewallet', 'bank'] };
 // akun yang cocok untuk satu metode bayar (transfer → semua rekening bank, QRIS → akun dana tertunda)
 function accsFor(method) {
+  if (method === 'titipan') return [{ id: CD_ACC, name: 'Saldo titipan pelanggan' }];
   var t = PAY_ACC_TYPES[method]; if (!t) return accs();
   if (method === 'qris' && accs().some(function (a) { return a.type === 'tertunda'; })) t = ['tertunda', 'ewallet']; // QRIS masuk akun QRIS (belum cair), bukan langsung ke rekening
   var l = sortBy(accs().filter(function (a) { return t.indexOf(a.type) >= 0; }), function (a) { return t.indexOf(a.type) + '' + (a.order || a.name); });
   return l.length ? l : accs();
 }
 function accFor(method) {
+  if (method === 'titipan') return CD_ACC;
   var m = S().payMap[method]; if (m && DB.get('accounts', m)) return m;
   var a = accsFor(method)[0];
   return a ? a.id : '';
@@ -245,6 +248,7 @@ L.salePayEditable = function (s) {
   if (s.hist) return 'Data lama tidak punya pembayaran di saldo';
   if (s.extra && (nz(s.extra.ongkir) || nz(s.extra.tunai) || nz(s.extra.cashOut))) return 'Nota dengan ongkir / uang tunai: batalkan lalu input ulang';
   if (!(s.pays || []).length) return 'Nota ini belum ada pembayaran (tempo)';
+  if ((s.pays || []).some(function (x) { return x.acc === CD_ACC; })) return 'Nota dibayar dari titipan: batalkan lalu input ulang';
   if (!isBoss()) { var sh = L.saleShift(s); if (!sh || sh.closed) return 'Shift nota ini sudah ditutup. Minta owner yang mengubah.'; }
   return '';
 };
@@ -281,10 +285,12 @@ L.saveSale = function (d) {
   // ongkir & uang tunai untuk pelanggan diambil dari pembayaran transfer/QRIS, lalu tunainya keluar dari laci
   var outSrc = [], ongSrc = [], left = c.cashOut;
   if (c.extraIn > 0 && paidAfterChange(pays) < c.extraIn) throw new Error('Pembayaran belum mencakup ' + (c.ongkir && !c.ongTempo ? (c.ongkirMode === 'kurir' ? 'ongkir kurir (dibayar tunai dari laci)' : 'ongkir') : 'uang tunai untuk pelanggan') + ' ' + rp(c.extraIn) + (c.ongkir && c.ongkirMode === 'kurir' && !c.ongTempo ? '. Untuk tempo, pilih Ongkir untuk: Pengantar toko, atau minta ongkirnya dibayar dulu.' : c.ongkir && !c.cust ? '. Untuk tempo, pilih pelanggan dulu.' : ''));
-  pays.forEach(function (x) { if (left > 0 && x.m !== 'tunai') { var k = Math.min(left, x.amt); x.amt = r2(x.amt - k); left = r2(left - k); outSrc.push({ m: x.m, acc: x.acc, amt: k }); } });
+  var tit = r2(sum(pays.filter(function (x) { return x.acc === CD_ACC; }), function (x) { return x.amt; }));
+  if (tit > 0 && !hist) { if (!c.cust) throw new Error('Pilih pelanggan pemilik titipan'); if (tit > nz(c.cust.dep) + 0.5) throw new Error('Saldo titipan ' + c.cust.name + ' hanya ' + rp(c.cust.dep)); }
+  pays.forEach(function (x) { if (left > 0 && x.m !== 'tunai' && x.acc !== CD_ACC) { var k = Math.min(left, x.amt); x.amt = r2(x.amt - k); left = r2(left - k); outSrc.push({ m: x.m, acc: x.acc, amt: k }); } });
   if (left > 0) throw new Error('Uang tunai yang keluar dari laci (' + rp(c.cashOut) + ') harus dibayar pelanggan lewat transfer/QRIS, bukan tunai.');
   var ongLeft = c.ongkirMode === 'toko' && !c.ongTempo ? c.ongkir : 0;
-  pays.slice().sort(function (a, b) { return (a.m === 'tunai') - (b.m === 'tunai'); }).forEach(function (x) { if (ongLeft > 0) { var k = Math.min(ongLeft, x.amt); x.amt = r2(x.amt - k); ongLeft = r2(ongLeft - k); ongSrc.push({ m: x.m, acc: x.acc, amt: k }); } });
+  pays.slice().sort(function (a, b) { return (a.m === 'tunai') - (b.m === 'tunai'); }).forEach(function (x) { if (ongLeft > 0 && x.acc !== CD_ACC) { var k = Math.min(ongLeft, x.amt); x.amt = r2(x.amt - k); ongLeft = r2(ongLeft - k); ongSrc.push({ m: x.m, acc: x.acc, amt: k }); } });
   var laciAcc = (d.extra && d.extra.laci) || accFor('tunai');
   if (c.cashOut > 0 && !laciAcc) throw new Error('Belum ada akun laci kasir');
   pays = pays.filter(function (x) { return x.amt > 0; });
@@ -304,7 +310,7 @@ L.saveSale = function (d) {
   L.finishCost(ops, ctx);
   sale.hpp = r2(sum(c.items, function (x) { return x.cost; })); sale.profit = r2(sale.total - sale.tax - sale.hpp);
   ops.unshift({ t: 'set', c: 'sales', id: id, d: sale });
-  if (!hist) pays.forEach(function (x) { L.cash(ops, x.acc, x.amt, 'jual', id, no, x.m.toUpperCase() + (c.cust ? ' · ' + c.cust.name : '')); });
+  if (!hist) pays.forEach(function (x) { if (x.acc === CD_ACC) L.custDepLog(ops, c.cust.id, -x.amt, id, no, 'Dipakai untuk ' + no); else L.cash(ops, x.acc, x.amt, 'jual', id, no, x.m.toUpperCase() + (c.cust ? ' · ' + c.cust.name : '')); });
   if (hist) sale.hist = true;
   if (L.realNow) sale.late = true; // diinput dengan tanggal lalu: jamnya bukan jam asli
   if (d.imp) { sale.imp = d.imp; sale.impBatch = d.impBatch || ''; sale.impAt = L.realNow ? L.realNow() : Date.now(); }
@@ -367,7 +373,7 @@ L.cancelSale = function (s, why) {
   });
   L.finishCost(ops, ctx);
   if (s.hist) s.items.forEach(function (it) { ops.push({ t: 'upd', c: 'products', id: it.pid, d: { soldQty: DB.inc(-it.base) } }); });
-  else (s.pays || []).forEach(function (x) { L.cash(ops, x.acc, -x.amt, 'jual', s.id, s.no, 'Batal ' + s.no); });
+  else (s.pays || []).forEach(function (x) { if (x.acc === CD_ACC) L.custDepLog(ops, s.custId, x.amt, s.id, s.no, 'Dikembalikan: ' + s.no + ' dibatalkan'); else L.cash(ops, x.acc, -x.amt, 'jual', s.id, s.no, 'Batal ' + s.no); });
   // pembayaran piutang yang sudah masuk ikut dikembalikan
   DB.all('cash').filter(function (x) { return x.ref === s.id && (x.kind === 'piutang' || ((x.kind === 'transfer' || x.kind === 'lain') && !x.reversal)); }).forEach(function (x) { L.cash(ops, x.acc, -x.amt, x.kind, s.id, s.no, 'Batal ' + s.no, { reversal: true, cashOut: x.cashOut || '', cat: x.cat || '' }); });
   if (s.custId) ops.push({ t: 'upd', c: 'customers', id: s.custId, d: { spent: DB.inc(-s.total), txCount: DB.inc(-1), due: DB.inc(-nz(s.due)), points: DB.inc(-nz(s.points)) } });
@@ -443,6 +449,32 @@ L.dpLog = function (ops, supId, amt, ref, refNo, note, extra) {
   var sup = DB.get('suppliers', supId) || {}, e = Object.assign({ id: newId(), date: Date.now(), amt: r2(amt), ref: ref || '', refNo: refNo || '', note: note || '', by: ME.name || ME.email }, extra || {});
   ops.push({ t: 'upd', c: 'suppliers', id: supId, d: { dp: DB.inc(r2(amt)), dpLog: (sup.dpLog || []).concat([e]) } }); // riwayat disimpan di data supplier
 };
+/* ---------- Titipan (deposit) pelanggan ----------
+   Pelanggan menitip uang dulu, barang diambil belakangan. Uangnya masuk rekening/laci (boleh langsung diputar untuk modal),
+   tapi BUKAN omzet: tercatat sebagai titipan (utang toko ke pelanggan). Saat barang diambil, nota dibayar dari "Titipan pelanggan":
+   omzet & laba diakui saat itu, saldo akun tidak bertambah lagi, sisa titipan berkurang. */
+L.custDepLog = function (ops, cid, amt, ref, refNo, note, extra) {
+  var c = DB.get('customers', cid) || {}, e = Object.assign({ id: newId(), date: Date.now(), amt: r2(amt), ref: ref || '', refNo: refNo || '', note: note || '', by: ME.name || ME.email }, extra || {});
+  ops.push({ t: 'upd', c: 'customers', id: cid, d: { dep: DB.inc(r2(amt)), depLog: (c.depLog || []).concat([e]) } });
+};
+L.custDeposit = function (cid, acc, amt, note) {
+  amt = r2(nz(amt)); var c = DB.get('customers', cid); if (!c || amt <= 0 || !acc) throw new Error('Periksa pelanggan, akun dan jumlah');
+  var ops = [], id = newId(), prev = acc === '__prev';
+  if (!prev) L.cash(ops, acc, amt, 'titipan', id, '', 'Titipan ' + c.name + (note ? ' · ' + note : ''));
+  L.custDepLog(ops, cid, amt, id, '', (note || 'Terima titipan') + (prev ? ' (sudah diterima sebelumnya)' : ' · ke ' + accName(acc)), prev ? { prev: true } : {});
+  L.audit(ops, 'Terima titipan pelanggan', c.name, rp(amt) + (prev ? ' (sudah diterima sebelumnya)' : ' → ' + accName(acc)));
+  return DB.commit(ops).then(L.afterTx);
+};
+L.custDepRefund = function (cid, acc, amt, note) {
+  amt = r2(nz(amt)); var c = DB.get('customers', cid); if (!c || amt <= 0 || !acc) throw new Error('Periksa akun dan jumlah');
+  if (amt > nz(c.dep) + 0.5) throw new Error('Sisa titipan hanya ' + rp(c.dep));
+  var ops = [], id = newId();
+  L.cash(ops, acc, -amt, 'titipan', id, '', 'Kembalikan titipan ' + c.name + (note ? ' · ' + note : ''));
+  L.custDepLog(ops, cid, -amt, id, '', 'Dikembalikan dari ' + accName(acc) + (note ? ' · ' + note : ''));
+  L.audit(ops, 'Kembalikan titipan pelanggan', c.name, rp(amt));
+  return DB.commit(ops).then(L.afterTx);
+};
+L.custDepTotal = function () { return sum(DB.all('customers'), function (c) { return Math.max(0, nz(c.dep)); }); };
 // bayar uang muka: uang keluar dari akun, saldo uang muka supplier bertambah (aset, bukan biaya)
 L.supPrepay = function (supId, acc, amt, note, plan) {
   amt = nz(amt); var sup = DB.get('suppliers', supId); if (!sup || amt <= 0 || !acc) throw new Error('Periksa supplier, akun dan jumlah');
@@ -1062,8 +1094,9 @@ L.capital = function () {
   var cash = sum(liquidAccs(), function (a) { return a.balance; }), pending = sum(accs().filter(isPending), function (a) { return a.balance; }), inv = stockValue(), ar = sum(L.receivables(), function (s) { return s.due; }), ap = sum(L.payables(), function (p) { return p.due; });
   var comm = sum(DB.all('customers'), function (c) { return Math.max(0, nz(c.comm)); });
   var loan = L.loans ? sum(L.loans(), function (l) { return l.rest; }) : 0, dp = sum(DB.all('suppliers'), function (s) { return Math.max(0, nz(s.dp)); });
+  var tit = L.custDepTotal();
   var transit = L.transit(); cash += transit; // setoran kasir yang sudah keluar laci tapi belum diterima tetap uang toko
-  return { cash: cash, transit: transit, pending: pending, inv: inv, ar: ar, dp: dp, ap: ap, comm: comm, loan: loan, total: cash + pending + inv + ar + dp - ap - comm - loan };
+  return { cash: cash, transit: transit, pending: pending, inv: inv, ar: ar, dp: dp, ap: ap, comm: comm, loan: loan, tit: tit, total: cash + pending + inv + ar + dp - ap - comm - loan - tit };
 };
 // setoran cara lama (sebelum v158): uang besar sudah tercatat di akun tujuan walau belum diterima. Ubah ke "belum diterima".
 L.transitOld = function () { return DB.all('shifts').filter(function (s) { return s.closed && !s.recvAt && !s.void && !s.transit && nz(s.big) > 0 && s.depositTo; }); };

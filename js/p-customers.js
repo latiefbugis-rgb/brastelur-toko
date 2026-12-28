@@ -74,6 +74,7 @@ ACT.custView = function (el) {
   h += '<div class="grid g2"><div><h3>Kebiasaan belanja</h3><table><tr><td>Biasanya belanja tiap</td><td>' + custInterval(c) + ' hari</td></tr><tr><td>Hari favorit</td><td>' + esc(top(dc)) + '</td></tr><tr><td>Lewat</td><td>' + esc(top(ch)) + '</td></tr><tr><td>Metode bayar</td><td>' + esc(top(pm)) + '</td></tr>' +
     '<tr><td>Pertama beli</td><td>' + fdate(c.firstBuy) + '</td></tr><tr><td>Terakhir beli</td><td>' + fdate(c.lastBuy) + '</td></tr></table>' + (c.notes ? '<p><b>Catatan preferensi:</b> ' + esc(c.notes) + '</p>' : '') + '</div>' +
     '<div><h3>Produk yang sering dibeli</h3><table>' + fav.slice(0, 8).map(function (f) { var p = prod(f.pid); return '<tr><td>' + esc(f.name) + '</td><td class="num">' + f.n + 'x</td><td class="num">' + esc(fmtQty(p, f.qty)) + '</td></tr>'; }).join('') + '</table>' + (fav.length ? '' : '<p class="mu">Belum ada.</p>') + '</div></div>';
+  h += custDepBox(c);
   var sp = c.special || {};
   h += '<h3 style="margin-top:12px">Harga khusus pelanggan ini</h3><div id="spL">' + Object.keys(sp).map(function (k) { var a = k.split('|'), p = prod(a[0]); return '<div class="row"><span style="flex:1">' + esc(p ? p.name : '?') + ' / ' + esc(a[1]) + '</span><b>' + rp(sp[k]) + '</b><button class="icon" data-act="spDel" data-c="' + c.id + '" data-k="' + esc(k) + '">✕</button></div>'; }).join('') + '</div>' +
     '<button class="btn o sm" data-act="spAdd" data-id="' + c.id + '">+ Harga khusus</button>';
@@ -181,4 +182,30 @@ function rsLevels() {
 ACT.lvSave = function () {
   var out = []; document.querySelectorAll('.lvN').forEach(function (n, i) { if (n.value.trim()) out.push({ n: n.value.trim(), rate: nz(document.querySelectorAll('.lvR')[i].value) }); });
   DB.upd('settings', 'main', { resellerLevels: out }).then(function () { toast('Tersimpan'); render(); });
+};
+
+/* ---------- titipan (deposit) pelanggan ---------- */
+function custDepBox(c) {
+  var log = (c.depLog || []).slice().reverse(), boss = isBoss();
+  return '<div class="card flat" style="margin:12px 0;padding:10px"><div class="row"><h3 style="margin:0;flex:1">💰 Titipan uang</h3><b style="font-size:18px">' + rp(c.dep) + '</b></div>' +
+    '<p class="mu" style="font-size:13px;margin:4px 0">Uang yang dititip pelanggan untuk barang yang diambil belakangan. Bukan omzet sampai barangnya diambil. Saat mengambil barang: di Kasir pilih pelanggan ini → Bayar → metode <b>Titipan</b>.</p>' +
+    '<div class="row" style="gap:6px"><button class="btn sm" data-act="cdIn" data-id="' + c.id + '">+ Terima titipan</button>' + (boss && nz(c.dep) > 0.5 ? '<button class="btn o sm" data-act="cdOut" data-id="' + c.id + '">Kembalikan titipan</button>' : '') + '</div>' +
+    (log.length ? '<div class="tw" style="margin-top:8px"><table>' + log.slice(0, 20).map(function (e) { return '<tr><td>' + fdt(e.date) + '</td><td>' + esc(e.note || '') + (e.refNo ? ' <span class="mu">' + esc(e.refNo) + '</span>' : '') + '<div class="mu" style="font-size:12px">' + esc(e.by || '') + '</div></td><td class="num ' + (e.amt < 0 ? 'bad' : 'ok') + '">' + (e.amt > 0 ? '+' : '') + rp(e.amt) + '</td></tr>'; }).join('') + '</table></div>' : '') + '</div>';
+}
+ACT.cdIn = function (el) {
+  var c = DB.get('customers', el.dataset.id);
+  modal('Terima titipan · ' + c.name, '<p class="mu">Uang dari pelanggan untuk barang yang <b>diambil belakangan</b>. Uangnya masuk akun (boleh langsung diputar untuk modal), tapi dicatat sebagai titipan, bukan omzet.</p><div class="fr">' +
+    fld('Jumlah (Rp)', '<input type="number" step="any" id="cdA">') +
+    fld('Uang masuk ke', '<select id="cdC">' + opt([{ v: '__prev', l: '⏮ Sudah diterima sebelumnya (saldo akun tidak berubah)' }].concat(accs().map(function (a) { return { v: a.id, l: a.name }; })), accFor('transfer')) + '</select>') + '</div>' +
+    fld('Keterangan', '<input id="cdN" placeholder="misal: titip untuk 10 rak telur">') +
+    '<div class="mu" id="cdI" style="font-size:12px"></div><div class="row end"><button class="btn" id="cdGo">Simpan</button></div>');
+  $('cdC').onchange = function () { $('cdI').innerHTML = this.value === '__prev' ? 'Untuk titipan yang <b>dulu sudah diterima</b> (dan mungkin sudah terpakai untuk modal) tapi belum dicatat. Hanya mencatat titipannya, saldo akun tidak berubah.' : ''; };
+  $('cdGo').onclick = function () { try { L.custDeposit(c.id, $('cdC').value, $('cdA').value, $('cdN').value).then(function () { closeModal(); toast('Titipan tersimpan'); ACT.custView({ dataset: { id: c.id } }); }); } catch (e) { toast(e.message, true); } };
+};
+ACT.cdOut = function (el) {
+  var c = DB.get('customers', el.dataset.id);
+  modal('Kembalikan titipan · ' + c.name, '<p>Sisa titipan: <b>' + rp(c.dep) + '</b></p><div class="fr">' + fld('Jumlah dikembalikan', '<input type="number" step="any" id="cdA" value="' + nz(c.dep) + '">') +
+    fld('Dari akun', '<select id="cdC">' + opt(accs().map(function (a) { return { v: a.id, l: a.name + ' (' + rp(a.balance) + ')' }; }), accFor('transfer')) + '</select>') + '</div>' + fld('Keterangan', '<input id="cdN" placeholder="misal: batal beli">') +
+    '<div class="row end"><button class="btn" id="cdGo">Simpan</button></div>');
+  $('cdGo').onclick = function () { try { L.custDepRefund(c.id, $('cdC').value, $('cdA').value, $('cdN').value).then(function () { closeModal(); toast('Titipan dikembalikan'); ACT.custView({ dataset: { id: c.id } }); }); } catch (e) { toast(e.message, true); } };
 };

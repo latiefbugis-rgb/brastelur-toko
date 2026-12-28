@@ -1,5 +1,5 @@
 /* p-finance.js: akun kas & rekening, kas masuk/keluar, laci kasir, rekonsiliasi, modal berputar, simulasi saldo */
-var CASH_KINDS = { dp: 'Uang muka supplier', jual: 'Penjualan', piutang: 'Terima piutang', beli: 'Pembelian', utang: 'Bayar utang supplier', biaya: 'Pengeluaran operasional', modal: 'Setor modal', prive: 'Ambil pribadi (prive)',
+var CASH_KINDS = { titipan: 'Titipan pelanggan', dp: 'Uang muka supplier', jual: 'Penjualan', piutang: 'Terima piutang', beli: 'Pembelian', utang: 'Bayar utang supplier', biaya: 'Pengeluaran operasional', modal: 'Setor modal', prive: 'Ambil pribadi (prive)',
   transfer: 'Pindah dana', retur_jual: 'Retur penjualan', retur_beli: 'Retur pembelian', kemas: 'Biaya kemas ulang', koreksi: 'Koreksi / selisih', lain: 'Pemasukan lain' };
 page('finance', {
   title: 'Keuangan', icon: '💰',
@@ -23,6 +23,7 @@ function finSummary(q) {
     h += '<div class="card"><h3>Modal yang sedang berputar</h3><table>' +
       '<tr><td>Uang di semua akun (siap pakai)</td><td class="num">' + rp(cap.cash) + '</td></tr>' + (cap.pending ? '<tr><td>Dana QRIS/marketplace belum cair</td><td class="num">' + rp(cap.pending) + '</td></tr>' : '') + '<tr><td>Nilai persediaan (HPP)</td><td class="num">' + rp(cap.inv) + '</td></tr>' +
       '<tr><td>Piutang pelanggan</td><td class="num">' + rp(cap.ar) + '</td></tr>' + (cap.dp ? '<tr><td>Uang muka di supplier (pre-order)</td><td class="num">' + rp(cap.dp) + '</td></tr>' : '') + '<tr><td>Utang ke supplier</td><td class="num bad">-' + rp(cap.ap) + '</td></tr>' +
+      (cap.tit ? '<tr><td>Titipan uang pelanggan (barang belum diambil)</td><td class="num bad">-' + rp(cap.tit) + '</td></tr>' : '') +
       (cap.loan ? '<tr><td>Sisa pinjaman toko (<a href="' + link('finance', { tab: 'pinjaman' }) + '">detail</a>)</td><td class="num bad">-' + rp(cap.loan) + '</td></tr>' : '') +
       (cap.comm ? '<tr><td>Komisi reseller belum dibayar</td><td class="num bad">-' + rp(cap.comm) + '</td></tr>' : '') +
       '<tr><td><b>Modal bersih berputar</b></td><td class="num"><b>' + rp(cap.total) + '</b></td></tr></table>' +

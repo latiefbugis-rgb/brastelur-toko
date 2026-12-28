@@ -691,6 +691,16 @@ G('qris-otomatis', 'Uang', 'Pencairan QRIS otomatis (BRImerchant & Livin\' Merch
   '<p>Tetap cocokkan sesekali: <b>Akun & rekonsiliasi → Cocokkan saldo</b> BRI/Mandiri dengan mutasi. Kalau ada beda (misal limit harian terlampaui, jadwal bank berubah), koreksi di sana. Transaksi QRIS dari sebelum otomatis diaktifkan dicairkan manual lewat <b>Catat pencairan</b> (hanya sisanya).</p>' +
   '<h4>Pencairan lebih besar dari dana masuk?</h4><p>Kalau saldo akun QRIS di aplikasi lebih kecil dari transaksi yang belum cair (bisa minus), berarti ada pencairan yang tercatat dua kali: misalnya dua HP membuka aplikasi bersamaan, atau ada <b>pencairan manual</b> untuk transaksi yang juga dicairkan otomatis. Di <b>Keuangan</b> muncul peringatan merah → <b>Periksa & perbaiki</b> → cocokkan dengan mutasi bank / BRImerchant → <b>Perbaiki</b>: kelebihannya dikembalikan dari rekening ke akun QRIS beserta MDR-nya. Sejak v176 pencairan otomatis dicek di server (tidak bisa dobel antar HP) dan pencairan manual menandai transaksinya sudah cair.</p>'
 );
+G('titipan', 'Pelanggan', 'Pelanggan menitip uang dulu, barang diambil belakangan', 'all', 'customers',
+  '<p>Kasus: pelanggan sudah membayar/menitip uang, uangnya sudah dipakai untuk modal, barangnya baru diambil nanti. Uang titipan <b>bukan omzet</b> sampai barangnya diambil, dan merupakan "utang barang" toko ke pelanggan.</p>' +
+  '<h4>1. Catat titipannya</h4><ol><li><b>Pelanggan</b> → buka nama pelanggan → kotak <b>💰 Titipan uang</b> → <b>+ Terima titipan</b>.</li>' +
+  '<li>Isi jumlah. Di <b>Uang masuk ke</b> pilih rekening/laci tempat uang diterima. Kalau uangnya <b>dulu sudah diterima</b> (sudah tercatat atau sudah terpakai untuk modal), pilih <b>⏮ Sudah diterima sebelumnya</b>: saldo akun tidak berubah, hanya titipannya yang dicatat.</li></ol>' +
+  '<h4>2. Saat pelanggan mengambil barang</h4><ol><li><b>Kasir</b> → pilih <b>pelanggan</b> tersebut → masukkan produk → <b>Bayar</b>.</li>' +
+  '<li>Metode <b>Titipan</b> otomatis terisi (maksimal sebesar sisa titipan). Kalau belanjanya lebih besar, kekurangannya dibayar tunai/transfer di baris berikutnya.</li>' +
+  '<li>Simpan. Stok berkurang, omzet & laba tercatat hari ini, <b>saldo rekening/laci tidak bertambah</b> (uangnya sudah diterima dulu), sisa titipan berkurang.</li></ol>' +
+  '<h4>Lainnya</h4><ul><li>Batal beli / uang dikembalikan: owner tekan <b>Kembalikan titipan</b> dan pilih akun sumber uangnya.</li><li>Nota yang dibayar dari titipan dibatalkan → titipan otomatis kembali.</li>' +
+  '<li>Total titipan semua pelanggan tampil sebagai pengurang di <b>Modal bersih</b> dan di Laba bersih bagian C, karena itu barang yang masih harus diserahkan.</li></ul>'
+);
 G('qris', 'Uang', 'Alur QRIS sampai dana masuk rekening', 'boss', 'finance',
   '<p>Pembayaran QRIS masuk ke akun <b>QRIS (belum cair)</b> dulu, jadi saldo bank di aplikasi tidak bertambah sebelum uangnya benar-benar masuk.</p><ol>' +
   '<li>Saat dana cair (biasanya H+1, satu transaksi gabungan di mutasi), buka <b>Keuangan → Ringkasan → Catat pencairan</b> pada kartu QRIS.</li>' +

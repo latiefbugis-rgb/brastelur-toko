@@ -209,16 +209,20 @@ ACT.posPay = function () {
   var c = L.calcSale(posDraft());
   if (!c.items.length) return;
   if (!accs().length) return toast('Buat dulu akun kas/rekening di menu Keuangan', true);
-  POS.pays = [{ m: 'tunai', acc: accFor('tunai'), amt: c.total }];
+  var cu = DB.get('customers', POS.custId), dep = cu ? nz(cu.dep) : 0;
+  POS.pays = dep > 0.5 ? [{ m: 'titipan', acc: CD_ACC, amt: Math.min(dep, c.toPay) }].concat(c.toPay > dep ? [{ m: 'tunai', acc: accFor('tunai'), amt: r2(c.toPay - dep) }] : []) : [{ m: 'tunai', acc: accFor('tunai'), amt: c.total }];
   posPayModal();
 };
+// metode bayar: tambah "Titipan" kalau pelanggan yang dipilih punya saldo titipan
+function posPayMethods() { var cu = DB.get('customers', POS.custId), dep = cu ? nz(cu.dep) : 0; return dep > 0.5 || POS.pays.some(function (x) { return x.m === 'titipan'; }) ? PAY_METHODS.concat([{ v: 'titipan', l: 'Titipan (sisa ' + rp(dep) + ')' }]) : PAY_METHODS; }
 function posPayModal() {
   var c = L.calcSale(posDraft());
   var h = '<div class="tot" style="text-align:center;font-size:32px">' + rp(c.toPay) + '</div>' +
     (c.extraIn || c.ongTempo ? '<div class="mu" style="text-align:center">Barang ' + rp(c.goods) + (c.ongkir ? ' + ongkir ' + rp(c.ongkir) + (c.ongTempo ? ' (ikut tagihan tempo)' : '') : '') + (c.tunaiOut ? ' + uang tunai untuk pelanggan ' + rp(c.tunaiOut) : '') + '</div>' : '') +
+    (function () { var cu = DB.get('customers', POS.custId); return cu && nz(cu.dep) > 0.5 ? '<div class="alert" style="margin-top:8px;font-size:13px">💰 ' + esc(cu.name) + ' punya <b>titipan ' + rp(cu.dep) + '</b> (uang sudah diterima sebelumnya). Pilih metode <b>Titipan</b> untuk memakainya: saldo rekening/laci tidak bertambah lagi.</div>' : ''; })() +
     '<div class="pays" style="margin-top:12px">';
   POS.pays.forEach(function (x, i) {
-    h += '<div class="pr2"><select data-ch="payRow" data-i="' + i + '" data-k="m">' + opt(PAY_METHODS, x.m) + '</select><select data-ch="payRow" data-i="' + i + '" data-k="acc" title="' + (x.m === 'transfer' ? 'Rekening tujuan transfer' : 'Masuk ke akun') + '">' + opt(accsFor(x.m).map(function (a) { return { v: a.id, l: a.name }; }), (accsFor(x.m).some(function (a) { return a.id === x.acc; }) ? x.acc : (x.acc = accFor(x.m)))) + '</select>' +
+    h += '<div class="pr2"><select data-ch="payRow" data-i="' + i + '" data-k="m">' + opt(posPayMethods(), x.m) + '</select><select data-ch="payRow" data-i="' + i + '" data-k="acc" title="' + (x.m === 'transfer' ? 'Rekening tujuan transfer' : 'Masuk ke akun') + '">' + opt(accsFor(x.m).map(function (a) { return { v: a.id, l: a.name }; }), (accsFor(x.m).some(function (a) { return a.id === x.acc; }) ? x.acc : (x.acc = accFor(x.m)))) + '</select>' +
       '<input type="number" step="any" min="0" value="' + (x.amt || '') + '" data-in="payRow" data-i="' + i + '" data-k="amt" inputmode="decimal">' +
       (POS.pays.length > 1 ? '<button class="icon" data-act="payDel" data-i="' + i + '">✕</button>' : '<span></span>') + '</div>';
   });
