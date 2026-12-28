@@ -112,7 +112,7 @@ function finLoans(q) {
       '<td data-l="Jatuh tempo">' + (g.due ? '<span class="' + (late ? 'bad' : '') + '">' + fdate(g.due) + (late ? ' (lewat)' : '') + '</span>' : '-') + '</td>' +
       '<td class="row" style="flex-wrap:wrap;gap:4px">' + (g.rest > 0.5 ? '<button class="btn sm" data-act="loanPayP" data-k="' + esc(g.key) + '">Bayar</button>' : '') +
       '<button class="btn sm o" data-act="loanHistP" data-k="' + esc(g.key) + '">Riwayat</button><button class="btn sm o" data-act="loanNew" data-from="' + g.loans[n - 1].id + '">+ Pinjam lagi</button>' +
-      (g.wa ? '<a class="btn sm o" target="_blank" href="' + waLink(g.wa, msg) + '">WA</a>' : '') + '</td></tr>';
+      (g.wa ? '<a class="btn sm o" target="_blank" href="' + waLink(g.wa, msg) + '">WA</a>' : '') + (isBoss() ? '<button class="btn sm o bad" data-act="loanDelP" data-k="' + esc(g.key) + '" title="Hapus semua catatan pinjaman orang ini">🗑 Hapus</button>' : '') + '</td></tr>';
   }
   var th = '<tr><th>Pemberi pinjaman</th><th class="num">Pinjaman</th><th class="num">Dibayar</th><th class="num">Sisa</th><th>Jatuh tempo</th><th></th></tr>';
   h += '<div class="card flat"><h3>Pinjaman berjalan</h3>' + (open.length ? '<div class="tw"><table class="stack">' + th + sortBy(open, function (g) { return g.due || 9e15; }).map(row).join('') + '</table></div>' : '<p class="mu">Tidak ada pinjaman berjalan.</p>') + '</div>';
@@ -221,4 +221,24 @@ ACT.loanHist = function (el) {
   var canVoid = isBoss(), np = l.pays.filter(function (p) { return !p.old; });
   modal('Pinjaman: ' + esc(l.lender), h + (canVoid ? '<div class="row end" style="margin-top:10px"><button class="btn o" id="lhV">Batalkan pinjaman ini (salah input)</button></div>' : ''));
   if (canVoid) $('lhV').onclick = function () { confirmBox('Hapus catatan pinjaman ' + l.lender + ' ' + rp(l.loanAmt) + '?' + (l.acc ? ' Saldo ' + accName(l.acc) + ' dikurangi kembali.' : '') + (np.length ? ' ' + np.length + ' pembayaran (' + rp(-sum(np, function (p) { return p.amt; })) + ') juga dibatalkan dan uangnya kembali ke akun asalnya.' : ''), 'Batalkan', function () { try { L.loanVoid(l).then(function () { closeModal(); toast('Pinjaman dibatalkan'); }); } catch (e) { toast(e.message, true); } }); };
+};
+
+// hapus semua catatan pinjaman satu orang (salah input): tiap pinjaman dibatalkan, saldo akun dikembalikan
+ACT.loanDelP = function (el) {
+  var g = L.loanGroups().filter(function (x) { return x.key === el.dataset.k; })[0]; if (!g) return;
+  var inAcc = {}, outAcc = {};
+  g.loans.forEach(function (l) {
+    if (l.acc && l.amt) inAcc[l.acc] = nz(inAcc[l.acc]) + l.amt;
+    l.pays.forEach(function (p) { if (!p.old && p.acc) outAcc[p.acc] = nz(outAcc[p.acc]) - p.amt; });
+  });
+  var eff = Object.keys(inAcc).map(function (a) { return accName(a) + ' berkurang ' + rp(inAcc[a]); }).concat(Object.keys(outAcc).map(function (a) { return accName(a) + ' bertambah ' + rp(outAcc[a]) + ' (cicilan dikembalikan)'; }));
+  modal('Hapus pinjaman ' + esc(g.name) + '?', '<p>Semua catatan pinjaman dari <b>' + esc(g.name) + '</b> akan dihapus: <b>' + g.loans.length + ' pinjaman</b> (total ' + rp(g.amt) + ') beserta pembayarannya (' + rp(g.paid) + ').</p>' +
+    (eff.length ? '<div class="alert">Saldo akun ikut disesuaikan:<ul style="margin:4px 0 0">' + eff.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' : '<p class="mu">Semua pinjaman ini tercatat sebagai pinjaman lama, jadi saldo akun tidak berubah.</p>') +
+    '<p class="mu">Gunakan hanya kalau datanya salah input. Kalau pinjamannya memang sudah dibayar, pakai <b>Bayar</b> supaya riwayatnya tercatat. Penghapusan tercatat di log aktivitas.</p>' +
+    '<div class="row end"><button class="btn o" data-act="closeModal">Batal</button><button class="btn bad" id="ldGo">Hapus</button></div>');
+  $('ldGo').onclick = function () {
+    var b = this; b.disabled = true;
+    g.loans.reduce(function (pr, l) { return pr.then(function () { var cur = L.loans(true).filter(function (x) { return x.id === l.id; })[0]; return cur ? L.loanVoid(cur) : 0; }); }, Promise.resolve())
+      .then(function () { closeModal(); toast('Pinjaman ' + g.name + ' dihapus'); rerender(); }).catch(function (e) { b.disabled = false; toast(e.message, true); });
+  };
 };
