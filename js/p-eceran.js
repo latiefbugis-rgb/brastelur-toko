@@ -6,18 +6,22 @@ function ecBig(p) { var us = unitsOf(p); return sortBy(us.slice(), function (u) 
 function ecCands() {
   return DB.all('products').filter(function (p) {
     if (p.active === false || p.ecerId || p.bulkOf) return false;
-    var big = ecBig(p); if (!big || nz(big.f) < 5) return false;
-    return unitsOf(p).some(function (u) { return nz(u.f) < nz(big.f) && !u.off; }) && /karung|sak|zak/i.test(big.n);
+    var big = ecBig(p); if (!big || !/karung|sak|zak/i.test(big.n)) return false;
+    var sm = unitsOf(p).filter(function (u) { return nz(u.f) < nz(big.f) && !u.off; });
+    return sm.length && nz(big.f) / Math.min.apply(null, sm.map(function (u) { return nz(u.f) || 1; })) >= 5;
   });
 }
 function ecName(p) { var n = String(p.name).replace(/\s*\d+(?:[.,]\d+)?\s*kg\b/i, '').trim(); return n + ' Eceran'; }
 L.ecSplit = function (pid) {
   var p = prod(pid); if (!p || p.ecerId) throw new Error('Produk tidak valid / sudah dipisah');
   var big = ecBig(p), small = unitsOf(p).filter(function (u) { return nz(u.f) < nz(big.f); });
+  // satuan dasar eceran = kg (kalau ada), isi satuan lain dihitung ulang terhadap kg
+  var eb = small.filter(function (u) { return /^kg$/i.test(u.n); })[0] || sortBy(small.slice(), function (u) { return nz(u.f); })[0];
+  small = [eb].concat(small.filter(function (u) { return u !== eb; })).map(function (u) { return Object.assign({}, u, { f: r2(nz(u.f) / nz(eb.f) * 10000) / 10000 }); });
   var eid = newId(), ops = [];
-  var e = { sku: (p.sku || 'P') + '-E', name: ecName(p), cat: p.cat || '', brand: p.brand || '', desc: 'Eceran dari ' + p.name, baseUnit: p.baseUnit,
-    units: small.map(function (u) { return Object.assign({}, u, { off: false }); }), saleUnit: small.some(function (u) { return u.n === p.saleUnit; }) && p.saleUnit !== big.n ? p.saleUnit : small[0].n, buyUnit: small[0].n,
-    minStock: 0, maxAge: p.maxAge || 0, location: p.location || '', icon: p.icon || '', photo: p.photo || '', active: true, stock: 0, cost: nz(p.cost), soldQty: 0, created: Date.now(), updated: Date.now(), bulkOf: p.id };
+  var e = { sku: (p.sku || 'P') + '-E', name: ecName(p), cat: p.cat || '', brand: p.brand || '', desc: 'Eceran dari ' + p.name,
+    units: small.map(function (u) { return Object.assign({}, u, { off: false }); }), baseUnit: eb.n, saleUnit: small.some(function (u) { return u.n === p.saleUnit; }) && p.saleUnit !== big.n ? p.saleUnit : small[0].n, buyUnit: small[0].n,
+    minStock: 0, maxAge: p.maxAge || 0, location: p.location || '', icon: p.icon || '', photo: p.photo || '', active: true, stock: 0, cost: r2(nz(p.cost) * nz(eb.f)), soldQty: 0, created: Date.now(), updated: Date.now(), bulkOf: p.id };
   ops.push({ t: 'set', c: 'products', id: eid, d: e });
   // produk karung: satuan kecil disembunyikan dari kasir (satuan dasar tetap ada supaya stok & riwayat tidak berubah)
   var nu = unitsOf(p).map(function (u, i) { return u.n === big.n ? u : i === 0 ? Object.assign({}, u, { off: true }) : null; }).filter(Boolean);
@@ -25,17 +29,27 @@ L.ecSplit = function (pid) {
   L.audit(ops, 'Pisahkan eceran', p.name, '→ ' + e.name);
   return DB.commit(ops).then(function () {
     // sisa karung yang sudah terbuka (bukan kelipatan 1 karung) dipindah ke produk eceran
-    var st = nz(prod(p.id).stock), rem = r2(st - Math.floor(st / big.f + 1e-9) * big.f);
-    return rem > 0.01 ? L.repack({ src: p.id, qty: rem, outs: [{ pid: eid, qty: rem, size: 1 }], note: 'Sisa karung terbuka saat dipisah' }) : 0;
+    var st = nz(prod(p.id).stock), rem = r2(st - Math.floor(st / big.f + 1e-6) * big.f), eq = r2(rem / nz(big.f) * ecPer(prod(p.id), prod(eid)));
+    return rem > 1e-6 && eq > 0.01 ? L.repack({ src: p.id, qty: rem, outs: [{ pid: eid, qty: eq, size: rem / eq }], note: 'Sisa karung terbuka saat dipisah' }) : 0;
   }).then(function () { return eid; });
 };
+// isi 1 karung dalam satuan dasar produk eceran (misal 25 kg). Satuan dasar produk karung bisa berbeda (kg atau karung).
+function ecPer(p, e) {
+  var big = ecBig(p), eb = baseUnit(e), su = unitsOf(p).filter(function (u) { return u.n.toLowerCase() === String(eb).toLowerCase(); })[0];
+  if (su && nz(su.f) > 0) return r2(nz(big.f) / nz(su.f));
+  var kg = typeof prodKg === 'function' ? prodKg(p) : 0; // dari nama, misal "25 kg"
+  if (kg && /^kg$/i.test(eb)) return kg;
+  var eu = unitsOf(e).filter(function (u) { return /^kg$/i.test(u.n); })[0];
+  return kg && eu ? r2(kg / nz(eu.f)) : nz(big.f);
+}
 // buka N karung → stok eceran bertambah (modal ikut pindah, tanpa biaya)
 L.ecOpen = function (pid, n) {
   var p = prod(pid), e = p && prod(p.ecerId); n = nz(n); if (!p || !e) throw new Error('Produk belum dipisah');
   if (n <= 0) throw new Error('Isi jumlah karung');
-  var big = ecBig(p), qty = r2(n * big.f);
-  if (nz(p.stock) + 1e-9 < qty) throw new Error('Stok ' + p.name + ' hanya ' + fmtQty(p, p.stock));
-  return L.repack({ src: p.id, qty: qty, outs: [{ pid: e.id, qty: qty, size: 1 }], note: 'Buka ' + num(n) + ' ' + big.n });
+  var big = ecBig(p), qty = r2(n * big.f), per = ecPer(p, e), eq = r2(n * per);
+  if (nz(p.stock) + 1e-9 < qty) throw new Error('Stok ' + p.name + ' hanya ' + fmtQty(p, p.stock) + '. Kalau di toko karungnya ada, perbaiki dulu stoknya (Persediaan → Stok opname / ± Sesuaikan).');
+  if (!(per > 0)) throw new Error('Isi per karung belum diketahui. Isi satuan kg di produk karung (misal karung = 25 kg).');
+  return L.repack({ src: p.id, qty: qty, outs: [{ pid: e.id, qty: eq, size: qty / eq }], note: 'Buka ' + num(n) + ' ' + big.n + ' (' + num(eq) + ' ' + baseUnit(e) + ')' });
 };
 ACT.ecSplitList = function () {
   var c = ecCands();
@@ -61,7 +75,7 @@ ACT.ecOpen = function (el) {
     fld('Produk karung', '<select id="eoP">' + opt(pairs.map(function (p) { var e = prod(p.ecerId); return { v: p.id, l: p.name + ' · stok ' + fmtQty(p, p.stock) + ' · eceran ' + fmtQty(e, e.stock) }; }), pick) + '</select>') +
     fld('Jumlah karung dibuka', '<input type="number" min="1" step="1" id="eoN" value="1">') + '</div><div id="eoI" class="mu"></div>' +
     '<div class="row end"><button class="btn" id="eoGo">Buka karung</button></div>');
-  var info = function () { var p = prod($('eoP').value), e = prod(p.ecerId), big = ecBig(p), q = nz($('eoN').value) * big.f; $('eoI').innerHTML = esc(p.name) + ' −' + esc(fmtQty(p, q)) + ' → ' + esc(e.name) + ' +' + esc(fmtQty(e, q)); };
+  var info = function () { var p = prod($('eoP').value), e = prod(p.ecerId), big = ecBig(p), n = nz($('eoN').value), q = n * big.f, eq = n * ecPer(p, e); $('eoI').innerHTML = esc(p.name) + ' −' + esc(fmtQty(p, q)) + ' → ' + esc(e.name) + ' +' + esc(num(eq) + ' ' + baseUnit(e)) + (nz(p.stock) + 1e-9 < q ? '<div class="bad">Stok ' + esc(p.name) + ' di aplikasi ' + esc(fmtQty(p, p.stock)) + ', tidak cukup.</div>' : ''); };
   $('eoP').onchange = info; $('eoN').oninput = info; info();
   $('eoGo').onclick = function () { var b = this; b.disabled = true; try { L.ecOpen($('eoP').value, $('eoN').value).then(function () { closeModal(); toast('Karung dibuka'); rerender(); }).catch(function (e) { b.disabled = false; toast(e.message, true); }); } catch (e) { b.disabled = false; toast(e.message, true); } };
 };
