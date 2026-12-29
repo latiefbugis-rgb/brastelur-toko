@@ -14,7 +14,7 @@ function finSummary(q) {
   var A = accs(), cap = L.capital(), cost = canCost();
   var h = depOldCard() + qrisOverCard() + '<div class="grid g4" style="margin-bottom:14px">' + A.map(function (a) {
     return '<div class="stat"><div class="k"><a href="' + link('finance', { tab: 'kas', acc: a.id }) + '" style="color:inherit">' + esc(a.name) + '</a> <span class="tag' + (isPending(a) ? ' warn' : '') + '">' + esc({ laci: 'Laci', kas: 'Kas', bank: 'Bank', ewallet: 'E-wallet', tertunda: 'Belum cair' }[a.type] || a.type) + '</span></div><div class="v ' + (a.balance < 0 ? 'bad' : '') + '">' + rp(a.balance) + '</div>' +
-      (a.reconAt ? '<div class="s">dicocokkan ' + fdate(a.reconAt) + '</div>' : '') + (isPending(a) ? '<div class="s">belum masuk rekening' + (a.lastSettle ? ' · cair terakhir ' + fdt(a.lastSettle) : '') + '</div>' + (a.settleTo && (a.settleMode === 'jadwal' || a.settleMode === 'realtime') ? '<div class="s ok">⚡ Otomatis ke ' + esc(accName(a.settleTo)) + (a.settleMode === 'realtime' ? ' (real-time)' : ' · berikutnya ' + fdt(L.qrisNext(a))) + '</div>' : '') : '')
+      (a.reconAt ? '<div class="s">dicocokkan ' + fdate(a.reconAt) + '</div>' : '') + (isPending(a) ? '<div class="s">belum masuk rekening' + (a.lastSettle ? ' · cair terakhir ' + fdt(a.lastSettle) : '') + '</div>' + (a.settleTo && (a.settleMode === 'jadwal' || a.settleMode === 'realtime') ? '<div class="s ok">⚡ Otomatis ke ' + esc(accName(a.settleTo)) + (a.settleMode === 'realtime' ? ' (real-time)' : ' · berikutnya ' + fdt(L.qrisNext(a))) + '</div>' + qrisSplit(a) : '') : '')
       + (isPending(a) && a.balance > 0 ? '<button class="btn sm" style="margin-top:6px" data-act="accSettle" data-id="' + a.id + '">Catat pencairan</button>' : '') + '<div class="s"><a href="' + link('finance', { tab: 'kas', acc: a.id }) + '">Riwayat →</a></div></div>';
   }).join('') + (cap.transit ? '<div class="stat"><div class="k">💵 Setoran kasir belum diterima</div><div class="v">' + rp(cap.transit) + '</div><div class="s">sudah keluar dari laci, belum masuk Kas Owner</div></div>' : '') + '<div class="stat" style="border-top-color:var(--gold)"><div class="k">Total uang siap pakai</div><div class="v">' + rp(cap.cash) + '</div>' + (cap.pending ? '<div class="s">+ ' + rp(cap.pending) + ' belum cair</div>' : '') + '</div></div>';
   if (!A.length) h += '<div class="alert">Belum ada akun. Buat di tab "Akun & rekonsiliasi" (misal: Laci Kasir, Kas Owner, BCA, BRI, QRIS).</div>';
@@ -637,3 +637,10 @@ ACT.qrisFix = function (el) {
   modal('Periksa pencairan · ' + a.name, h);
   $('qfGo').onclick = function () { var b = this; b.disabled = true; try { L.qrisFixOver(a, $('qfA').value, '', $('qfF').value).then(function () { closeModal(); toast('Pencairan dobel diperbaiki'); rerender(); }).catch(function (e) { b.disabled = false; toast(e.message, true); }); } catch (e) { b.disabled = false; toast(e.message, true); } };
 };
+
+// rincian saldo akun QRIS otomatis: yang menunggu jadwal vs sisa yang tidak ikut otomatis
+function qrisSplit(a) {
+  var pend = r2(sum(L.qrisPending(a), function (x) { return x.amt; })), resid = r2(nz(a.balance) - pend);
+  if (resid <= 0.5) return pend > 0.5 ? '<div class="s">menunggu jadwal: <b>' + rp(pend) + '</b></div>' : '';
+  return '<div class="s">menunggu jadwal: <b>' + rp(pend) + '</b></div><div class="s bad">⚠️ <b>' + rp(resid) + '</b> tidak ikut cair otomatis (saldo dari sebelum otomatis aktif, koreksi/cocokkan saldo, atau setoran manual). Tekan <b>Catat pencairan</b> sesuai mutasi bank.</div>';
+}
