@@ -160,6 +160,7 @@ function puForm(fromPO) {
   var hist = past && PU.hist, base = past ? fromDk(PU.date) : Date.now();
   h += '<h3 style="margin-top:14px">' + (hist ? 'Pembayaran yang sudah dilakukan sebelumnya' : 'Pembayaran (saat barang diterima)') + '</h3><div class="fr">' + fld(hist ? 'Sudah dibayar (Rp)' : 'Dibayar sekarang', '<input type="number" step="any" id="puPay" value="' + (PU.payAmt || '') + '" data-ch="puChange" placeholder="0 = tempo penuh">') +
     (hist ? '<input type="hidden" id="puAcc" value="' + esc(PU.payAcc || '') + '">' : fld('Dari akun', '<select id="puAcc" data-ch="puChange">' + opt(payAccOpts(PU.supId), PU.payAcc) + '</select>' + (nz((DB.get('suppliers', PU.supId) || {}).dp) > 0 ? '<div class="mu" style="font-size:12px">💰 Supplier ini punya uang muka ' + rp(DB.get('suppliers', PU.supId).dp) + (PU.payAcc === DP_ACC ? '. Pembayaran otomatis <b>dipotong dari uang muka</b>.' : '. Pilih <b>Potong uang muka</b> dan isi Dibayar sekarang.') + '</div>' : ''))) +
+    (hist ? '' : fld('Biaya admin / transfer (opsional)', '<input type="number" step="any" id="puFee" value="' + (PU.payFee || '') + '" placeholder="misal 6500">' + '<div class="mu" style="font-size:12px">Dipotong dari akun yang sama, dicatat sebagai pengeluaran operasional (Biaya admin & MDR), tidak mengurangi utang.</div>')) +
     fld('Jatuh tempo sisa', '<input type="date" id="puDue" value="' + esc(PU.dueDate || dk(base + nz(sup && sup.terms || 14) * DAY)) + '">') + '</div>' +
     '<div class="row"><button class="btn o sm" data-act="puPayFull">Lunas sekarang</button><span class="mu">Sisa ' + rp(Math.max(0, c.total - nz(PU.payAmt))) + (nz(PU.payAmt) && nz(PU.payAmt) < c.total ? ' → dicatat sebagai utang (bisa dicicil)' : '') + '</span></div>';
   h += fld('Catatan', '<input id="puNote" value="' + esc(PU.note) + '">');
@@ -184,7 +185,7 @@ function puRead() {
   PU._prev = PU.items.map(function (x) { return { pid: x.pid, unit: x.unit }; });
   PU.extra = { ongkir: nz($('puOng').value), bongkar: nz($('puBon').value), lain: nz($('puLain').value) };
   if ($('puDate')) { PU.date = $('puDate').value; PU.hist = !!($('puHist') && $('puHist').checked); }
-  PU.disc = nz($('puDisc').value); PU.payAmt = nz($('puPay').value); PU.payAcc = $('puAcc').value; if (PU._dpAuto && (PU.payAcc !== DP_ACC || PU.payAmt !== PU._dpAmt)) PU._dpAuto = false; PU.dueDate = $('puDue').value; PU.note = $('puNote').value;
+  PU.disc = nz($('puDisc').value); PU.payAmt = nz($('puPay').value); PU.payAcc = $('puAcc').value; PU.payFee = $('puFee') ? nz($('puFee').value) : 0; if (PU._dpAuto && (PU.payAcc !== DP_ACC || PU.payAmt !== PU._dpAmt)) PU._dpAuto = false; PU.dueDate = $('puDue').value; PU.note = $('puNote').value;
 }
 ACT.puChange = function () { puRead(); puForm(); };
 ACT.puAdd = function () { puRead(); PU.items.push({ pid: '', unit: '', qty: '', price: '', exp: '' }); puForm(); };
@@ -203,7 +204,7 @@ ACT.puReceive = function () {
   puRead(); var d = puDraft();
   if (d.items.some(function (i) { return !nz(i.price); }) && !PU._zeroOk) { PU._zeroOk = true; return toast('Ada barang dengan harga 0. Klik "Barang diterima" sekali lagi kalau memang benar.', true); }
   try {
-    var dk0 = PU._dk; L.receivePurchase(d, PU.id, { acc: PU.payAcc, amt: PU.payAmt }).then(function (id) { puDropDraft(dk0); closeModal(); toast(d.hist ? 'Pembelian lama tercatat. Utang supplier: ' + rp(nz((DB.get('purchases', id) || {}).due)) : 'Barang diterima. Stok & HPP diperbarui.'); go(link('purchases', { tab: 'list' })); setTimeout(function () { puReport(id, 'terima'); }, 80); })
+    var dk0 = PU._dk; L.receivePurchase(d, PU.id, { acc: PU.payAcc, amt: PU.payAmt, fee: PU.payFee }).then(function (id) { puDropDraft(dk0); closeModal(); toast(d.hist ? 'Pembelian lama tercatat. Utang supplier: ' + rp(nz((DB.get('purchases', id) || {}).due)) : 'Barang diterima. Stok & HPP diperbarui.'); go(link('purchases', { tab: 'list' })); setTimeout(function () { puReport(id, 'terima'); }, 80); })
       .catch(function (e) { toast(e.message, true); });
   } catch (e) { toast(e.message, true); }
 };

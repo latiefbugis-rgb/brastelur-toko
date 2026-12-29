@@ -529,6 +529,8 @@ L.receivePurchase = function (d, id, pay) {
   if (paid > 0 && hist) pays.push({ date: now, acc: '', amt: paid, hist: true }); // sudah dibayar sebelum pakai aplikasi: saldo sekarang tidak berubah
   else if (paid > 0 && pay.acc === DP_ACC) { pays.push({ date: now, acc: DP_ACC, amt: paid }); L.dpLog(ops, sup.id, -paid, id, no, 'Dipotong untuk ' + no); }
   else if (paid > 0) { pays.push({ date: now, acc: pay.acc, amt: paid }); L.cash(ops, pay.acc, -paid, 'beli', id, no, sup.name); }
+  var fee = !hist && pay && pay.acc && pay.acc !== DP_ACC ? r2(nz(pay.fee)) : 0;
+  if (fee > 0) L.cash(ops, pay.acc, -fee, 'biaya', id, no, 'Biaya transfer bayar ' + sup.name, { cat: 'Biaya admin & MDR' });
   var due = r2(c.total - paid), dueDate = due > 0 ? (d.dueDate || now + nz(sup.terms || 14) * DAY) : 0;
   ops.push({ t: 'set', c: 'purchases', id: id, d: { no: no, poNo: old && old.status === 'po' ? old.no : '', date: old ? old.date : now, recvDate: now, supId: sup.id, supName: sup.name, status: 'diterima', items: c.items, subtotal: c.subtotal, extra: d.extra || {}, disc: c.disc, total: c.total, paid: paid, due: due, dueDate: dueDate, pays: pays, note: d.note || '', by: ME.email, byName: ME.name, branch: branch(), returned: 0, photo: d.photo || '', srcType: sup.type === 'warga' ? 'warga' : 'supplier', hist: hist, verified: d.verified != null ? !!d.verified : isBoss() } });
   if (due > 0) ops.push({ t: 'upd', c: 'suppliers', id: sup.id, d: { due: DB.inc(due) } });
