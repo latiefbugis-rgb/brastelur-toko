@@ -74,6 +74,7 @@ ACT.custView = function (el) {
   h += '<div class="grid g2"><div><h3>Kebiasaan belanja</h3><table><tr><td>Biasanya belanja tiap</td><td>' + custInterval(c) + ' hari</td></tr><tr><td>Hari favorit</td><td>' + esc(top(dc)) + '</td></tr><tr><td>Lewat</td><td>' + esc(top(ch)) + '</td></tr><tr><td>Metode bayar</td><td>' + esc(top(pm)) + '</td></tr>' +
     '<tr><td>Pertama beli</td><td>' + fdate(c.firstBuy) + '</td></tr><tr><td>Terakhir beli</td><td>' + fdate(c.lastBuy) + '</td></tr></table>' + (c.notes ? '<p><b>Catatan preferensi:</b> ' + esc(c.notes) + '</p>' : '') + '</div>' +
     '<div><h3>Produk yang sering dibeli</h3><table>' + fav.slice(0, 8).map(function (f) { var p = prod(f.pid); return '<tr><td>' + esc(f.name) + '</td><td class="num">' + f.n + 'x</td><td class="num">' + esc(fmtQty(p, f.qty)) + '</td></tr>'; }).join('') + '</table>' + (fav.length ? '' : '<p class="mu">Belum ada.</p>') + '</div></div>';
+  if (c.noTempo) h += '<div class="alert bad" style="margin:8px 0">⛔ Pelanggan ini <b>tidak boleh tempo</b> (pernah tidak membayar).' + (isBoss() ? ' <button class="btn o sm" data-act="custTempoOk" data-id="' + c.id + '">Izinkan tempo lagi</button>' : '') + '</div>';
   h += custDepBox(c);
   if (arPayGroups(c.id).length) h += '<h3 style="margin-top:12px">Riwayat pembayaran utang</h3>' + arPayHist(c.id, 20);
   var sp = c.special || {};
@@ -210,3 +211,5 @@ ACT.cdOut = function (el) {
     '<div class="row end"><button class="btn" id="cdGo">Simpan</button></div>');
   $('cdGo').onclick = function () { try { L.custDepRefund(c.id, $('cdC').value, $('cdA').value, $('cdN').value).then(function () { closeModal(); toast('Titipan dikembalikan'); ACT.custView({ dataset: { id: c.id } }); }); } catch (e) { toast(e.message, true); } };
 };
+
+ACT.custTempoOk = function (el) { DB.commit([{ t: 'upd', c: 'customers', id: el.dataset.id, d: { noTempo: false } }]).then(function () { toast('Tempo diizinkan lagi'); ACT.custView({ dataset: { id: el.dataset.id } }); }); };

@@ -714,6 +714,13 @@ G('cek-stok-karyawan', 'Barang', 'Cek stok & rencana pesan untuk karyawan', 'all
   '<li><b>🔥 Laku & stok</b>: produk paling laku, stok, dan batas aman untuk beberapa hari ke depan.</li><li><b>📋 Rencana pesan</b>: pilih supplier → saran jumlah pesan → <b>Salin</b> / <b>Kirim ke WA supplier</b>. Membuat Purchase Order tetap hanya owner/manager.</li></ul>' +
   '<p class="mu">Owner bisa menonaktifkan menu ini di <b>Pengaturan → Kasir → Cek stok & rencana pesan untuk karyawan</b>.</p>'
 );
+G('piutang-laba', 'Pelanggan', 'Penjualan tempo dihitung saat dibayar & piutang tak tertagih', 'boss', 'pos',
+  '<h4>Kapan penjualan tempo masuk laporan?</h4><p>Bawaannya: <b>saat dibayar</b>. Nota tempo tidak menambah omzet, modal (HPP), dan laba di hari nota. Saat pelanggan membayar (sebagian atau lunas), omzet, HPP, dan laba nota itu masuk ke laporan hari pembayaran, sebanding dengan jumlah yang dibayar. Contoh: nota Rp400.000 (modal Rp360.000) dibayar Rp100.000 hari ini → hari ini omzet +Rp100.000, HPP +Rp90.000, laba +Rp10.000.</p>' +
+  '<p>Yang berlaku: Ringkasan Keuangan, Laba bersih (harian/bulanan), dan Tutup buku. Laporan produk & rekap penjualan tetap menghitung barang yang keluar per tanggal nota (untuk stok dan pemesanan). Stok tetap berkurang di hari nota. Bisa diubah di <b>Pengaturan → Kasir → Penjualan tempo (piutang) di laporan laba</b>.</p>' +
+  '<h4>Pelanggan tidak membayar / kabur</h4><ol><li><b>Kasir → Piutang pelanggan</b> → kartu pelanggan → <b>🚫 Tak tertagih</b> (owner/manager).</li><li>Centang nota yang tidak akan dibayar, isi alasan, biarkan centang <b>Jangan beri tempo lagi</b> → <b>Hapus piutang</b>.</li></ol>' +
+  '<p>Hasilnya: piutang hilang dari daftar, <b>modal barangnya</b> dicatat sebagai pengeluaran <b>Piutang tak tertagih</b> hari ini (karena omzetnya memang belum pernah dihitung), saldo kas tidak berubah. Kasir tidak bisa lagi memberi tempo ke pelanggan itu.</p>' +
+  '<p>Pelanggan ternyata bayar? Di daftar <b>🚫 Piutang tak tertagih</b> tekan <b>Pulihkan</b>, lalu terima pembayarannya seperti biasa. Izin tempo bisa dibuka lagi di halaman pelanggan.</p>'
+);
 G('titipan', 'Pelanggan', 'Pelanggan menitip uang dulu, barang diambil belakangan', 'all', 'customers',
   '<p>Kasus: pelanggan sudah membayar/menitip uang, uangnya sudah dipakai untuk modal, barangnya baru diambil nanti. Uang titipan <b>bukan omzet</b> sampai barangnya diambil, dan merupakan "utang barang" toko ke pelanggan.</p>' +
   '<h4>1. Catat titipannya</h4><ol><li><b>Pelanggan</b> → buka nama pelanggan → kotak <b>💰 Titipan uang</b> → <b>+ Terima titipan</b>.</li>' +

@@ -475,14 +475,14 @@ function posReceivables() {
     var g = sortBy(groups[k], function (x) { return x.date; }), c = DB.get('customers', k), tot = sum(g, function (x) { return x.due; }), late = g.some(function (x) { return x.dueDate && x.dueDate < now; });
     h += '<div class="card"><div class="row"><div style="flex:1"><b>' + esc(c ? c.name : g[0].custName || 'Tanpa nama') + '</b> ' + (late ? '<span class="tag bad">lewat jatuh tempo</span>' : '') +
       '<div class="mu">' + esc(c && c.wa ? c.wa : 'nomor WA belum ada') + (c && c.remindedAt ? ' · terakhir diingatkan ' + fdt(c.remindedAt) : '') + '</div></div><b style="font-size:18px">' + rp(tot) + '</b>' + arWaBtn(k) + '</div>' +
-      (c ? '<div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn sm" data-act="arPayAll" data-id="' + c.id + '">💰 Terima bayar sekaligus</button><button class="btn o sm" data-act="arStmt" data-id="' + c.id + '">📄 Laporan piutang</button></div>' : '') +
+      (c ? '<div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn sm" data-act="arPayAll" data-id="' + c.id + '">💰 Terima bayar sekaligus</button><button class="btn o sm" data-act="arStmt" data-id="' + c.id + '">📄 Laporan piutang</button>' + (isBoss() ? '<button class="btn o sm bad" data-act="arWo" data-id="' + c.id + '">🚫 Tak tertagih</button>' : '') + '</div>' : '') +
       '<div class="tw"><table style="margin-top:8px"><tr><th>No</th><th>Tanggal</th><th>Jatuh tempo</th><th class="num">Total</th><th class="num">Sisa</th><th></th></tr>' + g.map(function (x) {
         var l = x.dueDate && x.dueDate < now;
         return '<tr><td><a href="#" data-act="saleView" data-id="' + x.id + '">' + esc(x.no) + '</a></td><td>' + fdate(x.date) + '</td><td class="' + (l ? 'bad' : '') + '">' + fdate(x.dueDate) + (l ? ' (lewat)' : '') + '</td><td class="num">' + rp(x.total) + '</td><td class="num"><b>' + rp(x.due) + '</b></td><td><button class="btn sm" data-act="arPay" data-id="' + x.id + '">Terima bayar</button></td></tr>';
       }).join('') + '</table></div></div>';
   });
   if (!keys.length) h += '<div class="card">' + empty('Tidak ada piutang') + '</div>';
-  return h + '<div class="mu">Total piutang: <b>' + rp(sum(list, function (x) { return x.due; })) + '</b></div><div class="card flat" style="margin-top:12px"><h3>Riwayat pembayaran piutang</h3>' + arPayHist('', 30) + '</div>';
+  return h + '<div class="mu">Total piutang: <b>' + rp(sum(list, function (x) { return x.due; })) + '</b></div><div class="card flat" style="margin-top:12px"><h3>Riwayat pembayaran piutang</h3>' + arPayHist('', 30) + '</div>' + arWoList();
 }
 ACT.saleView = function (el) { saleDetail(el.dataset.id); };
 ACT.histItemDel = function (el) {
@@ -672,4 +672,26 @@ ACT.arGrp = function (el) {
     '<div class="row end" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn o" id="agCopy">📋 Salin bukti</button>' + (c && c.wa ? '<a class="btn g" target="_blank" rel="noopener" href="' + esc(waLink(c.wa, txt)) + '">💬 Kirim bukti ke ' + esc(c.name) + '</a>' : '') + '<button class="btn o" id="agSh">Bagikan…</button></div>');
   $('agCopy').onclick = function () { navigator.clipboard.writeText(txt).then(function () { toast('Bukti disalin'); }); };
   $('agSh').onclick = function () { waShare(txt); };
+};
+
+/* ---------- piutang tak tertagih ---------- */
+function arWoList() {
+  var l = sortBy(DB.all('sales').filter(function (s) { return nz(s.woAmt) > 0; }), function (s) { return s.woAt; }, true); if (!l.length) return '';
+  return '<div class="card flat" style="margin-top:12px"><h3>🚫 Piutang tak tertagih (dihapus)</h3><div class="tw"><table class="stack"><tr><th>Pelanggan</th><th>Nota</th><th>Dihapus</th><th class="num">Sisa dihapus</th><th class="num">Dicatat rugi</th><th></th></tr>' + l.map(function (s) {
+    return '<tr><td class="stH"><b>' + esc(s.custName || '-') + '</b><div class="mu">' + esc(s.woWhy || '') + '</div></td><td data-l="Nota"><a href="#" data-act="saleView" data-id="' + s.id + '">' + esc(s.no) + '</a> <span class="mu">' + fdate(s.date) + '</span></td><td data-l="Dihapus">' + fdate(s.woAt) + '</td><td class="num" data-l="Sisa dihapus">' + rp(s.woAmt) + '</td><td class="num bad" data-l="Dicatat rugi">' + rp(s.woLoss) + '</td><td>' + (isBoss() ? '<button class="btn o sm" data-act="arWoBack" data-id="' + s.id + '">Pulihkan</button>' : '') + '</td></tr>';
+  }).join('') + '</table></div><p class="mu" style="font-size:12px"><b>Pulihkan</b> kalau pelanggannya ternyata membayar: piutang kembali muncul, lalu terima pembayarannya seperti biasa.</p></div>';
+}
+ACT.arWo = function (el) {
+  var c = DB.get('customers', el.dataset.id), list = sortBy(L.receivables().filter(function (x) { return x.custId === c.id; }), function (x) { return x.date; }), cb = S().arCashBasis !== false;
+  modal('Piutang tak tertagih · ' + esc(c.name), '<p>Untuk pelanggan yang <b>tidak akan membayar</b> (kabur, tidak bisa dihubungi). Sisa piutang dihapus dari daftar dan kerugiannya dicatat.</p>' +
+    '<div class="tw" style="max-height:40vh;overflow:auto"><table class="stack"><tr><th><input type="checkbox" id="woAll" checked></th><th>Nota</th><th class="num">Sisa</th><th class="num">Rugi</th></tr>' + list.map(function (s) { var l = cb ? nz(s.hpp) * s.due / Math.max(1, nz(s.total)) : s.due; return '<tr><td><input type="checkbox" class="woC" value="' + s.id + '" checked></td><td class="stH">' + esc(s.no) + ' <span class="mu">' + fdate(s.date) + '</span></td><td class="num" data-l="Sisa">' + rp(s.due) + '</td><td class="num bad" data-l="Rugi">' + rp(l) + '</td></tr>'; }).join('') + '</table></div>' +
+    '<div class="alert" style="margin:8px 0;font-size:13px">' + (cb ? 'Penjualan tempo dihitung saat dibayar, jadi omzet nota ini memang belum pernah masuk laporan. Yang dicatat rugi hanya <b>modal barangnya</b> (barang sudah keluar, uang tidak kembali).' : 'Sisa piutang dicatat sebagai rugi.') + ' Masuk ke pengeluaran kategori <b>Piutang tak tertagih</b> hari ini. Saldo kas/rekening tidak berubah.</div>' +
+    fld('Alasan', '<input id="woW" placeholder="misal: pindah tanpa kabar, nomor tidak aktif">') + '<label class="row" style="gap:6px"><input type="checkbox" id="woNT" checked> Jangan beri tempo lagi untuk pelanggan ini</label>' +
+    '<div class="row end"><button class="btn o" data-act="closeModal">Batal</button><button class="btn r" id="woGo">Hapus piutang</button></div>');
+  $('woAll').onchange = function () { var v = this.checked; document.querySelectorAll('.woC').forEach(function (x) { x.checked = v; }); };
+  $('woGo').onclick = function () { var ids = [].slice.call(document.querySelectorAll('.woC:checked')).map(function (x) { return x.value; }); try { L.arWriteOff(ids, $('woW').value.trim(), $('woNT').checked).then(function () { closeModal(); toast('Piutang dihapus sebagai tak tertagih'); rerender(); }); } catch (e) { toast(e.message, true); } };
+};
+ACT.arWoBack = function (el) {
+  var s = DB.get('sales', el.dataset.id);
+  confirmBox('Pulihkan piutang ' + (s.custName || '') + ' ' + s.no + ' ' + rp(s.woAmt) + '? Piutang muncul lagi dan catatan rugi dibatalkan (hari ini).', 'Pulihkan', function () { try { L.arWriteBack(s.id).then(function () { toast('Piutang dipulihkan'); rerender(); }); } catch (e) { toast(e.message, true); } });
 };

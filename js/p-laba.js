@@ -36,7 +36,7 @@ function rpLaba(q, pr) {
   // A. perhitungan laba
   var cats = Object.keys(sm.expCats).filter(function (k) { return k !== 'Komisi' && sm.expCats[k]; }).sort(function (a, b) { return sm.expCats[b] - sm.expCats[a]; });
   h += '<div class="card"><h3 style="margin-top:0">A. Dari penjualan sampai laba bersih</h3><div class="tw"><table>' +
-    lbRow('Omzet (penjualan bersih)', sm.omzet, { hint: sm.count + ' nota' + (sm.ret ? ' · sudah dikurangi retur ' + rp(sm.ret) : '') }) +
+    lbRow('Omzet (penjualan bersih)', sm.omzet, { hint: sm.count + ' nota' + (sm.ret ? ' · sudah dikurangi retur ' + rp(sm.ret) : '') + (sm.arDef || sm.arRec ? ' · tempo dihitung saat dibayar: nota tempo belum dibayar ' + rp(sm.arDef) + ' ditunda, pembayaran piutang masuk ' + rp(sm.arRec) + ' diakui' : '') }) +
     lbRow('− Modal barang yang terjual (HPP)', -sm.hpp) +
     lbRow('= Laba kotor', sm.gp, { tot: 1, hint: 'margin ' + pct(sm.margin) }) +
     lbRow('− Biaya operasional', -sm.opex, { hint: cats.length ? '' : 'tidak ada' }) +

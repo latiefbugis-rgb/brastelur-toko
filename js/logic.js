@@ -277,6 +277,7 @@ L.saveSale = function (d) {
   var c = L.calcSale(d), id = newId(), no = L.no('sale'), now = Date.now(), ops = [];
   if (!c.items.length) throw new Error('Keranjang kosong');
   if (c.due > 0 && !c.cust) throw new Error('Pembayaran kurang. Untuk penjualan tempo (piutang), pilih pelanggan dulu.');
+  if (c.due > 0 && c.cust && c.cust.noTempo && !d.hist && !d.imp) throw new Error(c.cust.name + ' ditandai tidak boleh tempo (pernah tidak membayar). Minta pembayaran penuh.');
   var pays = [];
   (d.pays || []).forEach(function (x) { if (nz(x.amt) > 0) pays.push({ m: x.m, acc: x.acc || accFor(x.m), amt: nz(x.amt) }); });
   // kembalian dikurangkan dari pembayaran tunai
@@ -1072,12 +1073,20 @@ L.summary = function (pr) {
   var cash = DB.all('cash').filter(function (c) { return inPeriod(c.date, pr); });
   var moves = DB.all('moves').filter(function (m) { return inPeriod(m.date, pr); });
   var gross = sum(sales, function (s) { return s.total - s.tax; }), ret = sum(rets, function (r) { return r.amount; });
-  var omzet = gross - ret, hpp = sum(sales, function (s) { return s.hpp; }) - sum(rets, function (r) { return r.restock ? r.costBack : 0; });
+  var hppS = sum(sales, function (s) { return s.hpp; }), commS = sum(sales, function (s) { return s.commission; }), arDef = 0, arRec = 0;
+  if (S().arCashBasis !== false) { // penjualan tempo diakui saat dibayar: bagian yang belum dibayar ditunda, pembayaran piutang di periode ini diakui
+    var pay = L.arPaidMap();
+    sales.forEach(function (s) { var t = nz(s.total); if (t <= 0) return; var od = r2(nz(s.due) + nz(pay[s.id]) + nz(s.woAmt)); if (od <= 0.5) return; var f = Math.min(1, od / t);
+      gross -= (t - nz(s.tax)) * f; hppS -= nz(s.hpp) * f; commS -= nz(s.commission) * f; arDef += od; });
+    cash.forEach(function (c) { if (c.kind !== 'piutang' || c.void || !c.ref) return; var s = DB.get('sales', c.ref); if (!s || s.status === 'batal' || !(nz(s.total) > 0)) return; var f = c.amt / s.total;
+      gross += (s.total - nz(s.tax)) * f; hppS += nz(s.hpp) * f; commS += nz(s.commission) * f; arRec += c.amt; });
+  }
+  var omzet = gross - ret, hpp = hppS - sum(rets, function (r) { return r.restock ? r.costBack : 0; });
   var loss = sum(moves.filter(function (m) { return m.type === 'rusak' || m.type === 'kedaluwarsa' || m.type === 'hilang' || (m.type === 'opname' && m.qty < 0); }), function (m) { return -m.qty * m.cost; })
     - sum(moves.filter(function (m) { return m.type === 'opname' && m.qty > 0; }), function (m) { return m.qty * m.cost; });
   var exp = cash.filter(function (c) { return c.kind === 'biaya'; }), opex = -sum(exp, function (c) { return c.amt; });
   var other = sum(cash.filter(function (c) { return c.kind === 'lain'; }), function (c) { return c.amt; });
-  var commission = sum(sales, function (s) { return s.commission; });
+  var commission = commS;
   var expCats = {};
   exp.forEach(function (c) { var k = c.cat || 'Lain-lain'; expCats[k] = (expCats[k] || 0) - c.amt; });
   var commPaid = expCats.Komisi || 0;
@@ -1086,7 +1095,7 @@ L.summary = function (pr) {
   var gp = omzet - hpp, net = gp - loss - opexNoComm - commission + other;
   return { sales: sales, rets: rets, cash: cash, moves: moves, count: sales.length, gross: gross, ret: ret, omzet: omzet, tax: sum(sales, function (s) { return s.tax; }), hpp: hpp, gp: gp, loss: loss,
     opex: opexNoComm, expCats: expCats, commission: commission, other: other, net: net, disc: sum(sales, function (s) { return nz(s.disc) + nz(s.promoDisc) + sum(s.items, function (i) { return i.disc; }); }),
-    avg: sales.length ? gross / sales.length : 0, margin: omzet ? gp / omzet : 0 };
+    avg: sales.length ? gross / sales.length : 0, margin: omzet ? gp / omzet : 0, arDef: arDef, arRec: arRec };
 };
 // penjualan per produk dalam periode (dalam satuan dasar)
 L.productSales = function (pr) {
@@ -1104,6 +1113,39 @@ L.productSales = function (pr) {
     r.items.forEach(function (it) { var o = m[it.pid]; if (o) { o.qty -= it.base; o.omzet -= it.value; if (r.restock) o.hpp -= it.cost; } });
   });
   return Object.keys(m).map(function (k) { var o = m[k]; o.profit = o.omzet - o.hpp; o.margin = o.omzet ? o.profit / o.omzet : 0; return o; });
+};
+// total pembayaran piutang per nota (semua waktu)
+L.arPaidMap = function () { var m = {}; DB.all('cash').forEach(function (c) { if (c.kind === 'piutang' && !c.void && c.ref) m[c.ref] = nz(m[c.ref]) + c.amt; }); return m; };
+/* Piutang tak tertagih (pelanggan kabur / tidak mungkin bayar): sisa nota dihapus dari piutang.
+   Kerugiannya dicatat sebagai pengeluaran "Piutang tak tertagih" (tanpa mengubah saldo akun):
+   - penjualan tempo diakui saat dibayar → yang hilang = modal barang (HPP) bagian yang tidak dibayar
+   - diakui saat nota → yang hilang = sisa piutang */
+L.arWriteOff = function (ids, why, noTempo) {
+  if (!isBoss()) throw new Error('Hanya owner/manager');
+  if (!String(why || '').trim()) throw new Error('Isi alasannya');
+  var ops = [], tot = 0, loss = 0, cust = '', cash = S().arCashBasis !== false;
+  ids.forEach(function (id) {
+    var s = DB.get('sales', id); if (!s || !(nz(s.due) > 0)) return; var amt = r2(s.due), l = cash ? r2(nz(s.hpp) * amt / Math.max(1, nz(s.total))) : amt;
+    tot += amt; loss += l; cust = s.custId;
+    ops.push({ t: 'upd', c: 'sales', id: s.id, d: { due: 0, woAmt: DB.inc(amt), woAt: Date.now(), woWhy: why, woLoss: DB.inc(l) } });
+    if (s.custId) ops.push({ t: 'upd', c: 'customers', id: s.custId, d: { due: DB.inc(-amt) } });
+    ops.push({ t: 'set', c: 'cash', id: newId(), d: { date: Date.now(), acc: '', amt: -l, kind: 'biaya', cat: 'Piutang tak tertagih', ref: s.id, refNo: s.no, note: 'Piutang tak tertagih ' + (s.custName || '') + ' ' + s.no + ' (sisa ' + rp(amt) + ') · ' + why, by: ME.email, branch: branch(), writeOff: true } });
+  });
+  if (!tot) throw new Error('Tidak ada piutang yang dipilih');
+  if (noTempo && cust) ops.push({ t: 'upd', c: 'customers', id: cust, d: { noTempo: true } });
+  L.audit(ops, 'Hapus piutang tak tertagih', (DB.get('customers', cust) || {}).name || '', rp(tot) + ' · rugi ' + rp(loss) + ' · ' + why);
+  return DB.commit(ops).then(L.afterTx);
+};
+// pelanggan ternyata bayar: piutang dikembalikan, kerugian dibatalkan (dicatat hari ini)
+L.arWriteBack = function (sid) {
+  if (!isBoss()) throw new Error('Hanya owner/manager');
+  var s = DB.get('sales', sid); if (!s || !(nz(s.woAmt) > 0)) throw new Error('Nota ini tidak punya piutang yang dihapus');
+  var ops = [], amt = r2(s.woAmt), l = r2(nz(s.woLoss));
+  ops.push({ t: 'upd', c: 'sales', id: s.id, d: { due: DB.inc(amt), woAmt: 0, woLoss: 0, woAt: 0, woWhy: '' } });
+  if (s.custId) ops.push({ t: 'upd', c: 'customers', id: s.custId, d: { due: DB.inc(amt) } });
+  if (l) ops.push({ t: 'set', c: 'cash', id: newId(), d: { date: Date.now(), acc: '', amt: l, kind: 'biaya', cat: 'Piutang tak tertagih', ref: s.id, refNo: s.no, note: 'Batal hapus piutang ' + (s.custName || '') + ' ' + s.no, by: ME.email, branch: branch(), writeOff: true } });
+  L.audit(ops, 'Pulihkan piutang', s.custName || '', s.no + ' ' + rp(amt));
+  return DB.commit(ops).then(L.afterTx);
 };
 L.receivables = function () { return DB.all('sales').filter(function (s) { return s.status !== 'batal' && nz(s.due) > 0; }); };
 L.payables = function () { return DB.all('purchases').filter(function (p) { return p.status === 'diterima' && nz(p.due) > 0; }); };
