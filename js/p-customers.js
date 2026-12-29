@@ -75,6 +75,7 @@ ACT.custView = function (el) {
     '<tr><td>Pertama beli</td><td>' + fdate(c.firstBuy) + '</td></tr><tr><td>Terakhir beli</td><td>' + fdate(c.lastBuy) + '</td></tr></table>' + (c.notes ? '<p><b>Catatan preferensi:</b> ' + esc(c.notes) + '</p>' : '') + '</div>' +
     '<div><h3>Produk yang sering dibeli</h3><table>' + fav.slice(0, 8).map(function (f) { var p = prod(f.pid); return '<tr><td>' + esc(f.name) + '</td><td class="num">' + f.n + 'x</td><td class="num">' + esc(fmtQty(p, f.qty)) + '</td></tr>'; }).join('') + '</table>' + (fav.length ? '' : '<p class="mu">Belum ada.</p>') + '</div></div>';
   h += custDepBox(c);
+  if (arPayGroups(c.id).length) h += '<h3 style="margin-top:12px">Riwayat pembayaran utang</h3>' + arPayHist(c.id, 20);
   var sp = c.special || {};
   h += '<h3 style="margin-top:12px">Harga khusus pelanggan ini</h3><div id="spL">' + Object.keys(sp).map(function (k) { var a = k.split('|'), p = prod(a[0]); return '<div class="row"><span style="flex:1">' + esc(p ? p.name : '?') + ' / ' + esc(a[1]) + '</span><b>' + rp(sp[k]) + '</b><button class="icon" data-act="spDel" data-c="' + c.id + '" data-k="' + esc(k) + '">✕</button></div>'; }).join('') + '</div>' +
     '<button class="btn o sm" data-act="spAdd" data-id="' + c.id + '">+ Harga khusus</button>';

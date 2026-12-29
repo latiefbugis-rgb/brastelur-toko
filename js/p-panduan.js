@@ -698,6 +698,7 @@ G('piutang-sekaligus', 'Pelanggan', 'Laporan piutang satu pelanggan & bayar seka
   '<h4>Pelanggan membayar satu kali untuk banyak nota</h4><ol><li>Tekan <b>💰 Terima bayar sekaligus</b> di kartu pelanggan (atau di laporan piutang).</li>' +
   '<li>Isi jumlah yang dibayar dan akun tujuan (laci / BRI Toko / Mandiri Toko). Tabel di bawahnya menunjukkan nota mana yang lunas dan sisa barunya.</li>' +
   '<li>Simpan. Pembayaran otomatis melunasi <b>nota terlama dulu</b>; kalau kurang dari total, sisanya tetap jadi piutang di nota berikutnya.</li></ol>' +
+  '<h4>Di mana datanya setelah dibayar?</h4><ul><li><b>Kasir → Piutang pelanggan → Riwayat pembayaran piutang</b> (paling bawah): satu baris per pembayaran (tanggal, akun, jumlah nota, total). <b>Rincian</b> menampilkan nota-nota yang dilunasi, plus tombol <b>Salin / Kirim bukti</b> ke pelanggan.</li><li>Halaman pelanggan → <b>Riwayat pembayaran utang</b>.</li><li>Detail nota → baris <b>Pelunasan piutang</b> (tanggal & akun).</li><li><b>Keuangan → Riwayat</b>, jenis <b>Terima piutang</b>: satu baris per nota.</li></ul>' +
   '<p class="mu">Tombol <b>Terima bayar</b> per nota tetap ada untuk pembayaran nota tertentu.</p>'
 );
 G('pisah-eceran', 'Barang', 'Memisahkan produk karung 25 kg dengan eceran (kg/liter) & buka karung', 'all', 'products',

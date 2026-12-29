@@ -482,7 +482,7 @@ function posReceivables() {
       }).join('') + '</table></div></div>';
   });
   if (!keys.length) h += '<div class="card">' + empty('Tidak ada piutang') + '</div>';
-  return h + '<div class="mu">Total piutang: <b>' + rp(sum(list, function (x) { return x.due; })) + '</b></div>';
+  return h + '<div class="mu">Total piutang: <b>' + rp(sum(list, function (x) { return x.due; })) + '</b></div><div class="card flat" style="margin-top:12px"><h3>Riwayat pembayaran piutang</h3>' + arPayHist('', 30) + '</div>';
 }
 ACT.saleView = function (el) { saleDetail(el.dataset.id); };
 ACT.histItemDel = function (el) {
@@ -561,6 +561,7 @@ function saleDetail(id) {
     (s.extra ? (s.extra.ongkir ? '<tr><td>Ongkir (' + (s.extra.ongkirMode === 'toko' ? (s.ongTempo ? 'pemasukan toko, ikut tagihan tempo' : 'pemasukan toko') : 'dibayar tunai ke kurir dari laci') + ')' + (s.extra.ongkirNote ? ' · ' + esc(s.extra.ongkirNote) : '') + '</td><td class="num">' + rp(s.extra.ongkir) + '</td></tr>' : '') +
       (s.extra.tunai ? '<tr><td>Uang tunai diberikan ke pelanggan dari laci</td><td class="num">' + rp(s.extra.tunai) + '</td></tr>' : '') : '') +
     salePaysShown(s).map(function (p) { return '<tr><td>' + p.m.toUpperCase() + ' → ' + esc(accName(p.acc)) + '</td><td class="num">' + rp(p.amt) + '</td></tr>'; }).join('') +
+    DB.all('cash').filter(function (c) { return c.ref === s.id && c.kind === 'piutang' && !c.void; }).sort(function (a, b) { return a.date - b.date; }).map(function (c) { return '<tr><td>Pelunasan piutang ' + fdt(c.date) + ' → ' + esc(accName(c.acc)) + (c.payGrp ? ' <a href="#" data-act="arGrp" data-g="' + c.payGrp + '" class="mu">(bayar sekaligus)</a>' : '') + '</td><td class="num ok">' + rp(c.amt) + '</td></tr>'; }).join('') +
     (s.due > 0 ? '<tr><td class="warn">Sisa piutang (jatuh tempo ' + fdate(s.dueDate) + ')</td><td class="num warn">' + rp(s.due) + '</td></tr>' : '') +
     (s.returned ? '<tr><td>Diretur</td><td class="num">' + rp(s.returned) + '</td></tr>' : '') + '</table>';
   if ((s.itemDels || []).length) h += '<div class="alert">🗑 Barang yang dihapus dari nota ini:' + s.itemDels.map(function (x) { return '<div class="mu">' + fdt(x.at) + ' oleh ' + esc(x.by) + ': ' + esc(x.name) + ' ' + num(x.qty) + ' ' + esc(x.unit) + ' (' + rp(x.sub) + ')' + (x.why ? ' · ' + esc(x.why) : '') + '</div>'; }).join('') + '</div>';
@@ -638,4 +639,37 @@ ACT.arPayAll = function (el) {
   };
   $('apA').oninput = prev; prev();
   $('apGo').onclick = function () { var b = this; b.disabled = true; try { L.payReceivablesCust(c.id, $('apC').value, $('apA').value, $('apN').value.trim()).then(function () { closeModal(); toast('Pembayaran diterima'); rerender(); }).catch(function (e) { b.disabled = false; toast(e.message, true); }); } catch (e) { b.disabled = false; toast(e.message, true); } };
+};
+
+/* ---------- riwayat pembayaran piutang (dikelompokkan per transaksi pembayaran) ---------- */
+function arPayGroups(custId) {
+  var g = {}, out = [];
+  DB.all('cash').filter(function (c) { return c.kind === 'piutang' && !c.void && c.amt > 0; }).forEach(function (c) {
+    var s = DB.get('sales', c.ref); if (custId && (!s || s.custId !== custId)) return;
+    var k = c.payGrp || c.id, x = g[k]; if (!x) { x = g[k] = { id: k, date: c.date, acc: c.acc, amt: 0, rows: [], cust: s ? s.custName : '' }; out.push(x); }
+    x.amt = r2(x.amt + c.amt); x.rows.push({ c: c, s: s });
+  });
+  return sortBy(out, function (x) { return x.date; }, true);
+}
+function arPayHist(custId, limit) {
+  var gs = arPayGroups(custId).slice(0, limit || 30);
+  if (!gs.length) return '<p class="mu">Belum ada pembayaran piutang.</p>';
+  return '<div class="tw"><table class="stack"><tr><th>Tanggal</th>' + (custId ? '' : '<th>Pelanggan</th>') + '<th>Masuk ke</th><th class="num">Nota</th><th class="num">Jumlah</th><th></th></tr>' + gs.map(function (x) {
+    return '<tr><td class="stH">' + fdt(x.date) + '</td>' + (custId ? '' : '<td data-l="Pelanggan">' + esc(x.cust) + '</td>') + '<td data-l="Masuk ke">' + esc(accName(x.acc)) + '</td><td class="num" data-l="Nota">' + x.rows.length + '</td><td class="num ok" data-l="Jumlah"><b>' + rp(x.amt) + '</b></td><td><button class="btn o sm" data-act="arGrp" data-g="' + x.id + '">Rincian</button></td></tr>';
+  }).join('') + '</table></div>';
+}
+function arGrpText(x) {
+  var st = S(), t = '*BUKTI PEMBAYARAN*\n' + (st.storeName || 'Toko') + '\nPelanggan: ' + x.cust + '\nTanggal: ' + fdt(x.date) + '\nMasuk ke: ' + accName(x.acc) + '\n';
+  x.rows.forEach(function (r, i) { t += '\n' + (i + 1) + '. ' + (r.s ? r.s.no + ' (' + fdate(r.s.date) + ')' : '') + ' · ' + rp(r.c.amt) + (r.s && r.s.due > 0.5 ? ' · sisa ' + rp(r.s.due) : ' · LUNAS'); });
+  var rest = x.rows[0] && x.rows[0].s ? sum(L.receivables().filter(function (s) { return s.custId === x.rows[0].s.custId; }), function (s) { return s.due; }) : 0;
+  return t + '\n\n*Total dibayar: ' + rp(x.amt) + '*' + '\nSisa piutang saat ini: ' + rp(rest) + '\n\nTerima kasih 🙏';
+}
+ACT.arGrp = function (el) {
+  var x = arPayGroups().filter(function (g) { return g.id === el.dataset.g; })[0]; if (!x) return;
+  var c = x.rows[0] && x.rows[0].s ? DB.get('customers', x.rows[0].s.custId) : null, txt = arGrpText(x);
+  modal('Pembayaran ' + esc(x.cust) + ' · ' + fdt(x.date), '<p>Masuk ke <b>' + esc(accName(x.acc)) + '</b> · ' + x.rows.length + ' nota · total <b>' + rp(x.amt) + '</b></p>' +
+    '<div class="tw"><table class="stack"><tr><th>Nota</th><th>Tanggal nota</th><th class="num">Dibayar</th><th class="num">Sisa nota</th></tr>' + x.rows.map(function (r) { return '<tr><td class="stH">' + (r.s ? '<a href="#" data-act="saleView" data-id="' + r.s.id + '">' + esc(r.s.no) + '</a>' : '-') + '</td><td data-l="Tanggal nota">' + (r.s ? fdate(r.s.date) : '') + '</td><td class="num ok" data-l="Dibayar">' + rp(r.c.amt) + '</td><td class="num" data-l="Sisa nota">' + (r.s && r.s.due > 0.5 ? rp(r.s.due) : 'Lunas ✓') + '</td></tr>'; }).join('') + '</table></div>' +
+    '<div class="row end" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn o" id="agCopy">📋 Salin bukti</button>' + (c && c.wa ? '<a class="btn g" target="_blank" rel="noopener" href="' + esc(waLink(c.wa, txt)) + '">💬 Kirim bukti ke ' + esc(c.name) + '</a>' : '') + '<button class="btn o" id="agSh">Bagikan…</button></div>');
+  $('agCopy').onclick = function () { navigator.clipboard.writeText(txt).then(function () { toast('Bukti disalin'); }); };
+  $('agSh').onclick = function () { waShare(txt); };
 };
