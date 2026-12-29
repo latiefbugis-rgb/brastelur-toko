@@ -86,7 +86,7 @@ function invMoves(q) {
     all.forEach(function (m) { after[m.id] = run; run -= nz(m.qty); });
     var inn = 0, byT = {}; list.forEach(function (m) { if (m.qty > 0) inn += m.qty; else byT[m.type] = nz(byT[m.type]) - m.qty; });
     var first = list.length ? list[list.length - 1] : null;
-    h += '<div class="card"><h3 style="margin-top:0">📇 Kartu stok · ' + esc(p1.name) + '</h3><div class="grid g4">' +
+    h += '<div class="card"><h3 style="margin-top:0">📇 Kartu stok · ' + esc(p1.name) + (ME.role === 'owner' ? ' <button class="btn o sm" data-act="ruFix" data-id="' + p1.id + '" style="float:right">🔧 Perbaiki riwayat satuan</button>' : '') + '</h3><div class="grid g4">' +
       '<div class="stat"><div class="k">Stok awal periode</div><div class="v">' + esc(fmtQty(p1, first ? after[first.id] - nz(first.qty) : p1.stock)) + '</div></div>' +
       '<div class="stat"><div class="k">Masuk</div><div class="v ok">+' + esc(fmtQty(p1, inn)) + '</div></div>' +
       '<div class="stat"><div class="k">Keluar</div><div class="v bad">−' + esc(fmtQty(p1, sum(Object.keys(byT), function (k) { return byT[k]; }))) + '</div><div class="s">' + Object.keys(byT).map(function (k) { return esc(MOVE_TYPES[k] || k) + ' ' + esc(fmtQty(p1, byT[k])); }).join(' · ') + '</div></div>' +

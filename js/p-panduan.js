@@ -709,6 +709,15 @@ G('pisah-eceran', 'Barang', 'Memisahkan produk karung 25 kg dengan eceran (kg/li
   '<li>Stok karung berkurang 1 karung, stok eceran bertambah 25 kg. Modalnya ikut pindah, jadi laba eceran tetap benar.</li></ol>' +
   '<p class="mu">Dengan begini stok karung utuh dan stok eceran terlihat terpisah: kalau di toko karungnya habis tapi aplikasi masih ada, mudah dicari di mana selisihnya. Riwayat buka karung ada di Persediaan → Kemas ulang.</p>'
 );
+G('perbaiki-satuan', 'Barang', 'Satuan dasar terlanjur diganti (misal kg jadi karung): memperbaiki riwayat', 'boss', 'inventory',
+  '<p>Tanda-tandanya: <b>terjual 7 hari</b> atau <b>stok minimum otomatis</b> sangat besar (misal 317 karung seminggu), karena penjualan lama dalam kg terbaca sebagai karung.</p><ol>' +
+  '<li>Pastikan satuan lama sudah ada lagi di produk dengan isi yang benar (misal <b>kg = 1/25</b>, liter = 0,8/25). Satuan dasar biarkan tetap karung.</li>' +
+  '<li><b>Persediaan → Stok</b> → klik nama produk (Kartu stok) → <b>🔧 Perbaiki riwayat satuan</b> (owner).</li>' +
+  '<li>Waktu perubahan terisi otomatis dari log. Pilih satuan lama (kg). Lihat <b>Stok sekarang → setelah diperbaiki</b>.</li>' +
+  '<li>Kalau setelah salah satuan Anda sempat membetulkan stok (opname / rusak / sesuaikan), centang baris koreksi itu supaya dibatalkan: rugi palsunya hilang dari laporan. Pastikan angka <b>setelah diperbaiki</b> sama dengan stok di toko.</li>' +
+  '<li><b>Perbaiki</b>. Jalankan <b>sekali saja</b> per produk.</li></ol>' +
+  '<p class="mu">Semua nota, pembelian, kartu stok, dan lot sebelum waktu itu dihitung ulang (jumlah × 1/25, modal per satuan × 25). Nota lama akan tampil lagi dalam kg.</p>'
+);
 G('cek-stok-karyawan', 'Barang', 'Cek stok & rencana pesan untuk karyawan', 'all', 'cekstok',
   '<p>Menu <b>🔎 Cek stok & rencana pesan</b> bisa dibuka karyawan (tanpa harga modal, tanpa tombol ubah stok):</p><ul><li><b>Stok</b>: stok semua produk, cari nama/lokasi.</li><li><b>Hampir habis</b>: produk di bawah stok minimum, bisa disalin / dikirim ke WA.</li>' +
   '<li><b>🔥 Laku & stok</b>: produk paling laku, stok, dan batas aman untuk beberapa hari ke depan.</li><li><b>📋 Rencana pesan</b>: pilih supplier → saran jumlah pesan → <b>Salin</b> / <b>Kirim ke WA supplier</b>. Membuat Purchase Order tetap hanya owner/manager.</li></ul>' +
