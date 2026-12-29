@@ -709,6 +709,12 @@ G('pisah-eceran', 'Barang', 'Memisahkan produk karung 25 kg dengan eceran (kg/li
   '<li>Stok karung berkurang 1 karung, stok eceran bertambah 25 kg. Modalnya ikut pindah, jadi laba eceran tetap benar.</li></ol>' +
   '<p class="mu">Dengan begini stok karung utuh dan stok eceran terlihat terpisah: kalau di toko karungnya habis tapi aplikasi masih ada, mudah dicari di mana selisihnya. Riwayat buka karung ada di Persediaan → Kemas ulang.</p>'
 );
+G('batal-kemas', 'Barang', 'Membatalkan kemas ulang / buka karung yang salah input', 'boss', 'inventory',
+  '<ol><li><b>Persediaan → Kemas ulang / sortir</b>, gulir ke tabel riwayat.</li>' +
+  '<li>Pada baris yang salah, tekan <b>✕ Batalkan</b> (owner/manager), isi alasan, lalu <b>Batalkan kemas ulang</b>.</li></ol>' +
+  '<p>Bahan (misal 3 karung) kembali ke stok dengan modal semula, hasil kemasan (misal 75 kg eceran) ditarik lagi dari stok, dan biaya kemas yang dibayar dikembalikan ke akunnya. Baris riwayat dicoret dan diberi tanda <b>dibatalkan</b>.</p>' +
+  '<p class="mu">Hanya bisa kalau stok hasil kemasan masih cukup (belum terjual). Kalau sebagian sudah terjual, koreksi dengan stok opname.</p>'
+);
 G('perbaiki-satuan', 'Barang', 'Satuan dasar terlanjur diganti (misal kg jadi karung): memperbaiki riwayat', 'boss', 'inventory',
   '<p>Tanda-tandanya: <b>terjual 7 hari</b> atau <b>stok minimum otomatis</b> sangat besar (misal 317 karung seminggu), karena penjualan lama dalam kg terbaca sebagai karung.</p><ol>' +
   '<li>Pastikan satuan lama sudah ada lagi di produk dengan isi yang benar (misal <b>kg = 1/25</b>, liter = 0,8/25). Satuan dasar biarkan tetap karung.</li>' +

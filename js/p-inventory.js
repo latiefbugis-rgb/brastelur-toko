@@ -161,15 +161,15 @@ function invRepack() {
     h += '<div class="row end"><button class="btn" data-act="rpSave">Simpan kemas ulang</button></div>';
   }
   h += '</div>';
-  var hist = sortBy(DB.all('repacks'), function (r) { return r.date; }, true).slice(0, 50);
-  var pm = period({ p: 'month' }), mon = DB.all('repacks').filter(function (r) { return r.date >= pm.from && r.date <= pm.to; }), byS = {};
+  var hist = sortBy(DB.all('repacks'), function (r) { return r.date; }, true).slice(0, 50), boss = isBoss();
+  var pm = period({ p: 'month' }), mon = DB.all('repacks').filter(function (r) { return !r.void && r.date >= pm.from && r.date <= pm.to; }), byS = {};
   mon.forEach(function (r) { var k = r.src; byS[k] = byS[k] || { q: 0, v: 0, n: r.srcName }; byS[k].q += Math.max(0, nz(r.shrink)); byS[k].v += repackLoss(r); });
   if (mon.length) h += '<div class="card flat"><b>Susut bulan ini</b> (pecah/tercecer saat kemas ulang/sortir): ' + Object.keys(byS).map(function (k) { var sp = prod(k); return esc(byS[k].n) + ' <b>' + num(r2(byS[k].q)) + ' ' + esc(sp ? baseUnit(sp) : '') + '</b>' + (cost ? ' (' + rp(byS[k].v) + ')' : ''); }).join(' · ') +
     (cost ? '<div class="mu" style="font-size:12px">Nilainya sudah masuk ke harga modal (HPP) hasil kemasan, jadi terbaca di laba kotor saat barangnya terjual.</div>' : '') + '</div>';
   h += '<div class="card flat"><div class="tw"><table><tr><th>No / tanggal</th><th>Bahan</th><th>Hasil</th><th class="num">Susut</th>' + (cost ? '<th class="num">Nilai susut</th><th class="num">Total biaya</th>' : '') + '</tr>';
   hist.forEach(function (r) {
     var s = prod(r.src);
-    h += '<tr><td>' + esc(r.no) + '<div class="mu">' + fdt(r.date) + '</div></td><td>' + esc(r.srcName) + ' ' + esc(fmtQty(s, r.qty)) + '</td><td>' + r.outs.map(function (o) { var p = prod(o.pid); return esc(p ? p.name : '') + ' × ' + num(o.qty); }).join('<br>') + '</td><td class="num">' + num(r.shrink) + ' ' + esc(s ? baseUnit(s) : '') + (r.qty > 0 && r.shrink > 0 ? '<div class="mu">' + pct(r.shrink / r.qty) + '</div>' : '') + '</td>' + (cost ? '<td class="num">' + rp(repackLoss(r)) + '</td><td class="num">' + rp(r.total) + '</td>' : '') + '</tr>';
+    h += '<tr' + (r.void ? ' style="opacity:.55;text-decoration:line-through"' : '') + '><td>' + esc(r.no) + '<div class="mu">' + fdt(r.date) + '</div>' + (r.void ? '<span class="tag bad" style="text-decoration:none">dibatalkan</span>' : boss ? '<button class="btn o sm" data-act="rpVoid" data-id="' + r.id + '" style="margin-top:4px">✕ Batalkan</button>' : '') + '</td><td>' + esc(r.srcName) + ' ' + esc(fmtQty(s, r.qty)) + '</td><td>' + r.outs.map(function (o) { var p = prod(o.pid); return esc(p ? p.name : '') + ' × ' + num(o.qty); }).join('<br>') + '</td><td class="num">' + num(r.shrink) + ' ' + esc(s ? baseUnit(s) : '') + (r.qty > 0 && r.shrink > 0 ? '<div class="mu">' + pct(r.shrink / r.qty) + '</div>' : '') + '</td>' + (cost ? '<td class="num">' + rp(repackLoss(r)) + '</td><td class="num">' + rp(r.total) + '</td>' : '') + '</tr>';
   });
   return h + '</table>' + (hist.length ? '' : empty('Belum ada kemas ulang')) + '</div></div>';
 }
@@ -321,3 +321,11 @@ function lkText() {
 }
 ACT.lkCopy = function () { var t = lkText(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('Disalin'); }, function () { modal('Salin manual', '<textarea style="width:100%;height:300px">' + esc(t) + '</textarea>'); }); };
 ACT.lkWa = function () { window.open(waShare(lkText()), '_blank'); };
+
+ACT.rpVoid = function (el) {
+  var r = DB.get('repacks', el.dataset.id); if (!r) return;
+  modal('Batalkan kemas ulang ' + esc(r.no) + '?', '<p><b>' + esc(r.srcName) + '</b> ' + esc(fmtQty(prod(r.src), r.qty)) + ' dikembalikan ke stok (modal semula). Hasil kemasan ditarik lagi dari stok: ' + (r.outs || []).map(function (o) { var p = prod(o.pid); return '<b>' + esc(p ? p.name : '?') + '</b> ' + esc(fmtQty(p, o.qty)); }).join(', ') + '.' + (r.payAcc && nz(r.total) ? ' Biaya kemas yang dibayar dikembalikan ke ' + esc(accName(r.payAcc)) + '.' : '') + '</p>' +
+    '<p class="mu">Bisa dibatalkan selama stok hasil kemasan masih cukup (belum terjual).</p>' + fld('Alasan', '<input id="rvW" placeholder="misal: input dobel">') +
+    '<div class="row end"><button class="btn o" data-act="closeModal">Tidak</button><button class="btn r" id="rvGo">Batalkan kemas ulang</button></div>');
+  $('rvGo').onclick = function () { var b = this; b.disabled = true; try { L.repackVoid(r, $('rvW').value.trim()).then(function () { closeModal(); toast('Kemas ulang dibatalkan'); rerender(); }).catch(function (e) { b.disabled = false; toast(e.message, true); }); } catch (e) { b.disabled = false; toast(e.message, true); } };
+};

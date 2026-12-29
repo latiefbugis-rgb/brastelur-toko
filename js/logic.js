@@ -820,6 +820,30 @@ L.repack = function (d) {
   return DB.commit(ops).then(L.afterTx);
 };
 
+// batalkan kemas ulang (salah input): hasil kemasan ditarik lagi dari stok, bahan dikembalikan dengan modal semula, biaya kemas dikembalikan
+L.repackVoid = function (r, why) {
+  if (!isBoss()) throw new Error('Hanya owner/manager');
+  if (!r || r.void) throw new Error('Kemas ulang ini sudah dibatalkan');
+  var ops = [], ctx = L.ctx(), no = r.no;
+  (r.outs || []).forEach(function (o) {
+    var p = prod(o.pid); if (!p) return;
+    if (nz(p.stock) + 1e-6 < nz(o.qty)) throw new Error('Stok ' + p.name + ' tinggal ' + fmtQty(p, p.stock) + ', padahal hasil kemas ulang ' + fmtQty(p, o.qty) + '. Sebagian sudah terjual; batalkan tidak bisa otomatis, koreksi dengan stok opname.');
+  });
+  var src = prod(r.src); if (!src) throw new Error('Produk bahan tidak ditemukan');
+  (r.outs || []).forEach(function (o) {
+    var out = L.lotOut(ops, ctx, o.pid, nz(o.qty));
+    L.move(ops, o.pid, -nz(o.qty), 'kemas_keluar', r.id, no, nz(o.qty) ? out.cost / nz(o.qty) : 0, 'Batal kemas ulang' + (why ? ' · ' + why : ''));
+  });
+  var mv = DB.all('moves').filter(function (v) { return v.ref === r.id && v.type === 'kemas_keluar' && v.pid === r.src; })[0], uc = mv ? nz(mv.cost) : nz(src.cost);
+  L.lotIn(ops, ctx, r.src, nz(r.qty), uc, 'kemas', r.id, no);
+  L.move(ops, r.src, nz(r.qty), 'kemas_masuk', r.id, no, uc, 'Batal kemas ulang' + (why ? ' · ' + why : ''));
+  L.finishCost(ops, ctx);
+  var extra = r2(nz(r.total) - nz(r.qty) * uc);
+  if (r.payAcc && extra > 0.5) L.cash(ops, r.payAcc, extra, 'kemas', r.id, no, 'Batal biaya kemas ulang ' + no);
+  ops.push({ t: 'upd', c: 'repacks', id: r.id, d: { void: true, voidAt: Date.now(), voidBy: ME.name || ME.email, voidWhy: why || '' } });
+  L.audit(ops, 'Batal kemas ulang', no, r.srcName + ' ' + num(r.qty) + (why ? ' · ' + why : ''));
+  return DB.commit(ops).then(L.afterTx);
+};
 /* ---------- KEUANGAN ---------- */
 L.cashEntry = function (d) {
   var amt = nz(d.amt); if (amt <= 0) throw new Error('Jumlah harus lebih dari 0');
