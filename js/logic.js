@@ -416,6 +416,22 @@ L.payReceivable = function (s, acc, amt) {
   L.audit(ops, 'Terima piutang', s.no, rp(amt));
   return DB.commit(ops).then(L.afterTx);
 };
+// satu pembayaran untuk banyak nota pelanggan: dibagi ke nota terlama dulu, dalam satu catatan (grup)
+L.payReceivablesCust = function (custId, acc, amt, note) {
+  amt = r2(nz(amt)); if (amt <= 0 || !acc) throw new Error('Isi jumlah dan akun');
+  var list = sortBy(L.receivables().filter(function (x) { return x.custId === custId; }), function (x) { return x.date; }), tot = r2(sum(list, function (x) { return x.due; }));
+  if (!list.length) throw new Error('Tidak ada piutang');
+  if (amt > tot + 0.5) throw new Error('Melebihi total piutang ' + rp(tot));
+  var ops = [], left = amt, grp = newId(), c = DB.get('customers', custId) || {}, n = 0;
+  list.forEach(function (s) {
+    if (left <= 0.5) return; var k = r2(Math.min(left, s.due)); left = r2(left - k); n++;
+    L.cash(ops, acc, k, 'piutang', s.id, s.no, 'Pelunasan ' + (c.name || s.custName || '') + (note ? ' · ' + note : ''), { payGrp: grp });
+    ops.push({ t: 'upd', c: 'sales', id: s.id, d: { due: DB.inc(-k), paid: DB.inc(k) } });
+  });
+  ops.push({ t: 'upd', c: 'customers', id: custId, d: { due: DB.inc(-amt) } });
+  L.audit(ops, 'Terima piutang (sekaligus)', c.name || '', rp(amt) + ' → ' + accName(acc) + ' · ' + n + ' nota');
+  return DB.commit(ops).then(L.afterTx);
+};
 L.setShip = function (s, ship) {
   var ops = [{ t: 'upd', c: 'sales', id: s.id, d: { ship: Object.assign({}, s.ship || {}, ship) } }];
   L.audit(ops, 'Status kirim', s.no, ship.status || '');

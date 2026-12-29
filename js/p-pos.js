@@ -475,6 +475,7 @@ function posReceivables() {
     var g = sortBy(groups[k], function (x) { return x.date; }), c = DB.get('customers', k), tot = sum(g, function (x) { return x.due; }), late = g.some(function (x) { return x.dueDate && x.dueDate < now; });
     h += '<div class="card"><div class="row"><div style="flex:1"><b>' + esc(c ? c.name : g[0].custName || 'Tanpa nama') + '</b> ' + (late ? '<span class="tag bad">lewat jatuh tempo</span>' : '') +
       '<div class="mu">' + esc(c && c.wa ? c.wa : 'nomor WA belum ada') + (c && c.remindedAt ? ' · terakhir diingatkan ' + fdt(c.remindedAt) : '') + '</div></div><b style="font-size:18px">' + rp(tot) + '</b>' + arWaBtn(k) + '</div>' +
+      (c ? '<div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn sm" data-act="arPayAll" data-id="' + c.id + '">💰 Terima bayar sekaligus</button><button class="btn o sm" data-act="arStmt" data-id="' + c.id + '">📄 Laporan piutang</button></div>' : '') +
       '<div class="tw"><table style="margin-top:8px"><tr><th>No</th><th>Tanggal</th><th>Jatuh tempo</th><th class="num">Total</th><th class="num">Sisa</th><th></th></tr>' + g.map(function (x) {
         var l = x.dueDate && x.dueDate < now;
         return '<tr><td><a href="#" data-act="saleView" data-id="' + x.id + '">' + esc(x.no) + '</a></td><td>' + fdate(x.date) + '</td><td class="' + (l ? 'bad' : '') + '">' + fdate(x.dueDate) + (l ? ' (lewat)' : '') + '</td><td class="num">' + rp(x.total) + '</td><td class="num"><b>' + rp(x.due) + '</b></td><td><button class="btn sm" data-act="arPay" data-id="' + x.id + '">Terima bayar</button></td></tr>';
@@ -603,4 +604,38 @@ ACT.arPay = function (el) {
     fld('Jumlah', '<input type="number" step="any" id="arAmt" value="' + s.due + '">') + fld('Masuk ke', '<select id="arAcc">' + opt(accs().map(function (a) { return { v: a.id, l: a.name }; }), accFor('tunai')) + '</select>') +
     '<div class="row end"><button class="btn" id="arGo">Simpan</button></div>');
   $('arGo').onclick = function () { try { L.payReceivable(s, $('arAcc').value, $('arAmt').value).then(function () { closeModal(); toast('Pembayaran diterima'); }); } catch (e) { toast(e.message, true); } };
+};
+
+/* ---------- laporan piutang satu pelanggan & bayar sekaligus ---------- */
+function arStmtText(custId) {
+  var c = DB.get('customers', custId) || {}, st = S(), list = sortBy(L.receivables().filter(function (x) { return x.custId === custId; }), function (x) { return x.date; });
+  var tot = sum(list, function (x) { return x.total; }), paid = sum(list, function (x) { return x.total - x.due; }), due = sum(list, function (x) { return x.due; });
+  var t = '*LAPORAN PIUTANG*\n' + (st.storeName || 'Toko') + '\nPelanggan: ' + (c.name || '') + '\nPer tanggal: ' + fdate(Date.now()) + '\n';
+  list.forEach(function (x, i) { t += '\n' + (i + 1) + '. ' + fdate(x.date) + ' · ' + x.no + '\n   ' + x.items.map(function (it) { return it.name + ' ' + num(it.qty) + ' ' + it.unit; }).join(', ') + '\n   Total ' + rp(x.total) + (x.total - x.due > 0.5 ? ' · dibayar ' + rp(x.total - x.due) : '') + ' · *sisa ' + rp(x.due) + '*'; });
+  t += '\n\nJumlah nota: ' + list.length + '\nTotal belanja: ' + rp(tot) + (paid > 0.5 ? '\nSudah dibayar: ' + rp(paid) : '') + '\n*TOTAL PIUTANG: ' + rp(due) + '*';
+  var banks = accs().filter(function (a) { return a.type === 'bank' && a.no; });
+  if (banks.length) t += '\n\nPembayaran bisa transfer ke:\n' + banks.map(function (a) { return a.name + ' ' + a.no; }).join('\n');
+  return t + '\n\nTerima kasih 🙏';
+}
+ACT.arStmt = function (el) {
+  var c = DB.get('customers', el.dataset.id), list = sortBy(L.receivables().filter(function (x) { return x.custId === c.id; }), function (x) { return x.date; }), txt = arStmtText(c.id);
+  var h = '<div class="tw"><table class="stack"><tr><th>Tanggal</th><th>No</th><th>Barang</th><th class="num">Total</th><th class="num">Sisa</th></tr>' + list.map(function (x) { return '<tr><td class="stH">' + fdate(x.date) + '</td><td data-l="No">' + esc(x.no) + '</td><td data-l="Barang" class="mu">' + esc(x.items.map(function (it) { return it.name + ' ' + num(it.qty) + ' ' + it.unit; }).join(', ')) + '</td><td class="num" data-l="Total">' + rp(x.total) + '</td><td class="num" data-l="Sisa"><b>' + rp(x.due) + '</b></td></tr>'; }).join('') +
+    '<tr style="font-weight:700"><td colspan="3">TOTAL (' + list.length + ' nota)</td><td class="num">' + rp(sum(list, function (x) { return x.total; })) + '</td><td class="num bad">' + rp(sum(list, function (x) { return x.due; })) + '</td></tr></table></div>' +
+    '<div class="row end" style="gap:6px;flex-wrap:wrap;margin-top:10px"><button class="btn o" id="asCopy">📋 Salin teks</button>' + (c.wa ? '<a class="btn g" target="_blank" rel="noopener" data-wacust="' + c.id + '" href="' + esc(waLink(c.wa, txt)) + '">💬 Kirim ke ' + esc(c.name) + '</a>' : '') + '<button class="btn o" id="asWa">Bagikan…</button><button class="btn" data-act="arPayAll" data-id="' + c.id + '">💰 Terima bayar</button></div>';
+  modal('Laporan piutang · ' + esc(c.name), h);
+  $('asCopy').onclick = function () { navigator.clipboard.writeText(txt).then(function () { toast('Teks laporan disalin'); }); };
+  $('asWa').onclick = function () { waShare(txt); };
+};
+ACT.arPayAll = function (el) {
+  var c = DB.get('customers', el.dataset.id), list = sortBy(L.receivables().filter(function (x) { return x.custId === c.id; }), function (x) { return x.date; }), tot = r2(sum(list, function (x) { return x.due; }));
+  modal('Terima bayar · ' + esc(c.name), '<p>Total piutang <b>' + rp(tot) + '</b> dari ' + list.length + ' nota. Pembayaran dipakai untuk melunasi <b>nota terlama dulu</b>.</p><div class="fr">' +
+    fld('Jumlah dibayar', '<input type="number" step="any" id="apA" value="' + tot + '">') + fld('Masuk ke', '<select id="apC">' + opt(accs().map(function (a) { return { v: a.id, l: a.name }; }), accFor('transfer')) + '</select>') + '</div>' +
+    fld('Keterangan (opsional)', '<input id="apN" placeholder="misal: transfer 29/12">') + '<div id="apP" class="tw"></div>' +
+    '<div class="row end"><button class="btn" id="apGo">Simpan</button></div>');
+  var prev = function () {
+    var left = r2(nz($('apA').value));
+    $('apP').innerHTML = '<table class="stack" style="font-size:13px"><tr><th>Nota</th><th class="num">Sisa</th><th class="num">Dibayar</th><th class="num">Sisa baru</th></tr>' + list.map(function (x) { var k = Math.max(0, Math.min(left, x.due)); left = r2(left - k); return '<tr><td class="stH">' + esc(x.no) + ' <span class="mu">' + fdate(x.date) + '</span></td><td class="num" data-l="Sisa">' + rp(x.due) + '</td><td class="num ok" data-l="Dibayar">' + (k ? rp(k) : '-') + '</td><td class="num" data-l="Sisa baru">' + (x.due - k > 0.5 ? rp(x.due - k) : 'Lunas ✓') + '</td></tr>'; }).join('') + '</table>' + (left > 0.5 ? '<p class="bad">Melebihi total piutang ' + rp(left) + '</p>' : '');
+  };
+  $('apA').oninput = prev; prev();
+  $('apGo').onclick = function () { var b = this; b.disabled = true; try { L.payReceivablesCust(c.id, $('apC').value, $('apA').value, $('apN').value.trim()).then(function () { closeModal(); toast('Pembayaran diterima'); rerender(); }).catch(function (e) { b.disabled = false; toast(e.message, true); }); } catch (e) { b.disabled = false; toast(e.message, true); } };
 };

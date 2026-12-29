@@ -691,6 +691,15 @@ G('qris-otomatis', 'Uang', 'Pencairan QRIS otomatis (BRImerchant & Livin\' Merch
   '<p>Tetap cocokkan sesekali: <b>Akun & rekonsiliasi → Cocokkan saldo</b> BRI/Mandiri dengan mutasi. Kalau ada beda (misal limit harian terlampaui, jadwal bank berubah), koreksi di sana. Transaksi QRIS dari sebelum otomatis diaktifkan dicairkan manual lewat <b>Catat pencairan</b> (hanya sisanya).</p>' +
   '<h4>Pencairan lebih besar dari dana masuk?</h4><p>Kalau saldo akun QRIS di aplikasi lebih kecil dari transaksi yang belum cair (bisa minus), berarti ada pencairan yang tercatat dua kali: misalnya dua HP membuka aplikasi bersamaan, atau ada <b>pencairan manual</b> untuk transaksi yang juga dicairkan otomatis. Di <b>Keuangan</b> muncul peringatan merah → <b>Periksa & perbaiki</b> → cocokkan dengan mutasi bank / BRImerchant → <b>Perbaiki</b>: kelebihannya dikembalikan dari rekening ke akun QRIS beserta MDR-nya. Sejak v176 pencairan otomatis dicek di server (tidak bisa dobel antar HP) dan pencairan manual menandai transaksinya sudah cair.</p>'
 );
+G('piutang-sekaligus', 'Pelanggan', 'Laporan piutang satu pelanggan & bayar sekaligus', 'all', 'pos',
+  '<h4>Laporan piutang (satu laporan untuk semua nota)</h4><ol><li><b>Kasir → Piutang pelanggan</b> (atau buka nama pelanggan di menu Pelanggan) → <b>📄 Laporan piutang</b>.</li>' +
+  '<li>Muncul tabel semua nota yang belum lunas: tanggal, nomor, barang, total, sisa, dan <b>TOTAL PIUTANG</b>.</li>' +
+  '<li>Tekan <b>💬 Kirim ke …</b> (langsung ke WA pelanggan), <b>📋 Salin teks</b>, atau <b>Bagikan…</b>.</li></ol>' +
+  '<h4>Pelanggan membayar satu kali untuk banyak nota</h4><ol><li>Tekan <b>💰 Terima bayar sekaligus</b> di kartu pelanggan (atau di laporan piutang).</li>' +
+  '<li>Isi jumlah yang dibayar dan akun tujuan (laci / BRI Toko / Mandiri Toko). Tabel di bawahnya menunjukkan nota mana yang lunas dan sisa barunya.</li>' +
+  '<li>Simpan. Pembayaran otomatis melunasi <b>nota terlama dulu</b>; kalau kurang dari total, sisanya tetap jadi piutang di nota berikutnya.</li></ol>' +
+  '<p class="mu">Tombol <b>Terima bayar</b> per nota tetap ada untuk pembayaran nota tertentu.</p>'
+);
 G('titipan', 'Pelanggan', 'Pelanggan menitip uang dulu, barang diambil belakangan', 'all', 'customers',
   '<p>Kasus: pelanggan sudah membayar/menitip uang, uangnya sudah dipakai untuk modal, barangnya baru diambil nanti. Uang titipan <b>bukan omzet</b> sampai barangnya diambil, dan merupakan "utang barang" toko ke pelanggan.</p>' +
   '<h4>1. Catat titipannya</h4><ol><li><b>Pelanggan</b> → buka nama pelanggan → kotak <b>💰 Titipan uang</b> → <b>+ Terima titipan</b>.</li>' +
