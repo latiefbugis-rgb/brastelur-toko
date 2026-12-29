@@ -61,9 +61,9 @@ function puPlan(q) {
 ACT.plF = function (el) {
   var o = {}, k = el.dataset.k; o[k] = el.type === 'checkbox' ? (el.checked ? '1' : '') : el.value;
   if (k === 's') { PL.qty = {}; PL.unit = {}; }
-  go(link('purchases', Object.assign({}, CUR.q, { tab: 'pesan' }, o)));
+  go(link(CUR.page, Object.assign({}, CUR.q, { tab: 'pesan' }, o)));
 };
-ACT.plDays = function (el) { go(link('purchases', Object.assign({}, CUR.q, { tab: 'pesan', d: el.dataset.n }))); };
+ACT.plDays = function (el) { go(link(CUR.page, Object.assign({}, CUR.q, { tab: 'pesan', d: el.dataset.n }))); };
 ACT.plReset = function () { PL.qty = {}; rerender(); };
 function plItems() {
   var sid = CUR.q.s, rows = plData(sid, Math.max(1, Math.round(nz(CUR.q.d) || 7)), CUR.q.all === '1'), out = [];

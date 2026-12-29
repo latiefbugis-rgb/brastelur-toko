@@ -700,6 +700,19 @@ G('piutang-sekaligus', 'Pelanggan', 'Laporan piutang satu pelanggan & bayar seka
   '<li>Simpan. Pembayaran otomatis melunasi <b>nota terlama dulu</b>; kalau kurang dari total, sisanya tetap jadi piutang di nota berikutnya.</li></ol>' +
   '<p class="mu">Tombol <b>Terima bayar</b> per nota tetap ada untuk pembayaran nota tertentu.</p>'
 );
+G('pisah-eceran', 'Barang', 'Memisahkan produk karung 25 kg dengan eceran (kg/liter) & buka karung', 'all', 'products',
+  '<h4>Sekali saja (owner/manager)</h4><ol><li><b>Produk → ✂️ Pisah karung/eceran</b>. Muncul daftar produk karung yang masih dijual per kg/liter.</li>' +
+  '<li>Centang produknya → <b>Pisahkan yang dicentang</b>. Hasilnya dua produk: <b>"Lahap 25 kg"</b> hanya dijual per <b>karung</b>, dan <b>"Lahap Eceran"</b> dijual per <b>kg / liter</b> dengan harga yang sama seperti sebelumnya.</li>' +
+  '<li>Kalau stok karung tidak bulat (misal 3 karung 10 kg), sisa 10 kg langsung dipindah ke produk eceran.</li></ol>' +
+  '<h4>Setiap membuka karung untuk eceran (kasir/karyawan)</h4><ol><li><b>Kasir → 📦 Buka karung</b> (atau menu <b>🔎 Cek stok</b> → 📦 Buka).</li><li>Pilih produk karung dan jumlah karung yang dibuka → <b>Buka karung</b>.</li>' +
+  '<li>Stok karung berkurang 1 karung, stok eceran bertambah 25 kg. Modalnya ikut pindah, jadi laba eceran tetap benar.</li></ol>' +
+  '<p class="mu">Dengan begini stok karung utuh dan stok eceran terlihat terpisah: kalau di toko karungnya habis tapi aplikasi masih ada, mudah dicari di mana selisihnya. Riwayat buka karung ada di Persediaan → Kemas ulang.</p>'
+);
+G('cek-stok-karyawan', 'Barang', 'Cek stok & rencana pesan untuk karyawan', 'all', 'cekstok',
+  '<p>Menu <b>🔎 Cek stok & rencana pesan</b> bisa dibuka karyawan (tanpa harga modal, tanpa tombol ubah stok):</p><ul><li><b>Stok</b>: stok semua produk, cari nama/lokasi.</li><li><b>Hampir habis</b>: produk di bawah stok minimum, bisa disalin / dikirim ke WA.</li>' +
+  '<li><b>🔥 Laku & stok</b>: produk paling laku, stok, dan batas aman untuk beberapa hari ke depan.</li><li><b>📋 Rencana pesan</b>: pilih supplier → saran jumlah pesan → <b>Salin</b> / <b>Kirim ke WA supplier</b>. Membuat Purchase Order tetap hanya owner/manager.</li></ul>' +
+  '<p class="mu">Owner bisa menonaktifkan menu ini di <b>Pengaturan → Kasir → Cek stok & rencana pesan untuk karyawan</b>.</p>'
+);
 G('titipan', 'Pelanggan', 'Pelanggan menitip uang dulu, barang diambil belakangan', 'all', 'customers',
   '<p>Kasus: pelanggan sudah membayar/menitip uang, uangnya sudah dipakai untuk modal, barangnya baru diambil nanti. Uang titipan <b>bukan omzet</b> sampai barangnya diambil, dan merupakan "utang barang" toko ke pelanggan.</p>' +
   '<h4>1. Catat titipannya</h4><ol><li><b>Pelanggan</b> → buka nama pelanggan → kotak <b>💰 Titipan uang</b> → <b>+ Terima titipan</b>.</li>' +

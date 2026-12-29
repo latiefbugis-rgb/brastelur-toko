@@ -209,7 +209,7 @@ DB.listen = function () {
 var MODULES = [
   { id: 'dashboard', l: 'Dashboard' }, { id: 'pos', l: 'Kasir (POS)' }, { id: 'products', l: 'Produk' }, { id: 'inventory', l: 'Persediaan' },
   { id: 'purchases', l: 'Pembelian & Supplier' }, { id: 'finance', l: 'Keuangan' }, { id: 'customers', l: 'Pelanggan' }, { id: 'resellers', l: 'Reseller & Dropship' },
-  { id: 'terima', l: 'Barang masuk (input cepat)' }, { id: 'kemas', l: 'Kemas ulang / sortir' }, { id: 'marketing', l: 'Pemasaran' }, { id: 'team', l: 'Karyawan' }, { id: 'control', l: 'Kontrol tugas' }, { id: 'kasbon', l: 'Kasbon' }, { id: 'setor', l: 'Setor tunai (petugas)' }, { id: 'antar', l: 'Pengantaran' }, { id: 'mytasks', l: 'Tugas saya' }, { id: 'sop', l: 'SOP & alur kerja' }, { id: 'ops', l: 'Operasional' },
+  { id: 'terima', l: 'Barang masuk (input cepat)' }, { id: 'kemas', l: 'Kemas ulang / sortir' }, { id: 'marketing', l: 'Pemasaran' }, { id: 'team', l: 'Karyawan' }, { id: 'control', l: 'Kontrol tugas' }, { id: 'kasbon', l: 'Kasbon' }, { id: 'setor', l: 'Setor tunai (petugas)' }, { id: 'cekstok', l: 'Cek stok & rencana pesan' }, { id: 'antar', l: 'Pengantaran' }, { id: 'mytasks', l: 'Tugas saya' }, { id: 'sop', l: 'SOP & alur kerja' }, { id: 'ops', l: 'Operasional' },
   { id: 'reports', l: 'Laporan' }, { id: 'settings', l: 'Pengaturan' }
 ];
 /* Tiga tingkat pengguna:
@@ -238,9 +238,10 @@ var DEFAULT_SETTINGS = { orderTpl: 'Assalamualaikum {nama}, {toko} ingin memesan
   taskTemplates: [{ t: 'Kebersihan toko (lantai, etalase, rak)', photo: true, repeat: 'harian' }, { t: 'Stock opname telur', kind: 'opname' }, { t: 'Stock opname semua barang', kind: 'opname' },
     { t: 'Cek kualitas telur (retak/busuk)', photo: true }, { t: 'Rapikan gudang', photo: true }, { t: 'Buang sampah & bersihkan area depan', repeat: 'harian' }],
   kasbonMax: 0,
+  staffCekStok: true,
   roles: {
     manager: { mods: MODULES.map(function (m) { return m.id; }).filter(function (x) { return x !== 'settings'; }), cost: true, price: true },
-    karyawan: { mods: ['pos', 'terima', 'kemas', 'antar', 'mytasks', 'sop', 'ops', 'kasbon'], cost: false, price: false }
+    karyawan: { mods: ['pos', 'terima', 'kemas', 'antar', 'mytasks', 'sop', 'ops', 'kasbon', 'cekstok'], cost: false, price: false }
   },
   checklists: {
     buka: ['Buka rolling door & nyalakan lampu', 'Cek uang modal di laci', 'Bersihkan lantai & etalase', 'Cek stok etalase', 'Nyalakan HP/laptop kasir'],
@@ -268,6 +269,7 @@ function can(mod) {
   if (ME.role === 'owner' || mod === 'panduan') return true;
   if (mod === 'settings') return false;
   if (mod === 'setor') return typeof canAtm === 'function' && (canAtm() || canRecv());
+  if (mod === 'cekstok') return ME.role === 'manager' || S().staffCekStok !== false;
   var r = S().roles[ME.role]; return !!(r && r.mods.indexOf(mod) >= 0);
 }
 function canCost() { return ME.role === 'owner' || !!(S().roles[ME.role] || {}).cost; }
@@ -278,7 +280,7 @@ var PAGES = {}, ACT = {}, CUR = { page: '', q: {} };
 var NAV = [
   { g: 'Utama', items: ['dashboard', 'pos'] },
   { g: 'Panduan', items: ['panduan'] },
-  { g: 'Barang', items: ['products', 'inventory', 'kemas', 'purchases', 'terima'] },
+  { g: 'Barang', items: ['products', 'inventory', 'cekstok', 'kemas', 'purchases', 'terima'] },
   { g: 'Uang', items: ['finance', 'setor', 'reports'] },
   { g: 'Orang', items: ['customers', 'resellers', 'marketing', 'team', 'control', 'kasbon'] },
   { g: 'Toko', items: ['ops', 'antar', 'mytasks', 'sop', 'settings'] }
