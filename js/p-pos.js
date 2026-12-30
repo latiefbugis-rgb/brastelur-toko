@@ -399,7 +399,7 @@ function printHTML(h) { $('printArea').innerHTML = h; setTimeout(function () { w
 function showReceipt(s) {
   var c = DB.get('customers', s.custId);
   modal('Transaksi tersimpan ✔', '<div style="display:flex;justify-content:center;background:#f4f4f4;padding:10px;border-radius:8px">' + receiptHTML(s) + '</div>' +
-    '<div class="row end" style="margin-top:12px"><button class="btn o" data-act="rcPrint" data-id="' + s.id + '">🖨 Cetak</button>' +
+    '<div class="row end" style="margin-top:12px"><button class="btn o" data-act="rcPrint" data-id="' + s.id + '">🖨 Cetak</button><button class="btn o" data-act="rcCopy" data-id="' + s.id + '">📋 Salin</button>' +
     '<a class="btn g" target="_blank" rel="noopener" href="' + esc(waLink(c ? c.wa : '', receiptText(s))) + '">Kirim WhatsApp</a><button class="btn a" data-act="closeModal">Transaksi baru</button></div>');
   if (S().autoPrint) printHTML(receiptHTML(s));
 }
@@ -571,7 +571,7 @@ function saleDetail(id) {
   if (s.replacedBy) h += '<div class="alert">✏️ Nota ini diubah dan diganti dengan <a href="#" data-act="saleView" data-id="' + s.replacedBy + '"><b>' + esc(s.replacedNo || '') + '</b></a>.</div>';
   if (s.editOf) h += '<div class="alert">✏️ Nota ini hasil perubahan dari <a href="#" data-act="saleView" data-id="' + s.editOf + '"><b>' + esc(s.editOfNo || '') + '</b></a> (nota lama dibatalkan).</div>';
   if ((s.payEdits || []).length) h += '<div class="alert">✏️ Pembayaran pernah diubah:' + s.payEdits.map(function (x) { return '<div class="mu">' + fdt(x.at) + ' oleh ' + esc(x.by) + ': ' + esc(x.from) + ' → <b>' + esc(x.to) + '</b>' + (x.why ? ' (' + esc(x.why) + ')' : '') + '</div>'; }).join('') + '</div>';
-  h += '<div class="row end" style="margin-top:10px"><button class="btn o" data-act="rcPrint" data-id="' + s.id + '">🖨 Cetak</button><a class="btn o" target="_blank" rel="noopener" href="' + esc(waLink((DB.get('customers', s.custId) || {}).wa, receiptText(s))) + '">WhatsApp</a>';
+  h += '<div class="row end" style="margin-top:10px"><button class="btn o" data-act="rcPrint" data-id="' + s.id + '">🖨 Cetak</button><button class="btn o" data-act="rcCopy" data-id="' + s.id + '">📋 Salin</button><a class="btn o" target="_blank" rel="noopener" href="' + esc(waLink((DB.get('customers', s.custId) || {}).wa, receiptText(s))) + '">WhatsApp</a>';
   if (s.status !== 'batal') {
     if (s.due > 0) h += '<button class="btn" data-act="arPay" data-id="' + s.id + '">Terima bayar</button>';
     if (!L.salePayEditable(s)) h += '<button class="btn o" data-act="salePayEdit" data-id="' + s.id + '">✏️ Ubah pembayaran</button>';
@@ -694,4 +694,12 @@ ACT.arWo = function (el) {
 ACT.arWoBack = function (el) {
   var s = DB.get('sales', el.dataset.id);
   confirmBox('Pulihkan piutang ' + (s.custName || '') + ' ' + s.no + ' ' + rp(s.woAmt) + '? Piutang muncul lagi dan catatan rugi dibatalkan (hari ini).', 'Pulihkan', function () { try { L.arWriteBack(s.id).then(function () { toast('Piutang dipulihkan'); rerender(); }); } catch (e) { toast(e.message, true); } });
+};
+
+ACT.rcCopy = function (el) {
+  var s = DB.get('sales', el.dataset.id); if (!s) return;
+  var t = receiptText(s), done = function () { toast('Nota disalin, tinggal tempel di WhatsApp'); };
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(done, function () {
+    var x = document.createElement('textarea'); x.value = t; document.body.appendChild(x); x.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('Gagal menyalin', true); } x.remove();
+  });
 };
