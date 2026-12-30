@@ -113,8 +113,8 @@ ACT.fpOngFix = function (el) {
 };
 ACT.fpLoss = function () {
   var xs = sortBy(FP.sm.moves.filter(function (m) { return m.type === 'rusak' || m.type === 'kedaluwarsa' || m.type === 'hilang' || m.type === 'opname'; }), function (m) { return -m.date; });
-  modal('Barang rusak / hilang / susut', '<table class="stack"><tr><th>Tanggal</th><th>Barang</th><th>Jumlah</th><th class="num">Nilai</th></tr>' + xs.map(function (m) { var p = prod(m.pid), v = -m.qty * nz(m.cost); return '<tr><td class="stH">' + fdt(m.date) + '</td><td data-l="Barang">' + esc(p ? p.name : m.pid) + '<div class="mu">' + esc(MOVE_TYPES[m.type] || m.type) + (m.note ? ' · ' + esc(m.note) : '') + '</div></td><td data-l="Jumlah">' + esc((m.qty > 0 ? '+' : '−') + fmtQty(p, Math.abs(m.qty))) + '</td><td class="num' + (v < 0 ? ' ok' : '') + '" data-l="Nilai">' + rp(v) + '</td></tr>'; }).join('') + '</table><p style="text-align:right"><b>Total ' + rp(FP.sm.loss) + '</b></p>' +
-    '<p class="mu">Stok opname yang <b>lebih</b> (+) mengurangi total kerugian.</p>');
+  modal('Barang rusak / hilang / susut', '<table class="stack"><tr><th>Tanggal</th><th>Barang</th><th>Jumlah</th><th class="num">Nilai</th></tr>' + xs.map(function (m) { var p = prod(m.pid), v = -m.qty * nz(m.cost); return '<tr><td class="stH">' + fdt(m.date) + '</td><td data-l="Barang">' + esc(p ? p.name : m.pid) + '<div class="mu">' + esc(MOVE_TYPES[m.type] || m.type) + (m.note ? ' · ' + esc(m.note) : '') + '</div></td><td data-l="Jumlah">' + esc((m.qty > 0 ? '+' : '−') + fmtQty(p, Math.abs(m.qty))) + '</td><td class="num' + (v < 0 ? ' ok' : '') + '" data-l="Nilai">' + rp(v) + (isBoss() ? '<div><button class="btn o sm" data-act="slMark" data-id="' + m.id + '" style="margin-top:4px">✏️ Salah input</button></div>' : '') + '</td></tr>'; }).join('') + '</table><p style="text-align:right"><b>Total ' + rp(FP.sm.loss) + '</b></p>' +
+    '<p class="mu">Stok opname yang <b>lebih</b> (+) mengurangi total kerugian. <b>✏️ Salah input</b> = perubahan stok itu karena salah ketik (bukan barang benar-benar hilang/rusak): tidak lagi dihitung rugi, stok tidak berubah.</p>');
 };
 ACT.fpPriveB = function () {
   var d = FP;

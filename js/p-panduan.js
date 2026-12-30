@@ -457,6 +457,7 @@ G('selisih', 'Laporan', 'Memantau selisih kasir & selisih stock opname', 'boss',
   '<h4>Opname karena salah input (bukan barang hilang)</h4><p>Misal stok Ketupat Pandan tercatat 99 pcs lebih banyak karena salah ketik saat stok awal/pembelian, lalu disamakan lewat opname. Itu bukan kerugian. Caranya:</p>' +
   '<ol><li>Di tabel <b>Per produk (stock opname)</b>, tekan nama produknya (atau tekan tanggal di tabel per hari).</li>' +
   '<li>Tekan <b>Salah input</b> pada baris opname itu, lalu <b>Tandai</b>.</li></ol>' +
+  '<p>Cara lebih cepat: <b>Keuangan → Ringkasan laba → Barang rusak / hilang / susut ›</b> → tekan <b>✏️ Salah input</b> di baris yang salah (berlaku juga untuk catatan rusak/hilang/kedaluwarsa yang ternyata salah ketik).</p>' +
   '<p>Nilainya tidak lagi dihitung sebagai selisih maupun barang hilang di Laba rugi. <b>Stok tetap</b> seperti hasil opname. Daftar yang sudah ditandai ada di kartu <b>✏️ koreksi salah input → Lihat / kembalikan</b> (bisa dibatalkan).</p>' +
   '<p>Untuk koreksi berikutnya, saat Stock opname centang <b>Penyesuaian data awal / koreksi salah input</b> sebelum menyimpan, supaya langsung tidak dihitung untung/rugi.</p>'
 );

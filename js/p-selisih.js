@@ -91,10 +91,10 @@ ACT.slProd = function (el) {
   modal('Stock opname: ' + (p ? p.name : ''), '<p class="mu">Kalau perubahan stok ini terjadi karena <b>salah input</b> (misal salah ketik jumlah saat stok awal / pembelian), tekan <b>Salah input</b>. Nilainya tidak lagi dihitung sebagai barang hilang/lebih dan tidak mengurangi laba. Stok tetap seperti hasil opname.</p>' + (ms.length ? slMoveRows(ms, 'slMark', 'Salah input') : empty('Tidak ada')));
 };
 ACT.slMark = function (el) {
-  var m = DB.get('moves', el.dataset.id); if (!m || m.type !== 'opname') return;
+  var m = DB.get('moves', el.dataset.id); if (!m || !/^(opname|rusak|hilang|kedaluwarsa)$/.test(m.type)) return;
   var p = prod(m.pid), v = nz(m.qty) * nz(m.cost);
   confirmBox('Tandai opname <b>' + esc(p ? p.name : '') + '</b> (' + (m.qty > 0 ? '+' : '') + esc(p ? fmtQty(p, m.qty) : num(m.qty)) + ', ' + rp(v) + ') sebagai <b>koreksi salah input</b>?<br><span class="mu">Tidak dihitung sebagai selisih / barang hilang di laporan Laba rugi. Stok tidak berubah. Bisa dikembalikan.</span>', 'Tandai', function () {
-    var ops = [{ t: 'upd', c: 'moves', id: m.id, d: { type: 'salah_input', typeWas: 'opname' } }];
+    var ops = [{ t: 'upd', c: 'moves', id: m.id, d: { type: 'salah_input', typeWas: m.type } }];
     L.audit(ops, 'Opname ditandai salah input', p ? p.name : m.pid, (m.qty > 0 ? '+' : '') + num(m.qty) + ' · ' + rp(v));
     DB.commit(ops).then(function () { closeModal(); toast('Ditandai koreksi salah input'); rerender(); }).catch(function (e) { toast('Gagal: ' + e.message, true); });
   });
