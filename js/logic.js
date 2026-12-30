@@ -1080,6 +1080,23 @@ L.voidShift = function (sh, why) {
   L.audit(ops, 'Hapus shift', sh.byName || sh.by || '', fdt(sh.date) + ' – ' + fdt(sh.closeAt) + (why ? ' · ' + why : ''));
   return DB.commit(ops).then(L.afterTx);
 };
+// koreksi hitungan tutup laci yang salah ketik (misal uang besar 4.350.000 seharusnya 3.450.000). Selisih laci & setoran ikut dibetulkan.
+L.shiftFix = function (sh, big, small, why) {
+  if (!isBoss()) throw new Error('Hanya owner/manager');
+  if (!sh.closed || sh.void) throw new Error('Shift belum ditutup / sudah dihapus');
+  if (sh.recvAt) throw new Error('Setoran shift ini sudah diterima. Batalkan dulu catatan penerimaannya di riwayat akun.');
+  big = r2(nz(big)); small = r2(nz(small)); if (big < 0 || small < 0) throw new Error('Jumlah tidak valid');
+  var dBig = r2(big - nz(sh.big)), dSmall = r2(small - nz(sh.small)), dC = r2(dBig + dSmall), ops = [];
+  if (!dBig && !dSmall) throw new Error('Tidak ada perubahan');
+  if (dBig && !sh.transit && sh.depositTo) throw new Error('Shift cara lama: koreksi uang besar lewat riwayat akun');
+  var note = 'Koreksi hitung tutup laci' + (why ? ' · ' + why : '');
+  if (dC) L.cash(ops, sh.acc, dC, 'koreksi', sh.id, '', note);
+  if (dBig) L.cash(ops, sh.acc, -dBig, 'transfer', sh.id, '', 'Koreksi uang besar diserahkan' + (why ? ' · ' + why : ''), { transit: true });
+  var fx = (sh.fixes || []).concat([{ at: Date.now(), by: ME.name || ME.email, big0: nz(sh.big), small0: nz(sh.small), big: big, small: small, why: why || '' }]);
+  ops.push({ t: 'upd', c: 'shifts', id: sh.id, d: { big: big, small: small, closeCount: r2(nz(sh.closeCount) + dC), closeDiff: r2(nz(sh.closeDiff) + dC), fixes: fx, transit: sh.transit || big > 0 } });
+  L.audit(ops, 'Koreksi tutup laci', sh.byName || sh.by || '', 'uang besar ' + rp(sh.big) + ' → ' + rp(big) + ', uang kecil ' + rp(sh.small) + ' → ' + rp(small) + (why ? ' · ' + why : ''));
+  return DB.commit(ops).then(L.afterTx);
+};
 L.payCommission = function (c, acc, amt) {
   amt = Math.min(nz(amt), nz(c.comm)); if (amt <= 0) throw new Error('Jumlah tidak valid');
   var ops = [];

@@ -712,6 +712,14 @@ G('pisah-eceran', 'Barang', 'Memisahkan produk karung 25 kg dengan eceran (kg/li
   '<li>Stok karung berkurang 1 karung, stok eceran bertambah 25 kg. Modalnya ikut pindah, jadi laba eceran tetap benar.</li></ol>' +
   '<p class="mu">Dengan begini stok karung utuh dan stok eceran terlihat terpisah: kalau di toko karungnya habis tapi aplikasi masih ada, mudah dicari di mana selisihnya. Riwayat buka karung ada di Persediaan → Kemas ulang.</p>'
 );
+G('koreksi-tutup', 'Kasir', 'Kasir salah ketik jumlah uang saat tutup laci', 'boss', 'finance',
+  '<p>Contoh: uang besar seharusnya <b>3.450.000</b> tapi diketik <b>4.350.000</b>, sehingga laporan menunjukkan selisih lebih 900.000.</p><ol>' +
+  '<li><b>Keuangan → Laci kasir</b> → tabel riwayat shift → tekan <b>✏️</b> pada shift itu (owner/manager).</li>' +
+  '<li>Isi <b>uang besar</b> dan <b>uang kecil</b> yang benar. Lihat pratinjau: selisih laci & setoran yang belum diterima ikut berubah.</li>' +
+  '<li>Isi alasan → <b>Simpan koreksi</b>.</li></ol>' +
+  '<p>Penjualan tidak berubah. Selisih kasir di laporan dan setoran yang menunggu diterima menjadi angka yang benar. Koreksi tercatat di log aktivitas.</p>' +
+  '<p class="mu">Hanya bisa sebelum setoran shift itu <b>diterima</b>. Kalau sudah diterima, terima dengan jumlah yang benar saja (selisih penerimaan tercatat), atau batalkan penerimaannya dulu.</p>'
+);
 G('batal-kemas', 'Barang', 'Membatalkan kemas ulang / buka karung yang salah input', 'boss', 'inventory',
   '<ol><li><b>Persediaan → Kemas ulang / sortir</b>, gulir ke tabel riwayat.</li>' +
   '<li>Pada baris yang salah, tekan <b>✕ Batalkan</b> (owner/manager), isi alasan, lalu <b>Batalkan kemas ulang</b>.</li></ol>' +
