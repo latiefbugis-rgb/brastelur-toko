@@ -21,7 +21,7 @@ function finSummary(q) {
   if (cost) {
     h += finProfit(q || {});
     h += '<div class="card"><h3>Modal yang sedang berputar</h3><table>' +
-      '<tr><td>Uang di semua akun (siap pakai)</td><td class="num">' + rp(cap.cash) + '</td></tr>' + (cap.pending ? '<tr><td>Dana QRIS/marketplace belum cair</td><td class="num">' + rp(cap.pending) + '</td></tr>' : '') + '<tr><td>Nilai persediaan (HPP)</td><td class="num">' + rp(cap.inv) + '</td></tr>' +
+      '<tr><td>Uang di semua akun (siap pakai)</td><td class="num">' + rp(cap.cash) + '</td></tr>' + (cap.pending ? '<tr><td>Dana QRIS/marketplace belum cair</td><td class="num">' + rp(cap.pending) + '</td></tr>' : '') + '<tr><td>Nilai persediaan (HPP) (<a href="#" data-act="invValList">rincian</a>)</td><td class="num">' + rp(cap.inv) + '</td></tr>' +
       '<tr><td>Piutang pelanggan</td><td class="num">' + rp(cap.ar) + '</td></tr>' + (cap.dp ? '<tr><td>Uang muka di supplier (pre-order)</td><td class="num">' + rp(cap.dp) + '</td></tr>' : '') + '<tr><td>Utang ke supplier</td><td class="num bad">-' + rp(cap.ap) + '</td></tr>' +
       (cap.tit ? '<tr><td>Titipan uang pelanggan (barang belum diambil)</td><td class="num bad">-' + rp(cap.tit) + '</td></tr>' : '') +
       (cap.loan ? '<tr><td>Sisa pinjaman toko (<a href="' + link('finance', { tab: 'pinjaman' }) + '">detail</a>)</td><td class="num bad">-' + rp(cap.loan) + '</td></tr>' : '') +
@@ -644,3 +644,19 @@ function qrisSplit(a) {
   if (resid <= 0.5) return pend > 0.5 ? '<div class="s">menunggu jadwal: <b>' + rp(pend) + '</b></div>' : '';
   return '<div class="s">menunggu jadwal: <b>' + rp(pend) + '</b></div><div class="s bad">⚠️ <b>' + rp(resid) + '</b> tidak ikut cair otomatis (saldo dari sebelum otomatis aktif, koreksi/cocokkan saldo, atau setoran manual). Tekan <b>Catat pencairan</b> sesuai mutasi bank.</div>';
 }
+
+// rincian nilai persediaan per produk: untuk menemukan stok/modal yang tidak wajar (misal salah satuan)
+ACT.invValList = function () {
+  var lot = {}, buy = {};
+  DB.all('batches').forEach(function (b) { if (nz(b.rem) > 0) lot[b.pid] = (lot[b.pid] || 0) + nz(b.rem) * nz(b.cost); });
+  sortBy(DB.all('purchases'), function (x) { return nz(x.recvDate || x.date); }).forEach(function (pu) { (pu.items || []).forEach(function (it) { if (nz(it.base) > 0) buy[it.pid] = nz(it.qty) * nz(it.price) / nz(it.base); }); });
+  var rows = DB.all('products').map(function (p) { return { p: p, v: Math.max(0, nz(p.stock)) * nz(p.cost) }; }).filter(function (r) { return r.v > 0; });
+  rows = sortBy(rows, function (r) { return r.v; }, true);
+  var tot = sum(rows, function (r) { return r.v; });
+  var h = '<p class="mu">Diurutkan dari nilai terbesar. Nilai = stok × modal per satuan dasar. Baris <b class="bad">⚠️</b> = modal jauh dari harga beli terakhir (lebih dari 3×) atau satu produk lebih dari 25% total nilai: cek satuan & stoknya.</p><div class="tw"><table class="stack"><tr><th>Produk</th><th class="num">Stok</th><th class="num">Modal / satuan dasar</th><th class="num">Harga beli terakhir</th><th class="num">Nilai</th></tr>';
+  rows.slice(0, 40).forEach(function (r) {
+    var p = r.p, b = buy[p.id], sus = (b && (nz(p.cost) > b * 3 || nz(p.cost) < b / 3)) || r.v > tot * 0.25;
+    h += '<tr' + (sus ? ' style="background:#fff4f2"' : '') + '><td class="stH">' + (sus ? '⚠️ ' : '') + '<a href="' + link('inventory', { tab: 'moves', pid: p.id, p: '30d' }) + '" data-act="closeModal">' + esc(p.name) + '</a></td><td class="num" data-l="Stok">' + esc(fmtQty(p, p.stock)) + '<div class="mu">' + num(p.stock, 2) + ' ' + esc(baseUnit(p)) + '</div></td><td class="num" data-l="Modal">' + rp(p.cost) + ' / ' + esc(baseUnit(p)) + '</td><td class="num" data-l="Beli terakhir">' + (b ? rp(b) + ' / ' + esc(baseUnit(p)) : '-') + '</td><td class="num" data-l="Nilai"><b>' + rp(r.v) + '</b><div class="mu">' + pct(r.v / tot) + '</div></td></tr>';
+  });
+  modal('Rincian nilai persediaan · ' + rp(tot), h + '</table></div><p class="mu" style="margin-top:8px">Klik nama produk untuk membuka kartu stoknya. Stok salah → <b>Stok opname</b>. Modal salah → Edit produk → <b>Atur modal</b>. Bekas salah satuan dasar → kartu stok → <b>🔧 Perbaiki riwayat satuan</b>.</p>');
+};
