@@ -167,7 +167,7 @@ ACT.prodSave = function () {
 };
 ACT.prodOpening = function (el) {
   var p = prod(el.dataset.id);
-  modal('Stok awal: ' + p.name, '<p class="mu">Untuk barang yang sudah ada di toko sebelum memakai aplikasi. Barang baru dari supplier sebaiknya dicatat lewat menu Pembelian.</p><div class="fr">' +
+  modal('Stok awal: ' + p.name, '<p class="mu">Untuk barang yang sudah ada di toko sebelum memakai aplikasi. Barang baru dari supplier sebaiknya dicatat lewat menu Pembelian.</p>' + (nz(p.stock) ? '<div class="alert bad">Stok sekarang <b>' + esc(fmtQty(p, p.stock)) + '</b>. Stok awal <b>menambah</b> stok, tidak mengganti. Untuk membetulkan jumlah stok menjadi angka yang benar, pakai <a href="' + link('inventory', { tab: 'opname' }) + '" data-act="closeModal"><b>Stok opname</b></a>.</div>' : '') + '<div class="fr">' +
     fld('Jumlah', '<input type="number" step="any" id="opQ">') + fld('Satuan', '<select id="opU">' + opt(unitsOf(p).map(function (u) { return u.n; }), p.buyUnit) + '</select>') +
     fld('Harga modal per satuan itu', '<input type="number" step="500" id="opC">') + '</div><div class="row end"><button class="btn o" data-act="closeModal">Lewati</button><button class="btn" id="opGo">Simpan stok awal</button></div>');
   $('opGo').onclick = function () {
