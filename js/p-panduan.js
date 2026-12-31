@@ -712,6 +712,15 @@ G('pisah-eceran', 'Barang', 'Memisahkan produk karung 25 kg dengan eceran (kg/li
   '<li>Stok karung berkurang 1 karung, stok eceran bertambah 25 kg. Modalnya ikut pindah, jadi laba eceran tetap benar.</li></ol>' +
   '<p class="mu">Dengan begini stok karung utuh dan stok eceran terlihat terpisah: kalau di toko karungnya habis tapi aplikasi masih ada, mudah dicari di mana selisihnya. Riwayat buka karung ada di Persediaan → Kemas ulang.</p>'
 );
+G('kasbon-riwayat', 'Orang', 'Melihat kasbon yang sudah lewat & kasbon dari aplikasi absensi', 'boss', 'kasbon',
+  '<ol><li><b>Kasbon → Riwayat kasbon</b>: pilih periode (default <b>Semua waktu</b>, bisa Bulan lalu, Tahun ini, atau rentang tanggal) dan karyawan. Total yang dibayar tampil di atas tabel.</li>' +
+  '<li>Di laporan laba, kasbon masuk <b>Biaya operasional → Gaji</b> pada <b>bulan kasbon itu dibayar</b>. Kasbon bulan lalu terlihat kalau periode laporan diganti ke Bulan lalu.</li></ol>' +
+  '<h4>Kasbon yang dicatat langsung di aplikasi absensi</h4><p>Kasbon yang diinput di aplikasi absensi (bukan dari toko) memotong gaji, tapi tidak punya catatan uang di toko, jadi <b>tidak masuk biaya operasional</b>. Kalau absensi sudah terhubung, daftarnya muncul di kartu <b>Kasbon yang dicatat langsung di aplikasi absensi</b>. Tekan <b>Catat ke toko</b>:</p><ul>' +
+  '<li><b>Biaya gaji, saldo akun tidak diubah</b> (paling umum): uang sudah lama keluar dan laci/rekening sudah dicocokkan.</li>' +
+  '<li><b>Kurangi saldo akun</b>: uangnya keluar dari akun itu dan belum tercatat sama sekali.</li>' +
+  '<li><b>Sudah tercatat</b> (misal lewat Pengeluaran kategori Gaji): hanya ditautkan.</li></ul>' +
+  '<p class="mu">Catatan masuk pada tanggal kasbon aslinya. Untuk kasbon berikutnya, catat dari menu Kasbon di toko supaya otomatis masuk laporan dan terkirim ke absensi.</p>'
+);
 G('gaji-berjalan', 'Keuangan', 'Biaya gaji di laporan terlihat kecil (gaji berjalan)', 'boss', 'finance',
   '<p>Laporan laba mencatat uang yang <b>sudah keluar</b>: kasbon (kategori Gaji) dan gaji yang sudah dibayar. Gaji bulan ini yang baru dibayar saat gajian belum terlihat, jadi biaya terlihat lebih kecil.</p>' +
   '<p>Karena itu di <b>Keuangan → Ringkasan laba</b> (periode bulan ini) ada baris <b>Gaji berjalan belum dibayar (perkiraan dari absensi)</b> = gaji kotor dari absensi (jam × gaji per jam) − kasbon bulan ini, lalu <b>Laba bersih setelah gaji berjalan</b>. Tekan barisnya untuk rincian per karyawan.</p>' +

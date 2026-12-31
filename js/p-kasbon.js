@@ -96,9 +96,12 @@ page('kasbon', {
       h += '<div class="card"><h3>Rekap bulan ini</h3><div class="tw"><table><tr><th>Karyawan</th><th class="num">Kasbon (toko)</th>' + (Abs.loaded ? '<th class="num">Gaji berjalan</th><th class="num">Kasbon di absensi</th><th class="num">Sisa gaji</th>' : '') + '</tr>' +
         emps().map(function (e) { var s = Abs.salary(Abs.uidOf(e)); return '<tr><td>' + esc(e.name) + '</td><td class="num">' + rp(kbMonth(e.id)) + '</td>' + (Abs.loaded ? (s ? '<td class="num">' + rp(s.kotor) + '</td><td class="num">' + rp(s.kasbon) + '</td><td class="num"><b class="' + (s.sisa < 0 ? 'bad' : '') + '">' + rp(s.sisa) + '</b></td>' : '<td colspan="3" class="mu">belum dipasangkan</td>') : '') + '</tr>'; }).join('') + '</table></div></div>';
     }
-    var hist = list.filter(function (k) { return k.status !== 'menunggu' || !boss; });
-    h += '<div class="card"><h3>Riwayat kasbon</h3>' + (hist.length ? '<div class="tw"><table><tr><th>Tanggal</th>' + (boss ? '<th>Karyawan</th>' : '') + '<th>Keperluan</th><th class="num">Jumlah</th><th>Status</th>' + (boss ? '<th>Absensi</th>' : '') + '</tr>' +
-      hist.slice(0, 100).map(function (k) {
+    if (boss) h += absOnlyCard();
+    var kq = Object.assign({ p: 'all' }, q), kpr = period(kq);
+    var hist = list.filter(function (k) { return (k.status !== 'menunggu' || !boss) && inPeriod(nz(k.paidAt || k.date), kpr) && (!q.emp || k.emp === q.emp); });
+    var paidH = hist.filter(function (k) { return k.status === 'dibayar'; });
+    h += '<div class="card"><h3>Riwayat kasbon</h3>' + periodBar('kasbon', kq) + (boss ? '<div class="row" style="margin-bottom:8px"><select data-ch="kbEmpF" style="width:auto">' + opt([{ v: '', l: 'Semua karyawan' }].concat(emps().map(function (e) { return { v: e.id, l: e.name }; })), q.emp || '') + '</select><span>Dibayar: <b>' + rp(sum(paidH, function (k) { return nz(k.paidAmt || k.amt); })) + '</b> (' + paidH.length + ' kasbon)</span></div>' : '') + (hist.length ? '<div class="tw"><table><tr><th>Tanggal</th>' + (boss ? '<th>Karyawan</th>' : '') + '<th>Keperluan</th><th class="num">Jumlah</th><th>Status</th>' + (boss ? '<th>Absensi</th>' : '') + '</tr>' +
+      hist.slice(0, 300).map(function (k) {
         var st = KB_ST[k.status] || ['', k.status];
         return '<tr><td>' + fdate(k.date) + '</td>' + (boss ? '<td>' + esc(k.empName) + '</td>' : '') + '<td>' + (k.goods ? '<span class="tag">📦 barang</span> ' : '<span class="tag">💵 uang</span> ') + esc(k.reason || '') + (k.decideNote ? '<div class="mu">' + esc(k.decideNote) + '</div>' : '') + '</td><td class="num">' + rp(k.paidAmt || k.amt) + '</td><td><span class="tag ' + st[0] + '">' + st[1] + '</span>' + (k.decidedByName ? '<div class="mu">' + esc(k.decidedByName) + '</div>' : '') + '</td>' +
           (boss ? '<td>' + (k.status !== 'dibayar' ? '-' : k.absSync ? '<span class="tag ok">✔ terkirim</span>' : '<span class="tag warn">belum</span>' + (Abs.user && Abs.loaded ? ' <button class="btn o sm" data-act="kbSync" data-id="' + k.id + '">Kirim</button>' : '')) + '</td>' : '') + '</tr>';
@@ -259,3 +262,41 @@ function kbGoodsSave(btn) {
   }
   setTimeout(tick, 4000); setInterval(tick, 60000);
 })();
+
+ACT.kbEmpF = function (el) { go(link('kasbon', Object.assign({}, CUR.q, { emp: el.value }))); };
+/* Kasbon yang dicatat langsung di aplikasi absensi (bukan dari toko): tidak punya catatan uang di toko, jadi tidak masuk biaya operasional.
+   Di absensi, kasbon dari toko berkunci 't<id>'; selain itu = dicatat langsung di absensi. */
+function absOnlyList() {
+  if (!Abs.loaded) return [];
+  var linked = {}; DB.all('kasbon').forEach(function (k) { if (k.absKey) linked[k.absKey] = 1; });
+  var out = [];
+  Abs.staff.forEach(function (st) {
+    var R = Abs.rates[st.uid] || {}, e = emps().filter(function (x) { return Abs.uidOf(x) === st.uid; })[0];
+    Object.keys(R.kasbon || {}).forEach(function (key) { var x = R.kasbon[key]; if (!x || key.charAt(0) === 't' || linked[st.uid + '|' + key] || !(nz(x.amt) > 0)) return; out.push({ uid: st.uid, key: key, e: e, name: e ? e.name : st.name, amt: nz(x.amt), date: nz(x.date), note: x.note || '' }); });
+  });
+  return sortBy(out, function (x) { return x.date; }, true);
+}
+function absOnlyCard() {
+  var l = absOnlyList(); if (!l.length) return '';
+  return '<div class="card"><h3>Kasbon yang dicatat langsung di aplikasi absensi (' + l.length + ')</h3><p class="mu">Kasbon ini memotong gaji di absensi, tapi <b>belum ada di catatan toko</b>, jadi tidak masuk biaya operasional (gaji) di laporan. Tekan <b>Catat ke toko</b> satu per satu.</p><div class="tw"><table class="stack"><tr><th>Tanggal</th><th>Karyawan</th><th>Catatan</th><th class="num">Jumlah</th><th></th></tr>' +
+    l.map(function (x, i) { return '<tr><td class="stH">' + fdate(x.date) + '</td><td data-l="Karyawan">' + esc(x.name) + (x.e ? '' : ' <span class="tag warn">belum dipasangkan</span>') + '</td><td data-l="Catatan">' + esc(x.note) + '</td><td class="num" data-l="Jumlah">' + rp(x.amt) + '</td><td>' + (x.e ? '<button class="btn o sm" data-act="kbImp" data-i="' + i + '">Catat ke toko</button>' : '') + '</td></tr>'; }).join('') + '</table></div></div>';
+}
+ACT.kbImp = function (el) {
+  var x = absOnlyList()[+el.dataset.i]; if (!x) return;
+  modal('Catat kasbon ' + esc(x.name) + ' · ' + rp(x.amt), '<p>Kasbon tanggal <b>' + fdate(x.date) + '</b>' + (x.note ? ' (' + esc(x.note) + ')' : '') + ' dari aplikasi absensi.</p>' +
+    '<label class="f inl"><input type="radio" name="kiM" value="cost" checked> <span><b>Catat sebagai biaya gaji, saldo akun tidak diubah</b>: uangnya sudah lama keluar dan saldo laci/rekening sudah dicocokkan (paling umum).</span></label>' +
+    '<label class="f inl"><input type="radio" name="kiM" value="acc"> <span><b>Catat & kurangi saldo akun</b>: uangnya keluar dari akun ini dan belum tercatat sama sekali. <select id="kiA" style="width:auto">' + opt(liquidAccs().map(function (a) { return { v: a.id, l: a.name }; }), accFor('tunai')) + '</select></span></label>' +
+    '<label class="f inl"><input type="radio" name="kiM" value="link"> <span><b>Sudah tercatat di toko sebagai biaya gaji</b> (misal lewat Pengeluaran): hanya ditautkan, tidak dicatat lagi.</span></label>' +
+    '<div class="row end" style="margin-top:8px"><button class="btn o" data-act="closeModal">Batal</button><button class="btn" id="kiGo">Simpan</button></div>');
+  $('kiGo').onclick = function () {
+    var m = (document.querySelector('input[name=kiM]:checked') || {}).value, id = newId(), ops = [], acc = m === 'acc' ? $('kiA').value : '';
+    var note = 'Kasbon ' + x.name + ' · ' + (x.note || 'dari absensi');
+    ops.push({ t: 'set', c: 'kasbon', id: id, d: { emp: x.e.id, empName: x.e.name, email: String(x.e.email || '').toLowerCase(), amt: x.amt, paidAmt: x.amt, reason: x.note || 'Kasbon (dicatat di absensi)', date: x.date, paidAt: x.date, status: 'dibayar', acc: acc, by: ME.email, absSync: true, absUid: x.uid, absKey: x.uid + '|' + x.key, fromAbs: true, noCash: m === 'link' } });
+    if (m !== 'link') {
+      ops.push({ t: 'set', c: 'cash', id: newId(), d: { date: x.date, acc: acc, amt: -x.amt, kind: 'biaya', cat: 'Gaji', ref: id, refNo: '', note: note + (acc ? '' : ' (saldo akun tidak diubah)'), by: ME.email, branch: branch(), noBal: !acc } });
+      if (acc) ops.push({ t: 'upd', c: 'accounts', id: acc, d: { balance: DB.inc(-x.amt) } });
+    }
+    L.audit(ops, 'Kasbon dari absensi dicatat', x.name, rp(x.amt) + ' · ' + fdate(x.date) + ' · ' + (m === 'link' ? 'tautkan saja' : acc ? 'dari ' + accName(acc) : 'biaya saja'));
+    DB.commit(ops).then(function () { closeModal(); toast('Kasbon tercatat di toko'); rerender(); }, function (e) { toast(e.message, true); });
+  };
+};
