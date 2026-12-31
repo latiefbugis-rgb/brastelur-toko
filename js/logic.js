@@ -815,7 +815,7 @@ L.repack = function (d) {
   });
   L.finishCost(ops, ctx);
   if (d.payAcc && c.extra > 0) L.cash(ops, d.payAcc, -c.extra, 'kemas', id, no, 'Biaya kemas ulang');
-  ops.push({ t: 'set', c: 'repacks', id: id, d: { no: no, date: Date.now(), src: c.src.id, srcName: c.src.name, qty: c.qty, outs: c.outs, extra: d.extra || {}, total: c.total, shrink: c.shrink, payAcc: d.payAcc || '', note: d.note || '', by: ME.email } });
+  ops.push({ t: 'set', c: 'repacks', id: id, d: { no: no, date: Date.now(), src: c.src.id, srcName: c.src.name, qty: c.qty, outs: c.outs, extra: d.extra || {}, total: c.total, shrink: c.shrink, payAcc: d.payAcc || '', note: d.note || '', by: ME.email, srcLots: out.parts.filter(function (x) { return x.b; }).map(function (x) { return { b: x.b, q: x.q }; }) } });
   L.audit(ops, 'Kemas ulang', no, c.src.name + ' ' + num(c.qty) + ' ' + baseUnit(c.src));
   return DB.commit(ops).then(L.afterTx);
 };

@@ -355,7 +355,13 @@ function puSold(p) {
   var rows = (p.items || []).map(function (it) {
     var ls = lots.filter(function (b) { return b.pid === it.pid; }), got = sum(ls, function (b) { return nz(b.qty); }), rem = sum(ls, function (b) { return Math.max(0, nz(b.rem)); });
     var out = Math.max(0, rq(got - rem)), pr = prod(it.pid);
-    return { it: it, p: pr, got: got, out: out, rem: rem, val: r2(out * nz(it.landed)) };
+    // yang keluar karena dikemas ulang belum tentu laku: kurangi bagian hasil kemasan yang masih ada di stok
+    var held = 0;
+    ls.forEach(function (b) { rpOfLot(b.id).forEach(function (x) { held += x.q * rpHeldFrac(x.r); }); });
+    held += nz(rpLegacy(it.pid)[p.id]);
+    held = Math.min(out, rq(held));
+    out = rq(out - held);
+    return { it: it, p: pr, got: got, out: out, held: held, rem: rem, val: r2(out * nz(it.landed)) };
   });
   var val = Math.max(0, Math.round(sum(rows, function (r) { return r.val; }) - nz(p.returned)));
   return { rows: rows, val: val, now: Math.max(0, Math.min(nz(p.due), val - nz(p.paid))) };
@@ -364,10 +370,10 @@ function puSoldBox(p, x) {
   if (!x) return '<p class="mu" style="font-size:13px">' + (p.hist ? 'Pembelian data lama belum terhubung ke stok, jadi barang yang sudah laku belum bisa dihitung.' + (isBoss() ? ' <a href="#" data-act="puLinkHist">Hubungkan ke stok sekarang</a>' : '') : 'Belum bisa menghitung barang yang laku untuk pembelian ini.') + '</p>';
   var qf = function (pr, v) { return v <= 1e-9 ? '0' : pr ? fmtQty(pr, r2(v)) : num(r2(v)); };
   return '<div class="card flat" style="margin:8px 0"><b>📦 Tagihan sesuai yang sudah laku</b><div class="tw"><table><tr><th>Produk</th><th class="num">Diterima</th><th class="num">Sudah laku</th><th class="num">Sisa di toko</th><th class="num">Nilai laku</th></tr>' +
-    x.rows.map(function (r) { return '<tr><td>' + esc(r.p ? r.p.name : r.it.name) + '</td><td class="num">' + esc(qf(r.p, r.got)) + '</td><td class="num"><b>' + esc(qf(r.p, r.out)) + '</b></td><td class="num mu">' + esc(qf(r.p, r.rem)) + '</td><td class="num">' + rp(r.val) + '</td></tr>'; }).join('') +
+    x.rows.map(function (r) { return '<tr><td>' + esc(r.p ? r.p.name : r.it.name) + '</td><td class="num">' + esc(qf(r.p, r.got)) + '</td><td class="num"><b>' + esc(qf(r.p, r.out)) + '</b></td><td class="num mu">' + esc(qf(r.p, r.rem)) + (r.held > 1e-9 ? '<div style="font-size:12px">+ ' + esc(qf(r.p, r.held)) + ' sudah dikemas ulang, belum laku</div>' : '') + '</td><td class="num">' + rp(r.val) + '</td></tr>'; }).join('') +
     '</table></div><div class="mu" style="font-size:13px">Nilai laku ' + rp(x.val) + (nz(p.returned) ? ' (sudah dikurangi retur ' + rp(p.returned) + ')' : '') + ' − sudah dibayar ' + rp(p.paid) + ' = <b>' + rp(x.now) + '</b></div>' +
     (p.linked ? '<p class="mu" style="font-size:12px;margin:4px 0 0">🔗 Data lama yang dihubungkan ke stok ' + fdate(p.linked) + '.' + (isBoss() ? ' <a href="#" data-act="puUnlink" data-id="' + p.id + '">Lepas hubungan</a>' : '') + '</p>' : '') +
-    '<p class="mu" style="font-size:12px;margin:4px 0 0">"Sudah laku" = barang dari kiriman ini yang sudah keluar (terjual, dikemas ulang, rusak/hilang), dihitung dari kiriman paling lama lebih dulu. Harga sesuai nota termasuk ongkir/diskon.</p></div>';
+    '<p class="mu" style="font-size:12px;margin:4px 0 0">"Sudah laku" = barang dari kiriman ini yang sudah keluar (terjual, rusak/hilang), dihitung dari kiriman paling lama lebih dulu. Yang <b>dikemas ulang</b> baru dihitung laku setelah hasil kemasannya terjual. Harga sesuai nota termasuk ongkir/diskon.</p></div>';
 }
 // rekening supplier di jendela Bayar (bisa disalin / ditambah)
 function puBankBox(sid) {
@@ -613,3 +619,34 @@ ACT.dpPlanEdit = function (el) {
     DB.commit(ops).then(function () { closeModal(); toast('Pesanan diperbarui'); rerender(); });
   };
 };
+
+/* Kemas ulang & "sesuai laku": bahan yang dikemas ulang keluar dari lot pembelian, tapi baru laku kalau hasil kemasannya terjual.
+   rpHeldFrac(r) = bagian bahan kemas ulang r yang hasilnya masih ada di stok (0..1). */
+function rpHeldFrac(r) {
+  if (!r || r.void || !(nz(r.qty) > 0)) return 0;
+  var content = 0, left = 0;
+  (r.outs || []).forEach(function (o) {
+    var sz = nz(o.size) || 1, rem = sum(DB.all('batches').filter(function (b) { return b.src === 'kemas' && b.ref === r.id && b.pid === o.pid; }), function (b) { return Math.max(0, nz(b.rem)); });
+    content += nz(o.qty) * sz; left += Math.min(nz(o.qty), rem) * sz;
+  });
+  return content > 0 ? Math.min(1, left / content) : 0;
+}
+function rpOfLot(lotId) {
+  var out = [];
+  DB.all('repacks').forEach(function (r) { if (r.void) return; (r.srcLots || []).forEach(function (x) { if (x.b === lotId) out.push({ r: r, q: nz(x.q) }); }); });
+  return out;
+}
+// kemas ulang lama (sebelum lot bahan dicatat): bagian yang masih di stok dibagikan ke pembelian bahan itu, dari yang paling lama
+function rpLegacy(pid) {
+  var isBuy = function (id) { var b = DB.get('batches', id); return b && b.src === 'beli'; };
+  var reps = sortBy(DB.all('repacks').filter(function (r) { return !r.void && r.src === pid && !(r.srcLots || []).some(function (x) { return isBuy(x.b); }); }), function (r) { return r.date; });
+  var res = {}; if (!reps.length) return res;
+  var pus = sortBy(DB.all('purchases').filter(function (p) { return p.status === 'diterima' && (!p.hist || p.linked); }), function (p) { return nz(p.recvDate || p.date); });
+  var cap = {};
+  pus.forEach(function (p) { var ls = DB.all('batches').filter(function (b) { return b.ref === p.id && b.src === 'beli' && b.pid === pid; }); if (ls.length) cap[p.id] = { d: nz(p.recvDate || p.date), v: Math.max(0, sum(ls, function (b) { return nz(b.qty) - Math.max(0, nz(b.rem)); })) }; });
+  reps.forEach(function (r) {
+    var h = nz(r.qty) * rpHeldFrac(r);
+    pus.forEach(function (p) { var c = cap[p.id]; if (!c || h <= 1e-9 || c.d > r.date + DAY) return; var t = Math.min(h, c.v); c.v -= t; h -= t; res[p.id] = nz(res[p.id]) + t; });
+  });
+  return res;
+}
