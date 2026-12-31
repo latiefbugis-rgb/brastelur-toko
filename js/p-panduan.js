@@ -715,7 +715,7 @@ G('pisah-eceran', 'Barang', 'Memisahkan produk karung 25 kg dengan eceran (kg/li
 G('dompet-kecil', 'Kasir', 'Dompet uang kecil (cadangan kembalian)', 'all', 'finance',
   '<p>Akun khusus untuk menyimpan pecahan kecil di luar laci.</p><ol>' +
   '<li>Owner: <b>Keuangan → Laci kasir → + Buat dompet uang kecil</b> (sekali saja). Isi saldo awalnya dari Kas Owner/rekening/laci.</li>' +
-  '<li><b>+ Tambah uang kecil</b>: dompet bertambah (pilih asal uangnya). Dari laci = uang kecil laci disimpan ke dompet.</li>' +
+  '<li><b>+ Tambah uang kecil</b>: dompet bertambah (pilih asal uangnya). Dari laci = uang kecil laci disimpan ke dompet. Dari <b>uang pribadi owner (setor modal)</b> = uang owner sendiri masuk toko: modal bertambah, bukan pendapatan/laba.</li>' +
   '<li><b>− Ambil / pindahkan</b>: dompet berkurang. Ke Laci kasir = tambahan kembalian; ikut terhitung di laporan shift, jadi selisih laci tetap benar.</li></ol>' +
   '<p>Karyawan hanya bisa memindahkan antara dompet dan laci. Owner bisa juga dari/ke Kas Owner dan rekening. <b>Tukar pecahan</b> (uang besar ditukar uang kecil, nominal sama) tidak perlu dicatat.</p>' +
   '<p class="mu">Saldo dompet ikut dihitung di uang siap pakai dan modal berputar. Dompet tidak muncul sebagai pilihan akun pembayaran tunai di kasir.</p>'

@@ -696,14 +696,15 @@ ACT.pkMove = function (el) {
   var al = accs().filter(function (x) { return x.id !== a.id && !isPending(x) && (boss || x.type === 'laci'); });
   var lc = al.filter(function (x) { return x.type === 'laci'; })[0];
   modal(inn ? '+ Tambah uang kecil ke dompet' : '− Ambil dari dompet uang kecil', '<p>Saldo dompet: <b>' + rp(a.balance) + '</b></p><div class="fr">' +
-    fld(inn ? 'Uangnya dari' : 'Dipindahkan ke', '<select id="pkA">' + opt(al.map(function (x) { return { v: x.id, l: x.name + ' (' + rp(x.balance) + ')' }; }), (inn && boss ? (al.filter(function (x) { return x.type === 'kas'; })[0] || lc || {}).id : (lc || {}).id)) + '</select>') +
+    fld(inn ? 'Uangnya dari' : 'Dipindahkan ke', '<select id="pkA">' + opt((inn && boss ? [{ v: '__modal', l: 'Uang pribadi owner (setor modal)' }] : []).concat(al.map(function (x) { return { v: x.id, l: x.name + ' (' + rp(x.balance) + ')' }; })), (inn && boss ? (al.filter(function (x) { return x.type === 'kas'; })[0] || lc || {}).id : (lc || {}).id)) + '</select>') +
     fld('Jumlah', '<input type="number" step="any" id="pkN" inputmode="numeric">') + '</div>' + fld('Keterangan', '<input id="pkW" placeholder="' + (inn ? 'misal: tukar ke bank, tambah cadangan' : 'misal: tambah kembalian laci') + '">') +
-    '<p class="mu" style="font-size:12px">' + (inn ? 'Dari <b>Laci kasir</b> = uang kecil dari laci disimpan ke dompet (laci berkurang).' : 'Ke <b>Laci kasir</b> = uang kecil untuk kembalian (laci bertambah, terhitung di laporan shift).') + '</p>' +
+    '<p class="mu" style="font-size:12px">' + (inn ? 'Dari <b>Laci kasir</b> = uang kecil dari laci disimpan ke dompet (laci berkurang).' + (boss ? ' Dari <b>uang pribadi owner</b> = dicatat sebagai <b>setor modal</b> (modal toko bertambah, bukan pendapatan).' : '') : 'Ke <b>Laci kasir</b> = uang kecil untuk kembalian (laci bertambah, terhitung di laporan shift).') + '</p>' +
     '<div class="row end"><button class="btn o" data-act="closeModal">Batal</button><button class="btn" id="pkGo">Simpan</button></div>');
   $('pkGo').onclick = function () {
     var o = $('pkA').value, n = nz($('pkN').value), w = $('pkW').value.trim(), b = this;
     if (!inn && n > nz(a.balance) + 0.5) return toast('Saldo dompet hanya ' + rp(a.balance), true);
     b.disabled = true;
+    if (o === '__modal') { try { L.cashEntry({ kind: 'modal', acc: a.id, amt: n, note: 'Uang pribadi owner ke ' + a.name + (w ? ' · ' + w : '') }).then(function () { closeModal(); toast('Tercatat sebagai setor modal'); render(); }, function (e) { b.disabled = false; toast(e.message, true); }); } catch (e) { b.disabled = false; toast(e.message, true); } return; }
     try { L.transfer(inn ? o : a.id, inn ? a.id : o, n, (inn ? 'Tambah ' : 'Ambil ') + a.name + (w ? ' · ' + w : '')).then(function () { closeModal(); toast('Tersimpan'); render(); }, function (e) { b.disabled = false; toast(e.message, true); }); } catch (e) { b.disabled = false; toast(e.message, true); }
   };
 };
