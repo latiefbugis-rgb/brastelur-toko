@@ -712,6 +712,14 @@ G('pisah-eceran', 'Barang', 'Memisahkan produk karung 25 kg dengan eceran (kg/li
   '<li>Stok karung berkurang 1 karung, stok eceran bertambah 25 kg. Modalnya ikut pindah, jadi laba eceran tetap benar.</li></ol>' +
   '<p class="mu">Dengan begini stok karung utuh dan stok eceran terlihat terpisah: kalau di toko karungnya habis tapi aplikasi masih ada, mudah dicari di mana selisihnya. Riwayat buka karung ada di Persediaan → Kemas ulang.</p>'
 );
+G('dompet-kecil', 'Kasir', 'Dompet uang kecil (cadangan kembalian)', 'all', 'finance',
+  '<p>Akun khusus untuk menyimpan pecahan kecil di luar laci.</p><ol>' +
+  '<li>Owner: <b>Keuangan → Laci kasir → + Buat dompet uang kecil</b> (sekali saja). Isi saldo awalnya dari Kas Owner/rekening/laci.</li>' +
+  '<li><b>+ Tambah uang kecil</b>: dompet bertambah (pilih asal uangnya). Dari laci = uang kecil laci disimpan ke dompet.</li>' +
+  '<li><b>− Ambil / pindahkan</b>: dompet berkurang. Ke Laci kasir = tambahan kembalian; ikut terhitung di laporan shift, jadi selisih laci tetap benar.</li></ol>' +
+  '<p>Karyawan hanya bisa memindahkan antara dompet dan laci. Owner bisa juga dari/ke Kas Owner dan rekening. <b>Tukar pecahan</b> (uang besar ditukar uang kecil, nominal sama) tidak perlu dicatat.</p>' +
+  '<p class="mu">Saldo dompet ikut dihitung di uang siap pakai dan modal berputar. Dompet tidak muncul sebagai pilihan akun pembayaran tunai di kasir.</p>'
+);
 G('koreksi-tutup', 'Kasir', 'Kasir salah ketik jumlah uang saat tutup laci', 'boss', 'finance',
   '<p>Contoh: uang besar seharusnya <b>3.450.000</b> tapi diketik <b>4.350.000</b>, sehingga laporan menunjukkan selisih lebih 900.000.</p><ol>' +
   '<li><b>Keuangan → Laci kasir</b> → tabel riwayat shift → tekan <b>✏️</b> pada shift itu (owner/manager).</li>' +

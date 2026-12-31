@@ -192,7 +192,7 @@ function accsFor(method) {
   if (method === 'titipan') return [{ id: CD_ACC, name: 'Saldo titipan pelanggan' }];
   var t = PAY_ACC_TYPES[method]; if (!t) return accs();
   if (method === 'qris' && accs().some(function (a) { return a.type === 'tertunda'; })) t = ['tertunda', 'ewallet']; // QRIS masuk akun QRIS (belum cair), bukan langsung ke rekening
-  var l = sortBy(accs().filter(function (a) { return t.indexOf(a.type) >= 0; }), function (a) { return t.indexOf(a.type) + '' + (a.order || a.name); });
+  var l = sortBy(accs().filter(function (a) { return t.indexOf(a.type) >= 0 && !a.pocket; }), function (a) { return t.indexOf(a.type) + '' + (a.order || a.name); });
   return l.length ? l : accs();
 }
 function accFor(method) {

@@ -221,7 +221,7 @@ function finDrawer() {
   var drawers = accs().filter(function (a) { return a.type === 'laci'; }), open = DB.all('shifts').filter(function (s) { return !s.closed; });
   var h = '<div class="card"><p class="mu">Mulai shift: hitung uang modal di laci. Selama shift, catat uang yang diambil dari laci lewat <b>Pengeluaran laci</b>. Ganti shift: hitung <b>uang besar</b> (disetor) dan <b>uang kecil</b> (modal yang tinggal di laci), lalu kirim laporannya ke grup.</p></div>';
   if (!drawers.length) return h + '<div class="alert">Belum ada akun bertipe "Laci kasir". Buat di Keuangan → Akun.</div>';
-  h += depPendingCard();
+  h += depPendingCard() + pocketCard();
   drawers.forEach(function (a) {
     var sh = open.filter(function (s) { return s.acc === a.id; })[0];
     h += '<div class="card"><div class="row"><h3 style="flex:1;margin:0">' + esc(a.name) + '</h3><span class="tag ' + (sh ? 'ok' : '') + '">' + (sh ? 'Shift ' + esc(sh.byName || sh.by) + ' sejak ' + fdt(sh.date) : 'Tertutup') + '</span>' + (sh && isBoss() ? '<button class="btn o sm" data-act="shOwner" data-id="' + sh.id + '" title="Kalau shift dibuka dengan akun yang salah">Ganti nama kasir</button>' : '') + '</div>';
@@ -672,4 +672,38 @@ ACT.shFix = function (el) {
   var prev = function () { var b = nz($('sfB').value), k = nz($('sfS').value), d = r2(b + k - exp); $('sfP').innerHTML = 'Dihitung menjadi <b>' + rp(b + k) + '</b> · selisih laci menjadi <b class="' + (d ? 'bad' : 'ok') + '">' + (d ? rp(d) + (d > 0 ? ' (lebih)' : ' (kurang)') : 'Rp0 (cocok)') + '</b> · setoran belum diterima ' + rp(sh.big) + ' → <b>' + rp(b) + '</b>'; };
   $('sfB').oninput = prev; $('sfS').oninput = prev; prev();
   $('sfGo').onclick = function () { var b = this; b.disabled = true; try { L.shiftFix(sh, $('sfB').value, $('sfS').value, $('sfW').value.trim()).then(function () { closeModal(); toast('Hitungan tutup dikoreksi'); render(); }, function (e) { b.disabled = false; toast(e.message, true); }); } catch (e) { b.disabled = false; toast(e.message, true); } };
+};
+
+/* ---------- Dompet uang kecil: cadangan pecahan kecil untuk kembalian ----------
+   Akun jenis kas dengan tanda pocket. Isi/ambil = pindah dana dari/ke laci, Kas Owner, atau rekening. Tukar pecahan (besar ↔ kecil, nominal sama) tidak perlu dicatat. */
+function pocketAcc() { return accs().filter(function (a) { return a.pocket; })[0]; }
+function pocketCard() {
+  var a = pocketAcc();
+  if (!a) return isBoss() ? '<div class="card flat row"><span style="flex:1">👛 <b>Dompet uang kecil</b>: cadangan pecahan kecil untuk kembalian, terpisah dari laci.</span><button class="btn o sm" data-act="pkMake">+ Buat dompet uang kecil</button></div>' : '';
+  return '<div class="card"><div class="row"><h3 style="flex:1;margin:0">👛 ' + esc(a.name) + '</h3><b style="font-size:20px">' + rp(a.balance) + '</b></div>' +
+    '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="pkMove" data-d="in">+ Tambah uang kecil</button><button class="btn o sm" data-act="pkMove" data-d="out">− Ambil / pindahkan</button><a class="btn o sm" href="' + link('finance', { tab: 'kas', acc: a.id }) + '">Riwayat</a></div>' +
+    '<p class="mu" style="font-size:12px;margin:6px 0 0">Tukar pecahan (uang besar ditukar uang kecil dengan nominal sama) tidak perlu dicatat. Catat hanya kalau jumlah di dompet bertambah atau berkurang.</p></div>';
+}
+ACT.pkMake = function () {
+  if (!isBoss()) return;
+  var id = newId(), ops = [{ t: 'set', c: 'accounts', id: id, d: { name: 'Dompet Uang Kecil', type: 'kas', pocket: true, order: 99, balance: 0, active: true } }];
+  L.audit(ops, 'Tambah akun', 'Dompet Uang Kecil', 'dompet uang kecil');
+  DB.commit(ops).then(function () { toast('Dompet uang kecil dibuat'); render(); ACT.pkMove({ dataset: { d: 'in' } }); });
+};
+ACT.pkMove = function (el) {
+  var a = pocketAcc(); if (!a) return;
+  var inn = el.dataset.d === 'in', boss = isBoss();
+  var al = accs().filter(function (x) { return x.id !== a.id && !isPending(x) && (boss || x.type === 'laci'); });
+  var lc = al.filter(function (x) { return x.type === 'laci'; })[0];
+  modal(inn ? '+ Tambah uang kecil ke dompet' : '− Ambil dari dompet uang kecil', '<p>Saldo dompet: <b>' + rp(a.balance) + '</b></p><div class="fr">' +
+    fld(inn ? 'Uangnya dari' : 'Dipindahkan ke', '<select id="pkA">' + opt(al.map(function (x) { return { v: x.id, l: x.name + ' (' + rp(x.balance) + ')' }; }), (inn && boss ? (al.filter(function (x) { return x.type === 'kas'; })[0] || lc || {}).id : (lc || {}).id)) + '</select>') +
+    fld('Jumlah', '<input type="number" step="any" id="pkN" inputmode="numeric">') + '</div>' + fld('Keterangan', '<input id="pkW" placeholder="' + (inn ? 'misal: tukar ke bank, tambah cadangan' : 'misal: tambah kembalian laci') + '">') +
+    '<p class="mu" style="font-size:12px">' + (inn ? 'Dari <b>Laci kasir</b> = uang kecil dari laci disimpan ke dompet (laci berkurang).' : 'Ke <b>Laci kasir</b> = uang kecil untuk kembalian (laci bertambah, terhitung di laporan shift).') + '</p>' +
+    '<div class="row end"><button class="btn o" data-act="closeModal">Batal</button><button class="btn" id="pkGo">Simpan</button></div>');
+  $('pkGo').onclick = function () {
+    var o = $('pkA').value, n = nz($('pkN').value), w = $('pkW').value.trim(), b = this;
+    if (!inn && n > nz(a.balance) + 0.5) return toast('Saldo dompet hanya ' + rp(a.balance), true);
+    b.disabled = true;
+    try { L.transfer(inn ? o : a.id, inn ? a.id : o, n, (inn ? 'Tambah ' : 'Ambil ') + a.name + (w ? ' · ' + w : '')).then(function () { closeModal(); toast('Tersimpan'); render(); }, function (e) { b.disabled = false; toast(e.message, true); }); } catch (e) { b.disabled = false; toast(e.message, true); }
+  };
 };
