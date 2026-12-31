@@ -712,6 +712,11 @@ G('pisah-eceran', 'Barang', 'Memisahkan produk karung 25 kg dengan eceran (kg/li
   '<li>Stok karung berkurang 1 karung, stok eceran bertambah 25 kg. Modalnya ikut pindah, jadi laba eceran tetap benar.</li></ol>' +
   '<p class="mu">Dengan begini stok karung utuh dan stok eceran terlihat terpisah: kalau di toko karungnya habis tapi aplikasi masih ada, mudah dicari di mana selisihnya. Riwayat buka karung ada di Persediaan → Kemas ulang.</p>'
 );
+G('gaji-berjalan', 'Keuangan', 'Biaya gaji di laporan terlihat kecil (gaji berjalan)', 'boss', 'finance',
+  '<p>Laporan laba mencatat uang yang <b>sudah keluar</b>: kasbon (kategori Gaji) dan gaji yang sudah dibayar. Gaji bulan ini yang baru dibayar saat gajian belum terlihat, jadi biaya terlihat lebih kecil.</p>' +
+  '<p>Karena itu di <b>Keuangan → Ringkasan laba</b> (periode bulan ini) ada baris <b>Gaji berjalan belum dibayar (perkiraan dari absensi)</b> = gaji kotor dari absensi (jam × gaji per jam) − kasbon bulan ini, lalu <b>Laba bersih setelah gaji berjalan</b>. Tekan barisnya untuk rincian per karyawan.</p>' +
+  '<p class="mu">Perlu: aplikasi absensi sudah dihubungkan di menu Kasbon (owner). Saat gajian, catat pengeluaran kategori <b>Gaji</b> sebesar sisa gaji (bukan gaji penuh, karena kasbon sudah tercatat).</p>'
+);
 G('dompet-kecil', 'Kasir', 'Dompet uang kecil (cadangan kembalian)', 'all', 'finance',
   '<p>Akun khusus untuk menyimpan pecahan kecil di luar laci.</p><ol>' +
   '<li>Owner: <b>Keuangan → Laci kasir → + Buat dompet uang kecil</b> (sekali saja). Isi saldo awalnya dari Kas Owner/rekening/laci.</li>' +

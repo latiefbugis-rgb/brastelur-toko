@@ -48,7 +48,7 @@ function finProfitData(pr) {
   return { pr: pr, sm: sm, opx: opx, pv: pv, pvb: pvb, byAcc: byAcc, pvU: pvU, pvB: pvB, rest: sm.net - pvU - pvB };
 }
 function finProfit(q) {
-  var d = FP = finProfitData(period(Object.assign({ p: 'month' }, q))), sm = d.sm;
+  var d = FP = finProfitData(period(Object.assign({ p: 'month' }, q))), sm = d.sm, gb = d.gb = gajiBerjalan(d.pr), un = gb && gb.unpaid ? gb.unpaid : 0;
   var r = function (l, v, o) { o = o || {}; return '<tr' + (o.b ? ' style="font-weight:700"' : '') + '><td' + (o.ind ? ' style="padding-left:22px"' : '') + '>' + (o.act ? '<a href="#" data-act="' + o.act + '">' + l + ' ›</a>' : l) + '</td><td class="num' + (v < 0 ? ' bad' : '') + '">' + rp(v) + '</td></tr>'; };
   var accLbl = function (id) { var a = DB.get('accounts', id); var t = a ? ({ kas: 'Kas owner', laci: 'Laci kasir', bank: 'Rekening', ewallet: 'E-wallet' }[a.type] || '') : ''; return 'dari ' + esc(accName(id)) + (t && a.name.toLowerCase().indexOf(t.split(' ')[0].toLowerCase()) < 0 ? ' <span class="mu">(' + t + ')</span>' : ''); };
   var h = '<div class="card"><h3>Ringkasan laba</h3>' + periodBar('finance', q) + '<table>' +
@@ -56,12 +56,13 @@ function finProfit(q) {
     r('Biaya operasional (termasuk gaji)', -sm.opex, { act: 'fpOps' }) +
     (sm.commission ? r('Komisi reseller', -sm.commission) : '') + (sm.loss ? r('Barang rusak / hilang / susut', -sm.loss, { act: 'fpLoss' }) : '') + (sm.other ? r('Pemasukan lain', sm.other, { act: 'fpOther' }) : '') +
     r('Laba bersih', sm.net, { b: 1 }) +
+    (gb ? (gb.noAuth ? '<tr><td colspan="2" class="mu" style="font-size:12px">Gaji berjalan belum dibayar tidak terlihat: hubungkan aplikasi absensi di menu <a href="' + link('kasbon') + '">Kasbon</a>.</td></tr>' : gb.loading ? '<tr><td colspan="2" class="mu" style="font-size:12px">Memuat gaji berjalan dari absensi…</td></tr>' : r('Gaji berjalan belum dibayar (perkiraan dari absensi)', -un, { act: 'fpGaji', ind: 1 }) + r('Laba bersih setelah gaji berjalan', sm.net - un, { b: 1 })) : '') +
     r('Diambil pribadi owner: uang', -d.pvU, { act: d.pv.length ? 'fpPrive' : '' }) +
     Object.keys(d.byAcc).map(function (id) { return r(accLbl(id), -d.byAcc[id], { ind: 1 }); }).join('') +
     r('Diambil pribadi owner: barang (harga modal)', -d.pvB, { act: d.pvb.length ? 'fpPriveB' : '' }) +
-    '<tr style="font-weight:800;border-top:2px solid var(--line)"><td>Sisa laba</td><td class="num' + (d.rest < 0 ? ' bad' : '') + '">' + rp(d.rest) + '</td></tr></table>' +
+    '<tr style="font-weight:800;border-top:2px solid var(--line)"><td>Sisa laba</td><td class="num' + (d.rest - un < 0 ? ' bad' : '') + '">' + rp(d.rest - un) + '</td></tr></table>' +
     '<p class="mu">Sisa laba = laba bersih − semua yang diambil owner (uang dari kas owner, laci, atau rekening + barang toko). ' +
-    (d.rest < 0 ? '<b class="bad">Minus berarti owner mengambil lebih dari laba, jadi modal toko berkurang.</b>' : 'Plus berarti laba itu tetap tinggal di toko dan menambah modal.') + '</p>' +
+    (un ? 'Sudah dikurangi gaji berjalan yang belum dibayar. ' : '') + (d.rest - un < 0 ? '<b class="bad">Minus berarti owner mengambil lebih dari laba, jadi modal toko berkurang.</b>' : 'Plus berarti laba itu tetap tinggal di toko dan menambah modal.') + '</p>' +
     '<div class="row"><button class="btn o sm" data-act="fpCopy">Salin</button><button class="btn o sm" data-act="fpWa">WhatsApp</button></div></div>';
   return h;
 }
@@ -707,4 +708,25 @@ ACT.pkMove = function (el) {
     if (o === '__modal') { try { L.cashEntry({ kind: 'modal', acc: a.id, amt: n, note: 'Uang pribadi owner ke ' + a.name + (w ? ' · ' + w : '') }).then(function () { closeModal(); toast('Tercatat sebagai setor modal'); render(); }, function (e) { b.disabled = false; toast(e.message, true); }); } catch (e) { b.disabled = false; toast(e.message, true); } return; }
     try { L.transfer(inn ? o : a.id, inn ? a.id : o, n, (inn ? 'Tambah ' : 'Ambil ') + a.name + (w ? ' · ' + w : '')).then(function () { closeModal(); toast('Tersimpan'); render(); }, function (e) { b.disabled = false; toast(e.message, true); }); } catch (e) { b.disabled = false; toast(e.message, true); }
   };
+};
+
+/* Gaji berjalan: gaji kotor bulan ini menurut absensi (jam × tarif) dikurangi gaji yang sudah dibayar dari toko
+   (kasbon + pembayaran gaji, kategori Gaji). Hanya perkiraan, untuk melihat laba yang lebih realistis sebelum gajian. */
+function gajiBerjalan(pr) {
+  if (ME.role !== 'owner' || typeof Abs === 'undefined' || !Abs.can()) return null;
+  var r = Abs.monthRange();
+  if (pr.to < r[0] || pr.from > r[0] + DAY) return null; // hanya untuk periode yang mencakup awal bulan berjalan
+  if (Abs.user === null) return { noAuth: true };
+  if (!Abs.loaded) { if (!Abs.started) { Abs.started = true; try { Abs.init(); } catch (e) {} } return { loading: true }; }
+  var rows = emps().map(function (e) { var sl = Abs.salary(Abs.uidOf(e)); return sl ? { e: e, kotor: sl.kotor, hours: sl.hours, kas: sl.kasbon, sisa: Math.max(0, sl.sisa) } : null; }).filter(Boolean);
+  var kotor = sum(rows, function (x) { return x.kotor; }), kas = sum(rows, function (x) { return x.kas; });
+  return { rows: rows, kotor: kotor, paid: kas, unpaid: Math.round(sum(rows, function (x) { return x.sisa; })) };
+}
+ACT.fpGaji = function () {
+  var g = FP.gb; if (!g || g.loading) return;
+  modal('Gaji berjalan bulan ini', '<p class="mu">Gaji kotor dari aplikasi absensi (jam kerja × gaji per jam) sampai hari ini, dikurangi kasbon bulan ini (yang sudah keluar dari toko dan sudah tercatat di biaya operasional). Sisanya = gaji yang masih harus dibayar saat gajian.</p>' +
+    '<table class="stack"><tr><th>Karyawan</th><th class="num">Jam</th><th class="num">Gaji kotor</th><th class="num">Kasbon</th><th class="num">Sisa gaji</th></tr>' +
+    g.rows.map(function (x) { return '<tr><td class="stH">' + esc(x.e.name) + '</td><td class="num" data-l="Jam">' + num(x.hours, 1) + '</td><td class="num" data-l="Gaji kotor">' + rp(x.kotor) + '</td><td class="num" data-l="Kasbon">' + rp(x.kas) + '</td><td class="num" data-l="Sisa gaji"><b>' + rp(x.sisa) + '</b></td></tr>'; }).join('') + '</table>' +
+    '<table style="margin-top:8px"><tr><td>Total gaji kotor (absensi)</td><td class="num">' + rp(g.kotor) + '</td></tr><tr><td>Kasbon bulan ini (sudah di biaya operasional)</td><td class="num">−' + rp(g.paid) + '</td></tr><tr style="font-weight:700"><td>Sisa gaji belum dibayar (perkiraan)</td><td class="num">' + rp(g.unpaid) + '</td></tr></table>' +
+    '<p class="mu" style="font-size:12px">Laporan kas hanya mencatat uang yang sudah keluar, jadi sebelum gajian biaya gaji terlihat lebih kecil. Baris ini menunjukkan laba yang lebih realistis. Saat gajian (biasanya awal bulan berikutnya), catat pengeluaran kategori <b>Gaji</b> sebesar sisa gaji. Karyawan yang belum dihubungkan ke absensi tidak terhitung (atur di menu Kasbon).</p>');
 };
