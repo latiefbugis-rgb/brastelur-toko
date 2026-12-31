@@ -849,7 +849,7 @@ L.cashEntry = function (d) {
   var amt = nz(d.amt); if (amt <= 0) throw new Error('Jumlah harus lebih dari 0');
   if (!d.acc) throw new Error('Pilih akun');
   var sign = { biaya: -1, prive: -1, modal: 1, lain: 1 }[d.kind] || 1, ops = [];
-  L.cash(ops, d.acc, sign * amt, d.kind, '', '', d.note, { cat: d.cat || '', camp: d.camp || '' });
+  L.cash(ops, d.acc, sign * amt, d.kind, '', '', d.note, Object.assign({ cat: d.cat || '', camp: d.camp || '' }, d.kind === 'prive' && d.kkMode ? { kkMode: d.kkMode, kkCat: d.kkCat || '' } : {}));
   L.audit(ops, { biaya: 'Pengeluaran', prive: 'Ambil pribadi', modal: 'Setor modal', lain: 'Pemasukan lain' }[d.kind], accName(d.acc), rp(amt) + ' ' + (d.cat || '') + ' ' + (d.note || ''));
   return DB.commit(ops).then(L.afterTx);
 };
@@ -1216,4 +1216,4 @@ L.transit = function () { return r2(sum(DB.all('shifts').filter(function (s) { r
 };
 
 /* setelah setiap transaksi: kirim ke Google Sheets kalau diaktifkan */
-L.afterTx = function () { if (typeof Sheets !== 'undefined') Sheets.auto(); };
+L.afterTx = function () { if (typeof Sheets !== 'undefined') Sheets.auto(); if (L.kkTick) setTimeout(L.kkTick, 1500); };

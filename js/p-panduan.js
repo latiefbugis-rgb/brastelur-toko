@@ -369,6 +369,22 @@ G('rusak', 'Barang', 'Telur pecah, barang rusak/hilang & stock opname', 'all', '
   '<li>Owner/manager melihat fotonya di <b>Dashboard</b> (peringatan barang rusak hari ini, ikon 📷) dan di <b>Persediaan → Riwayat pergerakan</b> (tautan <b>📷 foto</b>), lengkap dengan jam dan nama karyawan yang melapor.</li>' +
   '<li>Laporan lama atau yang dicatat owner tanpa foto ditandai <b>tanpa foto</b>.</li>' +
   '<li>Tips: foto barang bersama tempatnya (rak/karung) agar jelas jumlahnya, misal telur pecah dijejer di atas tray.</li></ul>');
+G('keuangan-keluarga', 'Uang', 'Sambungan ke aplikasi Keuangan Keluarga', 'boss', 'settings',
+  '<p>Barang dan uang yang diambil owner dari toko otomatis tercatat di aplikasi <b>Keuangan Keluarga</b>.</p>' +
+  '<h4>Cara mencatatnya di keuangan keluarga</h4><ul>' +
+  '<li><b>Barang toko</b> (misal beras untuk rumah): masuk sebagai <b>pemasukan</b> lalu <b>pengeluaran</b> dengan nilai sama (harga modal). Saldo dompet keluarga tidak berubah, tapi konsumsinya tercatat.</li>' +
+  '<li><b>Uang, langsung dipakai belanja</b>: sama, pemasukan lalu pengeluaran (kategori bisa dipilih).</li>' +
+  '<li><b>Uang, jadi kas keluarga</b> (belum dipakai): pemasukan saja, masuk ke dompet pilihan atau <b>Belum dibagi</b>.</li></ul>' +
+  '<p>Pilihan <b>kas keluarga / langsung dipakai belanja</b> muncul saat mencatat <b>Ambil uang pribadi (prive)</b>, baik oleh owner maupun kasir (pengeluaran laci → 👤 Kebutuhan pribadi owner).</p>' +
+  '<h4>Menghubungkan (sekali saja)</h4><ol>' +
+  '<li>Di hosting aplikasi keuangan keluarga (Vercel → Settings → Environment Variables, atau Render → Environment) tambahkan <b>TOKO_KEY</b> berisi kunci acak minimal 16 karakter, lalu deploy ulang.</li>' +
+  '<li>Di HP owner buka <b>Pengaturan → 🏠 Keuangan keluarga</b>. Isi alamat aplikasi keuangan keluarga dan kunci yang sama, tekan <b>Hubungkan</b>.</li>' +
+  '<li>Pilih kategori pemasukan, dompet, kategori pengeluaran, dan tanggal mulai, lalu tekan <b>Simpan & aktifkan</b>.</li></ol>' +
+  '<h4>Perlu diketahui</h4><ul>' +
+  '<li>Alamat & kunci hanya disimpan di HP owner. Kasir tidak bisa melihatnya.</li>' +
+  '<li>Pengiriman berjalan saat aplikasi toko dibuka di HP owner (dan tiap 5 menit). Pengambilan yang dicatat kasir ikut terkirim saat HP owner online.</li>' +
+  '<li>Tidak akan tercatat dua kali. Pengambilan uang yang dibatalkan setelah terkirim ikut terhapus di keuangan keluarga.</li>' +
+  '<li>Status, jumlah yang menunggu, dan tombol <b>Kirim sekarang</b> ada di halaman pengaturan yang sama.</li></ul>');
 G('prive-barang', 'Uang', 'Owner mengambil barang toko untuk keperluan pribadi', 'boss', 'finance',
   '<p>Contoh: owner mengambil 2 rak telur dan 1 karung beras untuk di rumah.</p>' +
   '<ol><li>Buka <b>Keuangan → Ringkasan</b>, tekan <b>👤 Ambil barang pribadi</b>. (Bisa juga dari <b>Persediaan → ± Sesuaikan / rusak / hilang</b>, jenis <b>👤 Diambil pribadi owner</b>.)</li>' +

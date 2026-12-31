@@ -3,8 +3,8 @@ page('settings', {
   title: 'Pengaturan', icon: '⚙️',
   render: function (q) {
     var t = q.tab || 'toko';
-    return tabs('settings', t, [['toko', 'Toko & nota'], ['users', 'Pengguna & hak akses'], ['list', 'Satuan, kategori, kanal'], ['nomor', 'Nomor transaksi & pajak'], ['check', 'Checklist'], ['sheets', 'Google Sheets'], ['backup', 'Backup']]) +
-      ({ toko: stToko, users: stUsers, list: stLists, nomor: stNomor, check: stCheck, sheets: stSheets, backup: stBackup }[t] || stToko)(q);
+    return tabs('settings', t, [['toko', 'Toko & nota'], ['users', 'Pengguna & hak akses'], ['list', 'Satuan, kategori, kanal'], ['nomor', 'Nomor transaksi & pajak'], ['check', 'Checklist'], ['sheets', 'Google Sheets'], ['backup', 'Backup']].concat(ME.role === 'owner' ? [['kk', '🏠 Keuangan keluarga']] : [])) +
+      ({ toko: stToko, users: stUsers, list: stLists, nomor: stNomor, check: stCheck, sheets: stSheets, backup: stBackup, kk: stKK }[t] || stToko)(q);
   }
 });
 function saveSettings(d, msg) { var ops = [{ t: 'upd', c: 'settings', id: 'main', d: d }]; L.audit(ops, 'Ubah pengaturan', Object.keys(d).join(', ')); return DB.commit(ops).then(function () { toast(msg || 'Pengaturan tersimpan'); }); }
