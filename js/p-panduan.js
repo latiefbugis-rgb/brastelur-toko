@@ -208,7 +208,7 @@ G('cek-kasir', 'Kasir', 'Owner: mengecek pencatatan kasir', 'boss', 'pos',
   '<li><b>Keuangan → Akun &amp; rekonsiliasi → Cocokkan saldo</b> tiap rekening dengan saldo asli. Selisih kecil wajar (biaya admin), selisih besar = ada transaksi terlewat.</li>' +
   '<li><b>Stock opname</b> untuk produk utama (telur, beras): stok fisik vs aplikasi. Selisih stok sering berarti barang keluar tanpa dicatat di kasir.</li></ul>' +
   '<p><b>Tanda yang perlu diperhatikan</b>: selisih laci berulang pada kasir yang sama · banyak transaksi dibatalkan · diskon tidak wajar · pengeluaran laci tanpa nota · penjualan tunai turun tapi stok tetap berkurang.</p>' +
-  '<p class="mu">Penilaian kerapian kasir bisa dicatat di <b>Karyawan → Penilaian kinerja</b>.</p>' +
+  '<p class="mu">Penilaian kerapian kasir bisa dicatat di <b>Karyawan → Penilaian kinerja</b> (bulanan); kejadian pelanggaran di <b>Karyawan → Pelanggaran</b>.</p>' +
   '<h4>Fitur Cek setoran kasir</h4><p>Buka <b>Keuangan → 🔍 Cek setoran kasir</b>. Setiap shift dicek dari 3 sisi: <b>Seharusnya di laci</b> (dari transaksi), <b>Dihitung kasir</b> (uang besar + kecil), dan <b>Uang besar → diterima</b> owner. Kolom Status menandai ⚠️ selisih laci, transfer/QRIS tidak cocok, setoran belum diterima, selisih saat diterima, dan pembatalan nota. Pilih <b>Tampilkan: Hanya yang perlu dicek</b> untuk melihat yang bermasalah saja. Tombol <b>Rincian</b> menampilkan hitungan laci, setoran, cek transfer/QRIS, daftar nota tunai, pengeluaran laci, dan pembatalan di shift itu.</p>' +
   '<h4>Penjualan tunai di laci minus?</h4><p>Artinya selama shift ada <b>nota tunai yang dibatalkan/diretur</b>, termasuk nota hari sebelumnya. Uangnya dianggap keluar dari laci. Klik tulisan merah <b>"termasuk X pembatalan/retur"</b> di kartu laci untuk melihat daftarnya. Kalau pembatalan itu hanya koreksi data (uangnya tidak benar-benar keluar), lakukan di luar shift kasir, atau koreksi dengan Cocokkan saldo.</p>' +
   '<h4>Selisih lebih besar</h4><p>Biasanya ada penjualan tunai yang tidak diinput, atau tercatat dengan metode lain (transfer/tempo padahal tunai). Cocokkan dengan Riwayat transaksi pada jam shift itu.</p>' +
@@ -755,6 +755,18 @@ G('dompet-kecil', 'Kasir', 'Dompet uang kecil (cadangan kembalian)', 'all', 'fin
   '<p>Karyawan hanya bisa memindahkan antara dompet dan laci. Owner bisa juga dari/ke Kas Owner dan rekening. <b>Tukar pecahan</b> (uang besar ditukar uang kecil, nominal sama) tidak perlu dicatat.</p>' +
   '<p class="mu">Saldo dompet ikut dihitung di uang siap pakai dan modal berputar. Dompet tidak muncul sebagai pilihan akun pembayaran tunai di kasir.</p>'
 );
+G('penilaian-pelanggaran', 'Karyawan & toko', 'Penilaian kinerja bulanan & catatan pelanggaran', 'boss', 'team',
+  '<p>Keduanya dipisah: <b>penilaian</b> mengukur mutu kerja selama sebulan, <b>pelanggaran</b> mencatat kejadian yang melanggar aturan tertulis. Contoh: inisiatif pantas dinilai, tapi tidak pantas disanksi.</p>' +
+  '<h4>Penilaian kinerja bulanan</h4><ol><li>Buka <b>Karyawan → Penilaian kinerja</b>, pilih bulannya.</li>' +
+  '<li>Beri skor 1–5 untuk 7 poin: Kedisiplinan, Pakaian/kerapian, Kebersihan toko, Pelayanan, <b>Ketelitian kas</b>, <b>Ketelitian barang</b>, <b>Inisiatif</b>. Arti skor 5 dan 1 tiap poin ada di <i>Panduan skor tiap poin</i>.</li>' +
+  '<li>Ketelitian kas & barang punya <b>usulan otomatis</b> dari data aplikasi (shift dengan selisih di atas Rp50.000; barang rusak/pecah/hilang yang dicatat karyawan itu). Tekan <b>pakai</b> atau pilih skor sendiri.</li>' +
+  '<li>Tulis catatan bila perlu, tekan <b>Simpan</b>. Rekap bulan, tren 6 bulan, dan tombol <b>📋 Salin rekap untuk WhatsApp</b> ada di bawah.</li></ol>' +
+  '<h4>Catatan pelanggaran</h4><ol><li>Buka <b>Karyawan → Pelanggaran → + Catat pelanggaran</b>.</li>' +
+  '<li>Pilih karyawan, tanggal, dan jenis pelanggaran. <b>Golongan</b> (ringan/sedang/berat) terisi otomatis. Pelanggaran ringan yang sama <b>3 kali dalam sebulan</b> otomatis naik menjadi <b>sedang</b>.</li>' +
+  '<li>Tulis keterangan singkat dan lampirkan foto bukti bila ada.</li>' +
+  '<li>Aplikasi mengusulkan sanksi: Teguran lisan → Teguran tertulis → SP 1 → SP 2 → SP 3. Pelanggaran ringan mulai dari teguran lisan, sedang dari teguran tertulis, berat dari SP 2; setiap pelanggaran berikutnya dalam 90 hari naik satu tingkat. Usulan boleh diganti.</li>' +
+  '<li>Tekan <b>Simpan</b>. Di riwayat: 📷 lihat foto, 📋 salin untuk dikirim ke karyawan/grup, ✕ batalkan kalau salah catat.</li></ol>' +
+  '<p class="mu">Jumlah pelanggaran bulan itu juga tampil di kartu penilaian dan rekap penilaian.</p>');
 G('koreksi-tutup', 'Kasir', 'Kasir salah ketik jumlah uang saat tutup laci', 'boss', 'finance',
   '<p>Contoh: uang besar seharusnya <b>3.450.000</b> tapi diketik <b>4.350.000</b>, sehingga laporan menunjukkan selisih lebih 900.000.</p><ol>' +
   '<li><b>Keuangan → Laci kasir</b> → tabel riwayat shift → tekan <b>✏️</b> pada shift itu (owner/manager).</li>' +
