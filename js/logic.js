@@ -33,6 +33,16 @@ L.cash = function (ops, acc, amt, kind, ref, refNo, note, extra) {
   if (!amt || !acc) return;
   ops.push({ t: 'set', c: 'cash', id: newId(), d: Object.assign({ date: Date.now(), acc: acc, amt: r2(amt), kind: kind, ref: ref || '', refNo: refNo || '', note: note || '', by: ME.email, branch: branch() }, extra || {}, L.tag && L.tag.acc === acc ? L.tag.d : {}) });
   ops.push({ t: 'upd', c: 'accounts', id: acc, d: { balance: DB.inc(amt) } });
+  // transaksi susulan (tanggal mundur) yang jatuh di shift laci yang SUDAH ditutup: uangnya sudah ikut terhitung saat tutup
+  // (jadi kelebihan/kekurangan). Saldo laci sekarang tidak berubah; yang berubah "seharusnya" & selisih shift itu.
+  if (L.realNow && kind !== 'koreksi' && !(extra && extra.noShift)) {
+    var t = Date.now(), sh = DB.all('shifts').filter(function (s) { return s.acc === acc && s.closed && !s.void && nz(s.date) <= t && nz(s.closeAt) >= t; })[0];
+    if (sh) {
+      ops.push({ t: 'set', c: 'cash', id: newId(), d: { date: nz(sh.closeAt), acc: acc, amt: r2(-amt), kind: 'koreksi', ref: sh.id, refNo: '', note: 'Susulan di shift yang sudah ditutup: ' + (refNo ? refNo + ' ' : '') + (note || kind), late: 1, by: ME.email, branch: branch() } });
+      ops.push({ t: 'upd', c: 'accounts', id: acc, d: { balance: DB.inc(-amt) } });
+      ops.push({ t: 'upd', c: 'shifts', id: sh.id, d: { closeExpected: DB.inc(amt), closeDiff: DB.inc(-amt), lateAmt: DB.inc(amt), lateN: DB.inc(1) } });
+    }
+  }
 };
 
 /* ---------- LOT & FIFO ----------
