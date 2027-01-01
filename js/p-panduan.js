@@ -376,6 +376,10 @@ G('keuangan-keluarga', 'Uang', 'Sambungan ke aplikasi Keuangan Keluarga', 'boss'
   '<li><b>Uang, langsung dipakai belanja</b>: sama, pemasukan lalu pengeluaran (kategori bisa dipilih).</li>' +
   '<li><b>Uang, jadi kas keluarga</b> (belum dipakai): pemasukan saja, masuk ke dompet pilihan atau <b>Belum dibagi</b>.</li></ul>' +
   '<p>Pilihan <b>kas keluarga / langsung dipakai belanja</b> muncul saat mencatat <b>Ambil uang pribadi (prive)</b>, baik oleh owner maupun kasir (pengeluaran laci → 👤 Kebutuhan pribadi owner).</p>' +
+  '<h4>Memilih kategori & dompet setiap kali</h4><ul>' +
+  '<li><b>Ambil barang pribadi</b>: tiap barang punya kolom <b>🏠 Kategori keluarga</b> sendiri (misal telur → Bahan Makanan, buku → Pendidikan), dan ada pilihan <b>Dompet</b> untuk pengambilan itu. Kategori terakhir yang dipakai sebuah produk otomatis jadi bawaan berikutnya.</li>' +
+  '<li><b>Ambil uang pribadi</b>: pilih dompet; kalau <b>langsung dipakai belanja</b>, pilih juga kategorinya.</li>' +
+  '<li>Pilihan di <b>Pengaturan → 🏠 Keuangan keluarga</b> hanya bawaan awal. Kalau dompet/kategori di keuangan keluarga berubah, tekan <b>Hubungkan ulang</b> di sana.</li></ul>' +
   '<h4>Menghubungkan (sekali saja)</h4><ol>' +
   '<li>Di hosting aplikasi keuangan keluarga (Vercel → Settings → Environment Variables, atau Render → Environment) tambahkan <b>TOKO_KEY</b> berisi kunci acak minimal 16 karakter, lalu deploy ulang.</li>' +
   '<li>Di HP owner buka <b>Pengaturan → 🏠 Keuangan keluarga</b>. Isi alamat aplikasi keuangan keluarga dan kunci yang sama, tekan <b>Hubungkan</b>.</li>' +

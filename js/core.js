@@ -239,7 +239,7 @@ var DEFAULT_SETTINGS = { orderTpl: 'Assalamualaikum {nama}, {toko} ingin memesan
     { t: 'Cek kualitas telur (retak/busuk)', photo: true }, { t: 'Rapikan gudang', photo: true }, { t: 'Buang sampah & bersihkan area depan', repeat: 'harian' }],
   kasbonMax: 0,
   staffCekStok: true,
-  kkOn: false, kkFrom: 0,
+  kkOn: false, kkFrom: 0, kkMeta: null, kkDef: null,
   arCashBasis: true,
   roles: {
     manager: { mods: MODULES.map(function (m) { return m.id; }).filter(function (x) { return x !== 'settings'; }), cost: true, price: true },

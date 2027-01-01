@@ -757,6 +757,7 @@ L.adjustMany = function (rows, type, note) {
     var p = prod(r.pid), q = rq(nz(r.qty)); if (!p || q <= 0) return;
     var c = L.lotOut(ops, ctx, r.pid, q).cost; tot += c;
     L.move(ops, r.pid, -q, type, '', '', q ? c / q : 0, note);
+    if (r.x) { var mv = ops.filter(function (o) { return o.c === 'moves' && o.t === 'set'; }).pop(); if (mv) Object.assign(mv.d, r.x); }
     names.push(p.name + ' ' + fmtQty(p, q));
   });
   if (!names.length) throw new Error('Pilih barang dan jumlahnya');
@@ -849,7 +850,7 @@ L.cashEntry = function (d) {
   var amt = nz(d.amt); if (amt <= 0) throw new Error('Jumlah harus lebih dari 0');
   if (!d.acc) throw new Error('Pilih akun');
   var sign = { biaya: -1, prive: -1, modal: 1, lain: 1 }[d.kind] || 1, ops = [];
-  L.cash(ops, d.acc, sign * amt, d.kind, '', '', d.note, Object.assign({ cat: d.cat || '', camp: d.camp || '' }, d.kind === 'prive' && d.kkMode ? { kkMode: d.kkMode, kkCat: d.kkCat || '' } : {}));
+  L.cash(ops, d.acc, sign * amt, d.kind, '', '', d.note, Object.assign({ cat: d.cat || '', camp: d.camp || '' }, d.kind === 'prive' && d.kkMode ? { kkMode: d.kkMode, kkCat: d.kkCat || '', kkWal: d.kkWal || '' } : {}));
   L.audit(ops, { biaya: 'Pengeluaran', prive: 'Ambil pribadi', modal: 'Setor modal', lain: 'Pemasukan lain' }[d.kind], accName(d.acc), rp(amt) + ' ' + (d.cat || '') + ' ' + (d.note || ''));
   return DB.commit(ops).then(L.afterTx);
 };

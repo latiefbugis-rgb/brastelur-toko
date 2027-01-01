@@ -237,27 +237,28 @@ ACT.movePhoto = function (el) {
 
 /* ---------- ambil barang pribadi owner (beberapa barang sekaligus) ---------- */
 var PVG = { rows: [], note: '' };
-ACT.priveGoods = function () { PVG = { rows: [{ pid: '', unit: '', qty: 1 }], note: '', who: isBoss() ? (ME.name || 'Owner') : 'Owner' }; pvgForm(); };
-function pvgKeep() { PVG.note = $('pvN').value; if ($('pvW')) PVG.who = $('pvW').value; }
+ACT.priveGoods = function () { PVG = { rows: [{ pid: '', unit: '', qty: 1 }], note: '', who: isBoss() ? (ME.name || 'Owner') : 'Owner', wal: typeof kkOn === 'function' && kkOn() ? kkDef().goodsWallet : '' }; pvgForm(); };
+function pvgKeep() { PVG.note = $('pvN').value; if ($('pvW')) PVG.who = $('pvW').value; if ($('pvKW')) PVG.wal = $('pvKW').value; }
 function pvgForm() {
-  var ps = sortBy(DB.all('products').filter(function (p) { return p.active !== false; }), function (p) { return p.name; }), ctx = L.ctx(), tot = 0, cost = canCost();
+  var ps = sortBy(DB.all('products').filter(function (p) { return p.active !== false; }), function (p) { return p.name; }), ctx = L.ctx(), tot = 0, cost = canCost(), kk = typeof kkOn === 'function' && kkOn() && kkMeta();
   var rows = PVG.rows.map(function (r, i) {
     var p = prod(r.pid), u = p ? (r.unit || p.saleUnit || baseUnit(p)) : '', base = p ? nz(r.qty) * (unitOf(p, u).f || 1) : 0, v = p && base > 0 ? L.lotOut([], ctx, p.id, base).cost : 0; tot += v; r.unit = u;
     return '<tr><td class="stH"><select class="pvP" data-i="' + i + '">' + opt([{ v: '', l: '— pilih barang —' }].concat(ps.map(function (x) { return { v: x.id, l: x.name + ' (stok ' + fmtQty(x, x.stock) + ')' }; })), r.pid) + '</select></td>' +
       '<td data-l="Satuan"><select class="pvU" data-i="' + i + '">' + (p ? opt(unitsOf(p).map(function (x) { return x.n; }), u) : '') + '</select></td>' +
       '<td data-l="Jumlah"><input type="number" step="any" min="0" class="pvQ" data-i="' + i + '" value="' + r.qty + '" style="max-width:90px"></td>' +
-      (cost ? '<td class="num" data-l="Nilai modal">' + rp(v) + '</td>' : '') + '<td><button class="btn o sm" data-act="pvgDel" data-i="' + i + '">✕</button></td></tr>';
+      (cost ? '<td class="num" data-l="Nilai modal">' + rp(v) + '</td>' : '') + (kk ? '<td data-l="Kategori keluarga">' + kkCatSel('class="pvC" data-i="' + i + '"', r.cat || (r.pid && kkLastCat(r.pid)) || kkDef().goodsCat) + '</td>' : '') + '<td><button class="btn o sm" data-act="pvgDel" data-i="' + i + '">✕</button></td></tr>';
   }).join('');
   modal('👤 Ambil barang pribadi', '<p class="mu">Barang toko diambil owner untuk keperluan pribadi. Stok berkurang, dinilai dengan <b>harga modal</b>, dicatat sebagai ambil pribadi (prive). Tidak dihitung omzet dan tidak mengurangi laba.</p>' +
-    '<div class="tw"><table class="stack"><tr><th>Barang</th><th>Satuan</th><th>Jumlah</th>' + (cost ? '<th class="num">Nilai modal</th>' : '') + '<th></th></tr>' + rows + '</table></div>' +
-    '<button class="btn o sm" data-act="pvgAdd">+ Barang</button>' + (isBoss() ? '' : fld('Diambil oleh', '<input id="pvW" value="' + esc(PVG.who || 'Owner') + '">')) + fld('Keterangan', '<input id="pvN" value="' + esc(PVG.note) + '" placeholder="misal: untuk rumah">') +
+    '<div class="tw"><table class="stack"><tr><th>Barang</th><th>Satuan</th><th>Jumlah</th>' + (cost ? '<th class="num">Nilai modal</th>' : '') + (kk ? '<th>🏠 Kategori keluarga</th>' : '') + '<th></th></tr>' + rows + '</table></div>' +
+    '<button class="btn o sm" data-act="pvgAdd">+ Barang</button>' + (isBoss() ? '' : fld('Diambil oleh', '<input id="pvW" value="' + esc(PVG.who || 'Owner') + '">')) + fld('Keterangan', '<input id="pvN" value="' + esc(PVG.note) + '" placeholder="misal: untuk rumah">') + (kk ? fld('🏠 Dompet di keuangan keluarga', kkWalSel('id="pvKW"', PVG.wal)) : '') +
     (cost ? '<div class="alert" style="margin:8px 0">Total nilai (harga modal): <b style="font-size:18px">' + rp(tot) + '</b></div>' : '') +
     '<div class="row end"><button class="btn o" data-act="closeModal">Batal</button><button class="btn g" id="pvGo">Simpan</button></div>');
-  document.querySelectorAll('.pvP').forEach(function (x) { x.onchange = function () { pvgKeep(); var r = PVG.rows[+x.dataset.i]; r.pid = x.value; r.unit = ''; pvgForm(); }; });
+  document.querySelectorAll('.pvP').forEach(function (x) { x.onchange = function () { pvgKeep(); var r = PVG.rows[+x.dataset.i]; r.pid = x.value; r.unit = ''; r.cat = ''; pvgForm(); }; });
   document.querySelectorAll('.pvU').forEach(function (x) { x.onchange = function () { pvgKeep(); PVG.rows[+x.dataset.i].unit = x.value; pvgForm(); }; });
   document.querySelectorAll('.pvQ').forEach(function (x) { x.onchange = function () { pvgKeep(); PVG.rows[+x.dataset.i].qty = x.value; pvgForm(); }; });
+  document.querySelectorAll('.pvC').forEach(function (x) { x.onchange = function () { PVG.rows[+x.dataset.i].cat = x.value; }; });
   $('pvGo').onclick = function () {
-    pvgKeep(); var btn = this, rows = PVG.rows.filter(function (r) { return r.pid && nz(r.qty) > 0; }).map(function (r) { var p = prod(r.pid); return { pid: r.pid, qty: nz(r.qty) * (unitOf(p, r.unit).f || 1) }; });
+    pvgKeep(); var btn = this, rows = PVG.rows.filter(function (r) { return r.pid && nz(r.qty) > 0; }).map(function (r) { var p = prod(r.pid), o = { pid: r.pid, qty: nz(r.qty) * (unitOf(p, r.unit).f || 1) }; if (kk) { var cs = document.querySelector('.pvC[data-i="' + PVG.rows.indexOf(r) + '"]'); o.x = { kkCat: cs ? cs.value : (r.cat || ''), kkWal: PVG.wal || '' }; } return o; });
     if (!rows.length) return toast('Pilih barang dan jumlahnya', true);
     var short = rows.filter(function (r) { return r.qty > nz(prod(r.pid).stock) + 1e-9; })[0];
     if (short && !confirm('Stok ' + prod(short.pid).name + ' di aplikasi kurang dari jumlah yang diambil. Tetap simpan?')) return;
