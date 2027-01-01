@@ -761,7 +761,8 @@ G('koreksi-tutup', 'Kasir', 'Kasir salah ketik jumlah uang saat tutup laci', 'bo
   '<li>Isi <b>uang besar</b> dan <b>uang kecil</b> yang benar. Lihat pratinjau: selisih laci & setoran yang belum diterima ikut berubah.</li>' +
   '<li>Isi alasan → <b>Simpan koreksi</b>.</li></ol>' +
   '<p>Penjualan tidak berubah. Selisih kasir di laporan dan setoran yang menunggu diterima menjadi angka yang benar. Koreksi tercatat di log aktivitas.</p>' +
-  '<p class="mu">Hanya bisa sebelum setoran shift itu <b>diterima</b>. Kalau sudah diterima, terima dengan jumlah yang benar saja (selisih penerimaan tercatat), atau batalkan penerimaannya dulu.</p>'
+  '<p class="mu">Hanya bisa sebelum setoran shift itu <b>diterima</b>. Kalau sudah diterima, terima dengan jumlah yang benar saja (selisih penerimaan tercatat), atau batalkan penerimaannya dulu.</p>' +
+  '<h4>Transaksi susulan setelah shift ditutup</h4><p>Kalau ternyata ada penjualan yang lupa dicatat (uangnya sudah ikut terhitung sebagai <b>lebih</b> saat tutup), owner mencatatnya dengan <b>tanggal & jam sebelum tutup laci</b>. Aplikasi otomatis memasukkannya ke shift itu: kelebihan shift berkurang sebesar nota tersebut, saldo laci sekarang <b>tidak</b> bertambah (uangnya sudah diserahkan/dihitung), dan shift berikutnya tidak tampil kurang. Di riwayat shift tertulis <i>termasuk N susulan</i>. Berlaku juga untuk pengeluaran laci yang dicatat mundur.</p>'
 );
 G('batal-kemas', 'Barang', 'Membatalkan kemas ulang / buka karung yang salah input', 'boss', 'inventory',
   '<ol><li><b>Persediaan → Kemas ulang / sortir</b>, gulir ke tabel riwayat.</li>' +
